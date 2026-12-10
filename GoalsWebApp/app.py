@@ -201,3 +201,69 @@ def get_team_18m_history(team_id):
         "score": round(score, 2),
         "info": "\n".join(info_lines)
     }
+def build_daily_recommendations():
+    now_il = get_israel_now()
+    days_output = []
+    for offset in range(2):
+        target_dt = now_il + timedelta(days=offset)
+        espn_date = target_dt.strftime("%Y%m%d")
+        all_events = []
+        with ThreadPoolExecutor(max_workers=12) as executor:
+            futures = [executor.submit(fetch_league_games, lg, espn_date) for lg in WINNER_LEAGUES]
+            for f in futures:
+                all_events.extend(f.result())
+
+        seen_ids = set()
+        unique_events = []
+        for ev in all_events:
+            ev_id = ev.get("id")
+            if ev_id and ev_id not in seen_ids:
+                seen_ids.add(ev_id)
+                unique_events.append(ev)
+
+        valid_games = []
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            futures = [executor.submit(process_event, ev) for ev in unique_events]
+            for f in futures:
+                res = f.result()
+                if res:
+                    valid_games.append(res)
+
+        valid_games.sort(key=lambda x: x["score"], reverse=True)
+        days_output.append({"date": target_dt.strftime("%d.%m.%Y"), "games": valid_games[:5]})
+
+    with CACHE_LOCK:
+        CACHE_DATA["days"] = days_output
+        CACHE_DATA["last_updated"] = get_israel_now().strftime("%H:%M:%S")
+        CACHE_DATA["status"] = "ready"
+
+def background_worker():
+    while True:
+        try:
+            build_daily_recommendations()
+        except Exception:
+            pass
+        time.sleep(REFRESH_INTERVAL_SECONDS)
+
+threading.Thread(target=background_worker, daemon=True).start()
+
+@app.route("/")
+def index():
+    with CACHE_LOCK:
+        data_copy = dict(CACHE_DATA)
+    if not data_copy.get("days"):
+        now_il = get_israel_now()
+        data_copy["days"] = [
+            {"date": now_il.strftime("%d.%m.%Y"), "games": []},
+            {"date": (now_il + timedelta(days=1)).strftime("%d.%m.%Y"), "games": []},
+        ]
+    return render_template("index.html", data=data_copy)
+
+@app.route("/api/games")
+def api_games():
+    with CACHE_LOCK:
+        return jsonify(CACHE_DATA)
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
