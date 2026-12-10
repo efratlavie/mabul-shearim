@@ -43,7 +43,7 @@ def to_hebrew(text):
         return TRANSLATE_CACHE[text]
     try:
         host = "translate." + "googleapis.com"
-        url = f"https://{host}/translate_a/single"
+        url = "https://" + host + "/translate_a/single"
         params = {"client": "gtx", "sl": "en", "tl": "iw", "dt": "t", "q": text}
         resp = requests.get(url, params=params, timeout=5)
         if resp.status_code == 200:
@@ -58,10 +58,9 @@ def to_hebrew(text):
 
 def get_israel_now():
     return datetime.now(timezone.utc) + timedelta(hours=2)
-
-def fetch_league_games(league_slug, date_str):
+    def fetch_league_games(league_slug, date_str):
     host = "site.api." + "espn.com"
-    url = f"https://{host}/apis/site/v2/sports/soccer/{league_slug}/scoreboard?dates={date_str}"
+    url = "https://" + host + "/apis/site/v2/sports/soccer/" + league_slug + "/scoreboard?dates=" + date_str
     try:
         resp = requests.get(url, headers=HEADERS, timeout=10)
         if resp.status_code == 200:
@@ -75,21 +74,19 @@ def fetch_league_games(league_slug, date_str):
     except Exception:
         pass
     return []
-    def get_team_18m_history(team_id, team_name_he):
-    """בדיקת היסטוריית 18 חודשים אחורה (שנה וחצי) ומשחקים מרובי שערים"""
+
+def get_team_18m_history(team_id):
     if not team_id:
         return {"avg": 0.0, "g6": 0, "g7": 0, "sample": 0, "high_matches": []}
     host = "site.api." + "espn.com"
     now_dt = datetime.now(timezone.utc)
-    cutoff_dt = now_dt - timedelta(days=545)  # שנה וחצי (18 חודשים)
-
-    # שליפת העונה הנוכחית והעונה הקודמת לכיסוי מלא של שנה וחצי
+    cutoff_dt = now_dt - timedelta(days=545)
     years = [now_dt.year, now_dt.year - 1]
     all_events = []
     seen_ev = set()
 
     for yr in years:
-        url = f"https://{host}/apis/site/v2/sports/soccer/all/teams/{team_id}/schedule?season={yr}"
+        url = "https://" + host + "/apis/site/v2/sports/soccer/all/teams/" + str(team_id) + "/schedule?season=" + str(yr)
         try:
             resp = requests.get(url, headers=HEADERS, timeout=10)
             if resp.status_code == 200:
@@ -130,7 +127,7 @@ def fetch_league_games(league_slug, date_str):
                 tot = s1 + s2
                 goals_list.append(tot)
                 if tot >= 6:
-                    tag = "🔥 7+ שערים" if tot >= 7 else "⚽ 6 שערים"
+                    tag = "7+ שערים" if tot >= 7 else "6 שערים"
                     high_matches.append(f"{d_str}: {t1} {s1}-{s2} {t2} ({tot} שערים - {tag})")
             except Exception:
                 continue
@@ -148,8 +145,7 @@ def fetch_league_games(league_slug, date_str):
         "sample": len(goals_list),
         "high_matches": high_matches[:6]
     }
-
-def process_event(ev):
+    def process_event(ev):
     comp = ev.get("competitions", [{}])[0]
     competitors = comp.get("competitors", [])
     if len(competitors) != 2:
@@ -163,8 +159,8 @@ def process_event(ev):
     away_he = to_hebrew(away_team.get("displayName", ""))
     league_he = to_hebrew(ev.get("_league_title", "כדורגל"))
 
-    h_stats = get_team_18m_history(home_team.get("id"), home_he)
-    a_stats = get_team_18m_history(away_team.get("id"), away_he)
+    h_stats = get_team_18m_history(home_team.get("id"))
+    a_stats = get_team_18m_history(away_team.get("id"))
     if h_stats["sample"] == 0 and a_stats["sample"] == 0:
         return None
 
@@ -184,15 +180,15 @@ def process_event(ev):
 
     info_lines = [
         f"מסגרת: {league_he}",
-        f"נתוני 18 חודשים אחרונים — {home_he}: {h_stats['g7']} משחקי 7+ שערים, {h_stats['g6']} משחקי 6 שערים (מתוך {h_stats['sample']} משחקים, ממוצע {h_stats['avg']})",
-        f"נתוני 18 חודשים אחרונים — {away_he}: {a_stats['g7']} משחקי 7+ שערים, {a_stats['g6']} משחקי 6 שערים (מתוך {a_stats['sample']} משחקים, ממוצע {a_stats['avg']})",
+        f"{home_he} (שנה וחצי אחרונות): {h_stats['g7']} משחקי 7+ שערים, {h_stats['g6']} משחקי 6 שערים (מתוך {h_stats['sample']} משחקים, ממוצע {h_stats['avg']})",
+        f"{away_he} (שנה וחצי אחרונות): {a_stats['g7']} משחקי 7+ שערים, {a_stats['g6']} משחקי 6 שערים (מתוך {a_stats['sample']} משחקים, ממוצע {a_stats['avg']})",
     ]
     all_high = h_stats["high_matches"] + a_stats["high_matches"]
     if all_high:
-        info_lines.append("משחקים מרובי שערים בולטים בשנה וחצי האחרונות:")
+        info_lines.append("תוצאות משחקים מרובי שערים (6+ שערים) בשנה וחצי האחרונות:")
         info_lines.extend(["• " + m for m in all_high[:8]])
     else:
-        info_lines.append("לא נמצאו משחקים של 6+ שערים ב-18 החודשים האחרונים.")
+        info_lines.append("לא נמצאו משחקים של 6+ שערים בשנה וחצי האחרונות.")
 
     return {
         "home": home_he,
@@ -205,70 +201,3 @@ def process_event(ev):
         "score": round(score, 2),
         "info": "\n".join(info_lines)
     }
-
-def build_daily_recommendations():
-    now_il = get_israel_now()
-    days_output = []
-    for offset in range(2):
-        target_dt = now_il + timedelta(days=offset)
-        espn_date = target_dt.strftime("%Y%m%d")
-        all_events = []
-        with ThreadPoolExecutor(max_workers=12) as executor:
-            futures = [executor.submit(fetch_league_games, lg, espn_date) for lg in WINNER_LEAGUES]
-            for f in futures:
-                all_events.extend(f.result())
-
-        seen_ids = set()
-        unique_events = []
-        for ev in all_events:
-            ev_id = ev.get("id")
-            if ev_id and ev_id not in seen_ids:
-                seen_ids.add(ev_id)
-                unique_events.append(ev)
-
-        valid_games = []
-        with ThreadPoolExecutor(max_workers=8) as executor:
-            futures = [executor.submit(process_event, ev) for ev in unique_events]
-            for f in futures:
-                res = f.result()
-                if res:
-                    valid_games.append(res)
-
-        valid_games.sort(key=lambda x: x["score"], reverse=True)
-        days_output.append({"date": target_dt.strftime("%d.%m.%Y"), "games": valid_games[:5]})
-
-    with CACHE_LOCK:
-        CACHE_DATA["days"] = days_output
-        CACHE_DATA["last_updated"] = get_israel_now().strftime("%H:%M:%S")
-        CACHE_DATA["status"] = "ready"
-
-def background_worker():
-    while True:
-        try:
-            build_daily_recommendations()
-        except Exception:
-            pass
-        time.sleep(REFRESH_INTERVAL_SECONDS)
-
-threading.Thread(target=background_worker, daemon=True).start()
-
-@app.route("/")
-def index():
-    with CACHE_LOCK:
-        data_copy = dict(CACHE_DATA)
-    if not data_copy.get("days"):
-        now_il = get_israel_now()
-        data_copy["days"] = [
-            {"date": now_il.strftime("%d.%m.%Y"), "games": []},
-            {"date": (now_il + timedelta(days=1)).strftime("%d.%m.%Y"), "games": []},
-        ]
-    return render_template("index.html", data=data_copy)
-
-@app.route("/api/games")
-def api_games():
-    with CACHE_LOCK:
-        return jsonify(CACHE_DATA)
-
-if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5000))
-    app.run(host="0.0.0.0", port=port)
