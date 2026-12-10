@@ -145,7 +145,7 @@ def get_team_18m_history(team_id):
         "sample": len(goals_list),
         "high_matches": high_matches[:6]
     }
-    def process_event(ev):
+def process_event(ev):
     comp = ev.get("competitions", [{}])[0]
     competitors = comp.get("competitors", [])
     if len(competitors) != 2:
@@ -201,6 +201,7 @@ def get_team_18m_history(team_id):
         "score": round(score, 2),
         "info": "\n".join(info_lines)
     }
+
 def build_daily_recommendations():
     now_il = get_israel_now()
     days_output = []
