@@ -107,12 +107,14 @@
             display: none;
             background: #291115;
             border-radius: 8px;
-            padding: 10px 14px;
+            padding: 12px 16px;
             margin-top: 10px;
             font-size: 14px;
+            line-height: 1.7;
+            white-space: pre-line;
             color: #f0dfe1;
         }
-        .card-bottom {
+         .card-bottom {
             border-top: 1px solid #331318;
             padding-top: 12px;
             margin-top: 12px;
@@ -163,7 +165,7 @@
 
                     <div class="card-middle">
                         <div class="teams">
-                            <div class="sport-label">כדורגל • מאומת בתוכניית ווינר</div>
+                            <div class="sport-label">כדורגל • תוכניית ווינר</div>
                             <div class="team-name">{{ g.home }}</div>
                             <div class="vs">נגד</div>
                             <div class="team-name">{{ g.away }}</div>
@@ -184,7 +186,7 @@
                 {% endfor %}
             {% else %}
                 <div class="empty-msg">
-                    טוען משחקים מאומתים מתוכניית הווינר ליום זה (או שטרם נפתחו משחקי כדורגל בתוכנייה למועד זה).<br>
+                    טוען משחקים מהתוכנייה ליום זה...<br>
                     המערכת מתרעננת אוטומטית כל 10 דקות.
                 </div>
             {% endif %}
