@@ -1,57 +1,33 @@
-  <style>
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מבול שערים וצ'אנס</title>
+    <style>
         * { box-sizing: border-box; }
         body {
             background-color: #120608;
             color: #ffffff;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             margin: 0;
-            padding: 14px;
+            padding: 12px;
             display: flex;
             flex-direction: column;
             align-items: center;
         }
-        .main-nav {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 12px;
-            margin-bottom: 20px;
-            width: 100%;
-            max-width: 1150px;
-        }
+        .main-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 20px; width: 100%; max-width: 1150px; }
         .balloon-tab {
-            background: #241013;
-            color: #ffffff;
-            border: 3px solid #59232b;
-            padding: 12px 24px;
-            border-radius: 50px;
-            font-size: 18px;
-            font-weight: 900;
-            cursor: pointer;
-            transition: 0.2s;
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+            background: #241013; color: #ffffff; border: 3px solid #59232b; padding: 12px 24px;
+            border-radius: 50px; font-size: 18px; font-weight: 900; cursor: pointer;
         }
-        .balloon-tab.active-soccer {
-            background: linear-gradient(135deg, #e51937, #b30e26);
-            border-color: #ff7a8e;
-            box-shadow: 0 0 22px rgba(229, 25, 55, 0.65);
-        }
-        .balloon-tab.active-chance {
-            background: linear-gradient(135deg, #0077b6, #0096c7);
-            border-color: #90e0ef;
-            box-shadow: 0 0 22px rgba(0, 150, 199, 0.65);
-        }
+        .balloon-tab.active-soccer { background: linear-gradient(135deg, #e51937, #b30e26); border-color: #ff7a8e; box-shadow: 0 0 20px rgba(229, 25, 55, 0.6); }
+        .balloon-tab.active-chance { background: linear-gradient(135deg, #0077b6, #0096c7); border-color: #90e0ef; box-shadow: 0 0 20px rgba(0, 150, 199, 0.6); }
         .tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; }
-        .tab-btn {
-            background: #241013; color: #ffffff; border: 2px solid #4a1c22;
-            padding: 10px 20px; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer;
-        }
-        .tab-btn.active { background: #e51937; border-color: #ff4d67; box-shadow: 0 0 15px rgba(229, 25, 55, 0.5); }
+        .tab-btn { background: #241013; color: #ffffff; border: 2px solid #4a1c22; padding: 10px 20px; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        .tab-btn.active { background: #e51937; border-color: #ff4d67; }
         .container { width: 100%; max-width: 760px; margin: 0 auto; }
-        .card {
-            background: linear-gradient(145deg, #1d0c0f, #16080a);
-            border: 2px solid #4a1b22; border-radius: 16px; padding: 18px; margin-bottom: 16px;
-        }
+        .card { background: linear-gradient(145deg, #1d0c0f, #16080a); border: 2px solid #4a1b22; border-radius: 16px; padding: 18px; margin-bottom: 16px; }
         .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
         .badge-rank { background: #e51937; color: #fff; padding: 5px 12px; border-radius: 8px; font-weight: bold; font-size: 14px; }
         .badge-time { background: #2b1418; border: 1px solid #4d2027; padding: 5px 12px; border-radius: 8px; font-size: 14px; color: #e0d0d2; }
@@ -60,246 +36,58 @@
         .team-name { font-size: 21px; font-weight: 800; margin: 2px 0; }
         .vs { color: #e51937; font-size: 14px; font-weight: bold; }
         .info-btn { background: #241013; color: #fff; border: 2px solid #52232a; padding: 8px 14px; border-radius: 20px; cursor: pointer; font-size: 14px; font-weight: bold; white-space: nowrap; }
-        .info-box {
-            display: none; background: #291115; border-radius: 10px; padding: 12px 16px; margin-top: 10px;
-            font-size: 14px; line-height: 1.7; white-space: pre-line; color: #f0dfe1; border: 1px solid #52232a;
-        }
+        .info-box { display: none; background: #291115; border-radius: 10px; padding: 12px 16px; margin-top: 10px; font-size: 14px; line-height: 1.7; white-space: pre-line; color: #f0dfe1; border: 1px solid #52232a; }
         .card-bottom { border-top: 1px solid #331318; padding-top: 10px; margin-top: 10px; display: flex; justify-content: space-between; font-size: 14px; font-weight: bold; }
         .stat-highlight { color: #ff4d67; }
         .empty-msg { text-align: center; background: #1d0c0f; border: 2px solid #3a151b; padding: 28px; border-radius: 16px; color: #d4b8bc; font-size: 16px; }
-              .chance-wrapper {
-            display: none;
-            width: 100%;
-            max-width: 1180px;
-            gap: 18px;
-            align-items: flex-start;
-        }
+        .chance-wrapper { display: none; width: 100%; max-width: 1180px; gap: 18px; align-items: flex-start; }
         .chance-wrapper.active { display: flex; flex-wrap: wrap; }
-        .chance-sidebar {
-            flex: 1 1 340px;
-            width: 100%;
-            background: #ffffff;
-            color: #111111;
-            border: 4px solid #0077b6;
-            border-radius: 18px;
-            padding: 14px;
-            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
-        }
-        .sidebar-title {
-            font-size: 19px;
-            font-weight: 900;
-            color: #023e8a;
-            margin: 0 0 10px 0;
-            border-bottom: 3px solid #90e0ef;
-            padding-bottom: 8px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .day-selector {
-            display: grid;
-            grid-template-columns: repeat(7, 1fr);
-            gap: 4px;
-            margin-bottom: 14px;
-        }
-        .wd-btn {
-            background: #e0f4fc;
-            color: #023e8a;
-            border: 2px solid #0077b6;
-            border-radius: 8px;
-            padding: 7px 2px;
-            font-size: 14px;
-            font-weight: 900;
-            cursor: pointer;
-            text-align: center;
-        }
+        .chance-sidebar { flex: 1 1 340px; width: 100%; background: #ffffff; color: #111111; border: 4px solid #0077b6; border-radius: 18px; padding: 14px; }
+        .sidebar-title { font-size: 19px; font-weight: 900; color: #023e8a; margin: 0 0 10px 0; border-bottom: 3px solid #90e0ef; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+        .day-selector { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 14px; }
+        .wd-btn { background: #e0f4fc; color: #023e8a; border: 2px solid #0077b6; border-radius: 8px; padding: 7px 2px; font-size: 14px; font-weight: 900; cursor: pointer; text-align: center; }
         .wd-btn.active { background: #0077b6; color: #ffffff; }
-        .cat-header {
-            background: #023e8a;
-            color: #ffffff;
-            padding: 8px 12px;
-            border-radius: 10px;
-            font-size: 16px;
-            font-weight: 900;
-            margin: 12px 0 8px 0;
-        }
+        .cat-header { background: #023e8a; color: #ffffff; padding: 8px 12px; border-radius: 10px; font-size: 16px; font-weight: 900; margin: 12px 0 8px 0; }
         .cat-header.green { background: #007f5f; }
-        .rec-item {
-            background: #f8fbff;
-            border: 2px solid #90e0ef;
-            border-radius: 12px;
-            padding: 10px 12px;
-            margin-bottom: 8px;
-            cursor: pointer;
-        }
+        .rec-item { background: #f8fbff; border: 2px solid #90e0ef; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; }
         .rec-item.method-item { border-color: #80ed99; background: #f4fff8; }
-        .cards-ltr {
-            direction: ltr;
-            text-align: left;
-            font-size: 18px;
-            font-weight: 900;
-            color: #111111;
-            margin-bottom: 3px;
-        }
+        .cards-ltr { direction: ltr; text-align: left; font-size: 18px; font-weight: 900; color: #111111; margin-bottom: 3px; }
         .rec-sub { font-size: 13px; font-weight: 700; color: #444444; }
-        .chance-main {
-            flex: 2 1 600px;
-            width: 100%;
-            background: #ffffff;
-            color: #111111;
-            border: 4px solid #333333;
-            border-radius: 20px;
-            padding: 14px;
-            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
-        }
-        .form-mode-bar {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            margin-bottom: 14px;
-        }
-        .mode-btn {
-            border-radius: 14px;
-            padding: 10px 6px;
-            font-size: 15px;
-            font-weight: 900;
-            cursor: pointer;
-            text-align: center;
-            border: 3px solid #cccccc;
-            background: #f5f5f5;
-            color: #111111;
-        }
+        .chance-main { flex: 2 1 600px; width: 100%; background: #ffffff; color: #111111; border: 4px solid #333333; border-radius: 20px; padding: 14px; }
+        .form-mode-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+        .mode-btn { border-radius: 14px; padding: 10px 6px; font-size: 15px; font-weight: 900; cursor: pointer; text-align: center; border: 3px solid #cccccc; background: #f5f5f5; color: #111111; }
         .mode-btn small { display: block; font-size: 11px; font-weight: 700; margin-top: 2px; }
         .mode-btn.blue-active { background: #0077b6; color: #ffffff; border-color: #023e8a; }
         .mode-btn.green-active { background: #007f5f; color: #ffffff; border-color: #004b23; }
         .mode-btn.random-btn { background: #fff8e6; border-color: #f59e0b; color: #78350f; }
-        .pais-ticket {
-            border: 4px solid #0077b6;
-            border-radius: 16px;
-            padding: 12px;
-            background: #f8fcff;
-        }
+        .pais-ticket { border: 4px solid #0077b6; border-radius: 16px; padding: 12px; background: #f8fcff; }
         .pais-ticket.green-ticket { border-color: #007f5f; background: #f4fcf8; }
-        .ticket-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 12px;
-            padding-bottom: 8px;
-            border-bottom: 3px solid #d0e8f5;
-        }
+        .ticket-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 3px solid #d0e8f5; }
         .green-ticket .ticket-header { border-bottom-color: #c7ebd9; }
         .ticket-title { font-size: 20px; font-weight: 900; color: #023e8a; }
         .green-ticket .ticket-title { color: #004b23; }
-        .applied-badge {
-            background: #ffffff; border: 2px solid #0077b6; color: #023e8a;
-            padding: 4px 10px; border-radius: 16px; font-size: 13px; font-weight: 900;
-        }
+        .applied-badge { background: #ffffff; border: 2px solid #0077b6; color: #023e8a; padding: 4px 10px; border-radius: 16px; font-size: 13px; font-weight: 900; }
         .green-ticket .applied-badge { border-color: #007f5f; color: #004b23; }
-        .controls-box {
-            background: #ffffff;
-            border: 2px solid #b8dff2;
-            border-radius: 12px;
-            padding: 10px;
-            margin-bottom: 12px;
-        }
+        .controls-box { background: #ffffff; border: 2px solid #b8dff2; border-radius: 12px; padding: 10px; margin-bottom: 12px; }
         .green-ticket .controls-box { border-color: #a3dec2; }
         .ctrl-label { font-size: 15px; font-weight: 900; margin-bottom: 6px; display: block; color: #111111; }
-        .pill-group {
-            display: flex;
-            flex-wrap: nowrap;
-            gap: 5px;
-            width: 100%;
-        }
-        .pill-choice {
-            flex: 1 1 0;
-            background: #f0f4f8;
-            border: 2px solid #8899a6;
-            border-radius: 10px;
-            padding: 8px 2px;
-            font-size: 14px;
-            font-weight: 900;
-            cursor: pointer;
-            color: #111111;
-            text-align: center;
-            white-space: nowrap;
-        }
+        .pill-group { display: flex; flex-wrap: nowrap; gap: 5px; width: 100%; }
+        .pill-choice { flex: 1 1 0; background: #f0f4f8; border: 2px solid #8899a6; border-radius: 10px; padding: 8px 2px; font-size: 14px; font-weight: 900; cursor: pointer; color: #111111; text-align: center; white-space: nowrap; }
         .pill-choice.selected-blue { background: #0077b6; color: #ffffff; border-color: #023e8a; }
         .pill-choice.selected-green { background: #007f5f; color: #ffffff; border-color: #004b23; }
-        .suit-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: #ffffff;
-            border: 3px solid #ff8fa3;
-            border-radius: 12px;
-            padding: 8px 10px;
-            margin-bottom: 10px;
-            gap: 8px;
-        }
-        .suit-label {
-            font-size: 18px;
-            font-weight: 900;
-            min-width: 72px;
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            white-space: nowrap;
-        }
+        .suit-row { display: flex; align-items: center; justify-content: space-between; background: #ffffff; border: 3px solid #ff8fa3; border-radius: 12px; padding: 8px 10px; margin-bottom: 10px; gap: 8px; }
+        .suit-label { font-size: 18px; font-weight: 900; min-width: 72px; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
         .suit-red { color: #d90429; }
         .suit-black { color: #111111; }
-        .cards-row {
-            display: grid;
-            grid-template-columns: repeat(8, 1fr);
-            gap: 5px;
-            flex: 1;
-            direction: ltr;
-        }
-        .card-cell {
-            width: 100%;
-            height: 50px;
-            border: 2px solid #555555;
-            border-radius: 8px;
-            background: #ffffff;
-            color: #111111;
-            font-size: 18px;
-            font-weight: 900;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            user-select: none;
-        }
-        .card-cell .oval {
-            width: 18px;
-            height: 7px;
-            border: 2px solid #555555;
-            border-radius: 8px;
-            margin-top: 3px;
-        }
+        .cards-row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; flex: 1; direction: ltr; }
+        .card-cell { width: 100%; height: 50px; border: 2px solid #555555; border-radius: 8px; background: #ffffff; color: #111111; font-size: 18px; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; user-select: none; }
+        .card-cell .oval { width: 18px; height: 7px; border: 2px solid #555555; border-radius: 8px; margin-top: 3px; }
         .card-cell.marked-blue { background: #0077b6; color: #ffffff; border-color: #023e8a; }
         .card-cell.marked-blue .oval { background: #ffffff; border-color: #ffffff; }
         .card-cell.marked-green { background: #007f5f; color: #ffffff; border-color: #004b23; }
         .card-cell.marked-green .oval { background: #ffffff; border-color: #ffffff; }
-        .summary-bar {
-            background: #111111;
-            color: #ffffff;
-            border-radius: 12px;
-            padding: 12px 14px;
-            margin-top: 12px;
-            font-size: 16px;
-            font-weight: 900;
-            display: flex;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
+        .summary-bar { background: #111111; color: #ffffff; border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 16px; font-weight: 900; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
         .footer-note { margin-top: 16px; font-size: 12px; color: #a88b90; text-align: center; }
-
-        /* התאמה מושלמת למסכי טלפון צרים */
         @media (max-width: 650px) {
             body { padding: 8px; }
             .balloon-tab { padding: 10px 16px; font-size: 15px; width: 100%; text-align: center; }
@@ -314,3 +102,249 @@
             .summary-bar { font-size: 14px; flex-direction: column; text-align: center; }
         }
     </style>
+</head>
+<body>
+    <div class="main-nav">
+        <button class="balloon-tab active-soccer" id="nav-soccer" onclick="switchMainTab('soccer')">⚽ מבול שערים – ווינר</button>
+        <button class="balloon-tab" id="nav-chance" onclick="switchMainTab('chance')">🃏 צ'אנס ורב-צ'אנס • המלצות ושיטות</button>
+    </div>
+
+    <div id="section-soccer" style="width: 100%;">
+        <div class="tabs" id="tabs">
+            {% for day in data.days %}
+            <button class="tab-btn {% if loop.first %}active{% endif %}" onclick="showDay({{ loop.index0 }}, this)">{{ day.date }} 📅</button>
+            {% endfor %}
+        </div>
+        <div class="container">
+            {% for day in data.days %}
+            <div class="day-section" id="day-{{ loop.index0 }}" style="display: {% if loop.first %}block{% else %}none{% endif %};">
+                {% if day.games %}
+                    {% for g in day.games %}
+                    <div class="card">
+                        <div class="card-top">
+                            <span class="badge-rank">#{{ loop.index }}{% if loop.first %} • הכי חזק ליום זה{% endif %}</span>
+                            <span class="badge-time">{{ g.date }} | שעה {{ g.time }} 📅</span>
+                        </div>
+                        <div class="card-middle">
+                            <div class="teams">
+                                <div class="sport-label">כדורגל • תוכניית ווינר</div>
+                                <div class="team-name">{{ g.home }}</div>
+                                <div class="vs">נגד</div>
+                                <div class="team-name">{{ g.away }}</div>
+                            </div>
+                            <button class="info-btn" onclick="toggleInfo(this)">מידע על המשחק ▾</button>
+                        </div>
+                        <div class="info-box">{{ g.info }}</div>
+                        <div class="card-bottom">
+                            <span>משחקי 7+ שערים: <span class="stat-highlight">{{ g.g7 }}</span></span>
+                            <span>משחקי 6 שערים: <span class="stat-highlight">{{ g.g6 }}</span></span>
+                            <span>ממוצע: <span class="stat-highlight">{{ g.avg }}</span></span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-msg">טוען משחקים מהתוכנייה ליום זה...<br>המערכת מתרעננת אוטומטית כל 10 דקות.</div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div id="section-chance" class="chance-wrapper">
+        <aside class="chance-sidebar">
+            <div class="sidebar-title">
+                <span>📊 המלצות לפי יום (שנתיים)</span>
+                <button onclick="fetch('/api/refresh_chance').then(()=>location.reload())" style="font-size:13px; padding:5px 10px; border-radius:8px; border:2px solid #0077b6; background:#e0f4fc; font-weight:900; cursor:pointer;">רענן ארכיון 🔄</button>
+            </div>
+            <div class="day-selector" id="wd-buttons"></div>
+            <div id="sidebar-recs-container"></div>
+        </aside>
+        <main class="chance-main">
+            <div class="form-mode-bar">
+                <button class="mode-btn blue-active" id="btn-mode-regular" onclick="setFormMode('regular')">רב-צ'אנס רגיל (טופס כחול)<small>קלף 1 בכל סדרה • 5 או 10 ש"ח</small></button>
+                <button class="mode-btn" id="btn-mode-system" onclick="setFormMode('system')">צ'אנס שיטות (טופס ירוק)<small>מרובה קלפים וסדרות • 10–120 ש"ח</small></button>
+                <button class="mode-btn random-btn" onclick="generateRandomTicket()">🎲 בניית טופס אוטומטי אקראי<small>מילוי מהיר של קלפים וסכום</small></button>
+            </div>
+            <div id="ticket-container"></div>
+        </main>
+    </div>
+
+    <div class="footer-note">עודכן לאחרונה: {{ data.last_updated or 'טוען נתונים...' }}</div>
+        <script>
+        const CHANCE_DATA = {{ chance.by_weekday | tojson | safe }} || {};
+        let currentWd = "{{ today_wd }}";
+        let formMode = "regular";
+        let unitPrice = 5;
+        let systemBudget = 20;
+        let gameType = "רב-צ'אנס";
+        let appliedLabel = "המלצה יומית #1";
+        let selectedCards = { spade: Array.of("A"), heart: Array.of("K"), diamond: Array.of("10"), club: Array.of("7") };
+        const ALL_CARDS = Array.of("7", "8", "9", "10", "J", "Q", "K", "A");
+        const SUITS = Array.of(
+            { key: "spade", name: "עלה", symbol: "♠️", color: "suit-black" },
+            { key: "heart", name: "לב", symbol: "♥️", color: "suit-red" },
+            { key: "diamond", name: "יהלום", symbol: "♦️", color: "suit-red" },
+            { key: "club", name: "תלתן", symbol: "♣️", color: "suit-black" }
+        );
+        const WD_ORDER = Array.of(
+            { id: "6", label: "א'" }, { id: "0", label: "ב'" }, { id: "1", label: "ג'" },
+            { id: "2", label: "ד'" }, { id: "3", label: "ה'" }, { id: "4", label: "ו'" }, { id: "5", label: "שבת" }
+        );
+
+        function getShapeForCombos(t) {
+            if (t <= 2) return Array.of(2, 1, 1, 1);
+            if (t === 3) return Array.of(3, 1, 1, 1);
+            if (t === 4) return Array.of(2, 2, 1, 1);
+            if (t <= 6) return Array.of(3, 2, 1, 1);
+            if (t <= 8) return Array.of(2, 2, 2, 1);
+            if (t <= 12) return Array.of(3, 2, 2, 1);
+            if (t <= 16) return Array.of(2, 2, 2, 2);
+            return Array.of(3, 2, 2, 2);
+        }
+
+        function switchMainTab(tab) {
+            document.getElementById("section-soccer").style.display = tab === "soccer" ? "block" : "none";
+            document.getElementById("section-chance").classList.toggle("active", tab === "chance");
+            document.getElementById("nav-soccer").className = tab === "soccer" ? "balloon-tab active-soccer" : "balloon-tab";
+            document.getElementById("nav-chance").className = tab === "chance" ? "balloon-tab active-chance" : "balloon-tab";
+            if (tab === "chance") renderChanceUI();
+        }
+
+        function showDay(idx, btn) {
+            document.querySelectorAll('.day-section').forEach(el => el.style.display = 'none');
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('day-' + idx).style.display = 'block';
+            btn.classList.add('active');
+        }
+
+        function toggleInfo(btn) {
+            const box = btn.closest('.card').querySelector('.info-box');
+            box.style.display = box.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function selectWeekday(wd) {
+            currentWd = wd;
+            const d = CHANCE_DATA[currentWd];
+            if (d && d.regular_5 && d.regular_5.length && d.regular_5.at(0).spade !== "-") {
+                const r = d.regular_5.at(0);
+                selectedCards = { spade: Array.of(r.spade), heart: Array.of(r.heart), diamond: Array.of(r.diamond), club: Array.of(r.club) };
+                appliedLabel = "המלצה #1 (" + d.name + ")";
+            }
+            renderChanceUI();
+        }
+
+        function setFormMode(mode) {
+            formMode = mode;
+            document.getElementById("btn-mode-regular").className = mode === "regular" ? "mode-btn blue-active" : "mode-btn";
+            document.getElementById("btn-mode-system").className = mode === "system" ? "mode-btn green-active" : "mode-btn";
+            if (mode === "regular") {
+                for (let s of Array.of("spade", "heart", "diamond", "club")) {
+                    selectedCards[s] = Array.of(selectedCards[s].at(0) || "A");
+                }
+            } else { applyBudgetShape(systemBudget); }
+            renderTicket();
+        }
+
+        function applyRegularRec(i) {
+            const d = CHANCE_DATA[currentWd], r = d.regular_5.at(i);
+            if (!r || r.spade === "-") return;
+            formMode = "regular";
+            document.getElementById("btn-mode-regular").className = "mode-btn blue-active";
+            document.getElementById("btn-mode-system").className = "mode-btn";
+            selectedCards = { spade: Array.of(r.spade), heart: Array.of(r.heart), diamond: Array.of(r.diamond), club: Array.of(r.club) };
+            appliedLabel = "המלצה #" + r.rank + " (" + d.name + ")";
+            renderTicket();
+        }
+
+        function applyMethodRec(i) {
+            const d = CHANCE_DATA[currentWd], m = d.methods.at(i);
+            if (!m) return;
+            formMode = "system";
+            document.getElementById("btn-mode-regular").className = "mode-btn";
+            document.getElementById("btn-mode-system").className = "mode-btn green-active";
+            selectedCards = { spade: m.spade.slice(), heart: m.heart.slice(), diamond: m.diamond.slice(), club: m.club.slice() };
+            const combos = selectedCards.spade.length * selectedCards.heart.length * selectedCards.diamond.length * selectedCards.club.length;
+            systemBudget = Math.min(120, combos * unitPrice);
+            appliedLabel = m.title;
+            renderTicket();
+        }
+
+        function applyBudgetShape(budget) {
+            systemBudget = budget;
+            const d = CHANCE_DATA[currentWd] || {};
+            const hot = d.hot || { spade: Array.of("A","K","Q"), heart: Array.of("K","A","10"), diamond: Array.of("10","A","K"), club: Array.of("7","J","10") };
+            const ch = getShapeForCombos(Math.max(2, Math.floor(budget / unitPrice)));
+            selectedCards = { spade: hot.spade.slice(0, ch.at(0)), heart: hot.heart.slice(0, ch.at(1)), diamond: hot.diamond.slice(0, ch.at(2)), club: hot.club.slice(0, ch.at(3)) };
+            appliedLabel = "שיטה אוטומטית לתקציב " + budget + " ₪";
+        }
+
+        function toggleCard(s, c) {
+            if (formMode === "regular") { selectedCards[s] = Array.of(c); appliedLabel = "בחירה ידנית בטופס כחול"; }
+            else {
+                let arr = selectedCards[s];
+                if (arr.includes(c)) { if (arr.length > 1) selectedCards[s] = arr.filter(x => x !== c); }
+                else { selectedCards[s] = arr.concat(c); }
+                appliedLabel = "התאמה אישית בטופס ירוק";
+            }
+            renderTicket();
+        }
+            function generateRandomTicket() {
+            const pick = (n) => ALL_CARDS.slice().sort(() => 0.5 - Math.random()).slice(0, n);
+            if (formMode === "regular") { selectedCards = { spade: pick(1), heart: pick(1), diamond: pick(1), club: pick(1) }; appliedLabel = "טופס אקראי (רגיל)"; }
+            else {
+                const ch = getShapeForCombos(Math.max(2, Math.floor(systemBudget / unitPrice)));
+                selectedCards = { spade: pick(ch.at(0)), heart: pick(ch.at(1)), diamond: pick(ch.at(2)), club: pick(ch.at(3)) };
+                appliedLabel = "טופס שיטתי אקראי (" + systemBudget + " ₪)";
+            }
+            renderTicket();
+        }
+
+        function renderChanceUI() {
+            document.getElementById("wd-buttons").innerHTML = WD_ORDER.map(d =>
+                '<button class="wd-btn ' + (d.id === currentWd ? 'active' : '') + '" onclick="selectWeekday(\'' + d.id + '\')">' + d.label + '</button>'
+            ).join("");
+            const d = CHANCE_DATA[currentWd];
+            if (!d) return;
+            let html = '<div class="cat-header">🔵 צירופים רגילים מומלצים (' + d.name + ')</div>';
+            d.regular_5.forEach((r, i) => {
+                html += '<div class="rec-item" onclick="applyRegularRec(' + i + ')"><div class="cards-ltr">#' + r.rank + ' &nbsp; ♠️' + r.spade + ' &nbsp; ♥️' + r.heart + ' &nbsp; ♦️' + r.diamond + ' &nbsp; ♣️' + r.club + '</div><div class="rec-sub">' + r.freq + '</div></div>';
+            });
+            if (d.methods && d.methods.length) {
+                html += '<div class="cat-header green">🟢 שיטות מומלצות ליום זה (' + d.name + ')</div>';
+                d.methods.forEach((m, i) => {
+                    html += '<div class="rec-item method-item" onclick="applyMethodRec(' + i + ')"><div style="font-size:17px; font-weight:900; color:#004b23;">' + m.title + '</div><div class="cards-ltr" style="font-size:16px; margin-top:4px;">♠️(' + m.spade.join(',') + ') ♥️(' + m.heart.join(',') + ') ♦️(' + m.diamond.join(',') + ') ♣️(' + m.club.join(',') + ')</div><div class="rec-sub">' + m.desc + '</div></div>';
+                });
+            }
+            document.getElementById("sidebar-recs-container").innerHTML = html;
+            renderTicket();
+        }
+
+        function renderTicket() {
+            const isGreen = formMode === "system";
+            const mark = isGreen ? "marked-green" : "marked-blue";
+            const sel = isGreen ? "selected-green" : "selected-blue";
+            let top = '<div class="controls-box"><span class="ctrl-label">בחירת מחיר לצירוף (5 ₪ או 10 ₪ בלבד):</span><div class="pill-group">' +
+                '<button class="pill-choice ' + (unitPrice === 5 ? sel : '') + '" onclick="unitPrice=5; if(formMode===\'system\') applyBudgetShape(systemBudget); renderTicket();">5 ₪</button>' +
+                '<button class="pill-choice ' + (unitPrice === 10 ? sel : '') + '" onclick="unitPrice=10; if(formMode===\'system\') applyBudgetShape(systemBudget); renderTicket();">10 ₪</button></div></div>';
+            if (isGreen) {
+                const budgets = Array.of(10, 20, 30, 40, 60, 80, 120);
+                const gTypes = Array.of("רב-צ'אנס", "צ'אנס 1", "צ'אנס 2", "צ'אנס 3", "צ'אנס 4");
+                top += '<div class="controls-box"><span class="ctrl-label">סוג משחק:</span><div class="pill-group" style="margin-bottom:10px;">' +
+                    gTypes.map(gt => '<button class="pill-choice ' + (gameType === gt ? 'selected-green' : '') + '" onclick="gameType=\'' + gt + '\'; renderTicket();">' + gt + '</button>').join("") +
+                    '</div><span class="ctrl-label">תקציב שיטה (10 ₪ עד 120 ₪):</span><div class="pill-group">' +
+                    budgets.map(b => '<button class="pill-choice ' + (systemBudget === b ? 'selected-green' : '') + '" onclick="applyBudgetShape(' + b + '); renderTicket();">' + b + ' ₪</button>').join("") + '</div></div>';
+            }
+            let rows = SUITS.map(s => {
+                let cells = ALL_CARDS.map(c => '<div class="card-cell ' + (selectedCards[s.key].includes(c) ? mark : '') + '" onclick="toggleCard(\'' + s.key + '\', \'' + c + '\')"><span>' + c + '</span><span class="oval"></span></div>').join("");
+                return '<div class="suit-row"><div class="suit-label ' + s.color + '">' + s.symbol + ' <span>' + s.name + '</span></div><div class="cards-row">' + cells + '</div></div>';
+            }).join("");
+            const combos = isGreen ? (selectedCards.spade.length * selectedCards.heart.length * selectedCards.diamond.length * selectedCards.club.length) : 1;
+            document.getElementById("ticket-container").innerHTML = '<div class="pais-ticket ' + (isGreen ? 'green-ticket' : '') + '">' +
+                '<div class="ticket-header"><div class="ticket-title">' + (isGreen ? '🟢 טופס ירוק — צ\'אנס שיטות' : '🔵 טופס כחול — רב-צ\'אנס רגיל') + '</div><div class="applied-badge">' + appliedLabel + '</div></div>' +
+                top + rows + '<div class="summary-bar"><span>צירופים: ' + combos + '</span><span>מחיר לצירוף: ' + unitPrice + ' ₪</span><span style="color:#ffd166;">סה"כ: ' + (combos * unitPrice) + ' ₪</span></div></div>';
+        }
+
+        setTimeout(() => { location.reload(); }, 600000);
+    </script>
+</body>
+</html>
