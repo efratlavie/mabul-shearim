@@ -1,4 +1,5 @@
 # --- BLOCK 1 ---
+import os
 import re
 import time
 import random
@@ -94,61 +95,126 @@ def detect_requested_weekday(low_text):
                 return wd_id
     return None
     # --- BLOCK 2 ---
-def fetch_ai_response_fast(user_nick, clean_question):
-    prompt = (
-        f"ענה בעברית טבעית, חכמה, קצרה, ברורה ומועילה למשתמש בשם {user_nick} ששואל: {clean_question}. "
-        f"אל תתחמק ותענה ישר לעניין."
-    )
-    encoded_q = requests.utils.quote(prompt)
-    urls = [
-        "https://text.pollinations." + "ai/" + encoded_q + "?model=openai&seed=" + str(random.randint(1, 9999)),
-        "https://text.pollinations." + "ai/" + encoded_q + "?model=mistral"
-    ]
-    for u in urls:
-        try:
-            r = requests.get(u, headers={"User-Agent": "Mozilla/5.0"}, timeout=6)
-            if r.status_code == 200:
-                txt = r.text.strip()
-                if len(txt) > 3 and not txt.startswith("{") and "<!DOCTYPE" not in txt and "error" not in txt.lower()[:25]:
-                    return txt[:650]
-        except Exception:
-            continue
+def get_live_weather_israel(query):
+    cities = {
+        "דרום": ("Beersheba", "בדרום (באר שבע והסביבה)"),
+        "באר שבע": ("Beersheba", "בבאר שבע"),
+        "אילת": ("Eilat", "באילת"),
+        "תל אביב": ("Tel+Aviv", "בתל אביב והמרכז"),
+        "מרכז": ("Tel+Aviv", "במרכז"),
+        "ירושלים": ("Jerusalem", "בירושלים"),
+        "חיפה": ("Haifa", "בחיפה"),
+        "צפון": ("Haifa", "בצפון")
+    }
+    target_city, label = "Tel+Aviv", "בישראל"
+    for k, (en_c, he_lbl) in cities.items():
+        if k in query:
+            target_city, label = en_c, he_lbl
+            break
+    try:
+        r = requests.get("https://wttr.in" + target_city + "?format=j1", headers={"User-Agent": "Mozilla/5.0"}, timeout=5)
+        if r.status_code == 200:
+            curr = r.json()["current_condition"][0]
+            temp = curr["temp_C"]
+            feels = curr["FeelsLikeC"]
+            hum = curr["humidity"]
+            wind = curr["windspeedKmph"]
+            return f"מזג האוויר {label} כרגע 🌤️: {temp}°C (מרגיש כמו {feels}°C), לחות {hum}%, רוח {wind} קמ\"ש."
+    except Exception:
+        pass
+    return None
 
-    # גיבוי אנציקלופדיה בעברית
-    topic = re.sub(r"(מה זה|מי זה|מי הוא|מי היא|תסביר על|ספר לי על|מה אומר|מה דעתך על|למה|איך|תן לי|\?)", "", clean_question).strip()
-    if len(topic) >= 2:
+def fetch_ai_response_fast(user_nick, clean_question):
+    low = clean_question.lower()
+
+    # 1. מזג אוויר בזמן אמת
+    if any(k in low for k in ["מזג אוויר", "מזג האוויר", "מעלות", "חם היום", "קר היום", "גשם", "תחזית"]):
+        w_ans = get_live_weather_israel(low)
+        if w_ans:
+            return f"היי {user_nick}! {w_ans}"
+
+    # 2. שעה ותאריך
+    if any(k in low for k in ["מה השעה", "תאריך", "איזה יום היום"]):
+        now_il = get_il_now()
+        days_he = ["שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון"]
+        return f"היי {user_nick}! עכשיו יום {days_he[now_il.weekday()]}, תאריך {now_il.strftime('%d.%m.%Y')} והשעה {now_il.strftime('%H:%M')} 🕒"
+
+    # 3. חישובים מתמטיים
+    math_m = re.search(r"(\d+\s*[\+\-\*\/]\s*\d+)", clean_question)
+    if math_m:
         try:
-            wiki_host = "he.wikipedia." + "org"
-            w_url = "https://" + wiki_host + "/api/rest_v1/page/summary/" + requests.utils.quote(topic)
-            r = requests.get(w_url, headers={"User-Agent": "CommunityBot/1.0"}, timeout=4)
-            if r.status_code == 200:
-                extract = r.json().get("extract", "").strip()
-                if extract:
-                    parts = extract.split(".")
-                    return f"היי {user_nick}! הנה מידע בנושא:\n" + ".".join(parts[:2]).strip() + "."
+            expr = math_m.group(1)
+            res = eval(expr, {"__builtins__": None}, {})
+            return f"היי {user_nick}! התוצאה של {expr} היא **{res}** 🧮"
         except Exception:
             pass
 
-    return random.choice([
-        f"היי {user_nick}! לגבי '{clean_question}' — זו שאלה מצוינת. אשמח שתפרט עוד קצת כיוון או שאל אותי משהו נוסף ואני מיד עונה לך!",
-        f"שומע אותך {user_nick}! 👍 שאלה מעניינת בהחלט. מה דעתך בנושא?",
-        f"היי {user_nick}! אני כאן 24/7 😊 שאל אותי בחופשיות כל דבר או פתח דיון עם החברים בחדר!"
-    ])
+    # 4. מנוע AI אמיתי (Llama 3.3 70B דרך Groq)
+    groq_key = os.environ.get("GROQ_API_KEY", "").strip()
+    if groq_key:
+        try:
+            r = requests.post(
+                "https://groq.com",
+                headers={"Authorization": "Bearer " + groq_key, "Content-Type": "application/json"},
+                json={
+                    "model": "llama-3.3-70b-versatile",
+                    "messages": [
+                        {"role": "system", "content": f"אתה עוזר AI חכם, חד, שנון וישיר בעברית בתוך חדר קהילה. ענה למשתמש {user_nick} תשובה עניינית, ברורה ומלאה בלי להתחמק."},
+                        {"role": "user", "content": clean_question}
+                    ],
+                    "max_tokens": 400
+                },
+                timeout=8
+            )
+            if r.status_code == 200:
+                ans = r.json()["choices"][0]["message"]["content"].strip()
+                if ans:
+                    return ans
+        except Exception:
+            pass
+
+    # 5. חיפוש חכם בוויקיפדיה העברית
+    topic = re.sub(r"(מה זה|מי זה|מי הוא|מי היא|תסביר על|ספר לי על|מה אומר|מה דעתך על|למה|איך|תן לי|מה אתה חושב על|\?)", "", clean_question).strip()
+    if len(topic) >= 2:
+        try:
+            wiki_host = "he.wikipedia." + "org"
+            s_url = "https://" + wiki_host + "/w/api.php"
+            params = {"action": "query", "list": "search", "srsearch": topic, "format": "json", "utf8": 1, "srlimit": 1}
+            sr = requests.get(s_url, params=params, headers={"User-Agent": "CommunityBot/1.0"}, timeout=5)
+            hits = sr.json().get("query", {}).get("search", [])
+            if hits:
+                title = hits[0]["title"]
+                sum_url = "https://" + wiki_host + "/api/rest_v1/page/summary/" + requests.utils.quote(title)
+                r2 = requests.get(sum_url, headers={"User-Agent": "CommunityBot/1.0"}, timeout=5)
+                if r2.status_code == 200:
+                    extract = r2.json().get("extract", "").strip()
+                    if extract:
+                        sentences = extract.split(".")
+                        return f"היי {user_nick}! הנה תשובה עניינית על **{title}**:\n" + ".".join(sentences[:2]).strip() + "."
+        except Exception:
+            pass
+
+    # 6. תשובות שיחה טבעיות
+    if any(k in low for k in ["מה שלומך", "מה נשמע", "מה קורה", "מה המצב", "בוקר טוב", "ערב טוב", "שבת שלום", "היי", "שלום", "אהלן"]):
+        return random.choice([
+            f"הכל מצוין {user_nick}! ☀️ איך עובר עליך היום? במה אוכל לעזור?",
+            f"אהלן {user_nick}! 👋 כאן 24/7 בשיא האנרגיה. על מה בא לך לדבר או לשאול?"
+        ])
+
+    return f"היי {user_nick}! תוכל לחדד לי במילה או שתיים למה בדיוק התכוונת ב-'{clean_question}' כדי שאתן לך תשובה מדויקת ישר לעניין? 🎯"
 
 def build_bot_reply(user_nick, text):
     low = text.strip().lower()
     addressed_to_bot = ("בוט" in low) or low.startswith("!")
     req_wd = detect_requested_weekday(low)
 
-    # 1. חוקים ומותר/אסור בחדר (מענה מיידי 0.001 שניות)
     if any(k in low for k in ["לקלל", "קללה", "קללות", "איומים", "לאיים", "מותר לפרסם", "פרסום", "וואטסאפ", "טלגרם", "מותר כאן", "אסור כאן", "חוקים", "תקנון", "השתקה", "חסימה"]):
         return (
             f"היי {user_nick}! אסור בתכלית האיסור לקלל, לאיים, או לפרסם קבוצות וואטסאפ/טלגרם ומנויים בתשלום 🚫. "
             f"על 5 הפרות ראשונות ההודעה נמחקת מיד ויש השתקה ל-2 דקות, ובהפרה השישית הכתובת נחסמת ל-24 שעות. "
-            f"לעומת זאת, מותר בכיף לשוחח על הכל, לשתף המלצות ואפילו להעביר טלפון אישי!"
+            f"מותר בכיף לשוחח על הכל, לשתף המלצות ולהעביר טלפון אישי!"
         )
 
-    # 2. צ'אנס לפי יום מבוקש (א' עד שבת)
     is_chance_q = any(k in low for k in ["צ'אנס", "צאנס", "המלצה", "המלצות", "צירוף", "טופס", "קלפים"])
     if is_chance_q or (addressed_to_bot and req_wd is not None):
         target_wd = req_wd if req_wd is not None else str(get_il_now().weekday())
@@ -170,7 +236,6 @@ def build_bot_reply(user_nick, text):
             )
         return f"היי {user_nick}! ארכיון הצ'אנס נטען כרגע — נסה שוב בעוד כמה שניות 🃏"
 
-    # 3. ווינר כדורגל
     if any(k in low for k in ["ווינר", "כדורגל", "שערים", "משחק"]) and (addressed_to_bot or "?" in low or "תן" in low or "מה " in low):
         days = WINNER_REF.get("days", [])
         if days and days[0].get("games"):
@@ -181,17 +246,15 @@ def build_bot_reply(user_nick, text):
             )
         return f"היי {user_nick}! סורק כרגע את משחקי הווינר להיום ⚽"
 
-    # 4. כל שאלה אחרת אל הבוט (או שאלה עם סימן שאלה בחדר) -> מענה AI חופשי ומהיר
-    if addressed_to_bot or "?" in low or any(k in low for k in ["בוקר טוב", "ערב טוב", "לילה טוב", "שבת שלום", "מה נשמע", "מה קורה", "מה שלומך", "מה שלוצך"]):
+    if addressed_to_bot or "?" in low or any(k in low for k in ["בוקר טוב", "ערב טוב", "לילה טוב", "שבת שלום", "מה נשמע", "מה קורה", "מה שלומך"]):
         clean_q = re.sub(r"\bבוט\b[,:!?\s]*", "", text, flags=re.IGNORECASE).strip()
         if not clean_q:
-            clean_q = "היי, מה שלומך? תציע נושא מעניין לשיחה בחדר"
+            clean_q = "מה נשמע"
         return fetch_ai_response_fast(user_nick, clean_q)
 
     return None
 
 def async_bot_worker(user_nick, text):
-    """מריץ את תשובת הבוט ברקע כדי שהצ'אט לעולם לא ייתקע"""
     try:
         reply = build_bot_reply(user_nick, text)
         if reply:
@@ -280,7 +343,6 @@ def api_chat_send():
         if len(CHAT_MESSAGES) > 120:
             del CHAT_MESSAGES[:-120]
 
-    # הפעלת הבוט ברקע כדי שלא יחסום את השליחה
     threading.Thread(target=async_bot_worker, args=(nick, text), daemon=True).start()
     return jsonify({"ok": True})
     
