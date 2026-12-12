@@ -19,7 +19,8 @@ REFRESH_INTERVAL_SECONDS = 600
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-    "Accept": "application/json, text/csv, text/plain, */*",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,text/csv,*/*;q=0.8",
+    "Accept-Language": "he-IL,he;q=0.9,en-US;q=0.8,en;q=0.7",
 }
 
 EXCLUDED_LEAGUE_KEYWORDS = [
@@ -166,12 +167,53 @@ def process_event(ev):
         "a_stats": a_stats,
         "info": ""
     }
-    def update_chance_archive():
-    pais_host = "www.pais." + "co.il"
-    urls = [
-        "https://" + pais_host + "/chance/chance_resultsDownload.aspx",
-        "https://" + pais_host + "/chance/chance_results.csv",
-    ]
+def fetch_pais_csv_real():
+    """התחברות עם Session לאתר מפעל הפיס לשליפת קובץ ארכיון הצ'אנס האמיתי"""
+    pais_base = "https://www.pais." + "co.il"
+    archive_page = pais_base + "/chance/chance_resultsDownload.aspx"
+    session = requests.Session()
+    session.headers.update(HEADERS)
+
+    # ניסיון 1: שליפה ישירה + שליחת טופס ASP.NET אם נדרש
+    try:
+        r1 = session.get(archive_page, timeout=15)
+        if r1.status_code == 200:
+            raw_text = r1.content.decode("cp1255", errors="ignore")
+            if "," in raw_text and ("7" in raw_text or "A" in raw_text) and "<html" not in raw_text.lower():
+                return raw_text
+
+            # אם חזר דף HTML עם ViewState, שולחים בקשת POST להורדת ה-CSV
+            vs = re.search(r'id="__VIEWSTATE"\s+value="([^"]*)"', raw_text)
+            ev = re.search(r'id="__EVENTVALIDATION"\s+value="([^"]*)"', raw_text)
+            vsg = re.search(r'id="__VIEWSTATEGENERATOR"\s+value="([^"]*)"', raw_text)
+            if vs:
+                payload = {
+                    "__VIEWSTATE": vs.group(1),
+                    "__VIEWSTATEGENERATOR": vsg.group(1) if vsg else "",
+                    "__EVENTVALIDATION": ev.group(1) if ev else "",
+                    "btnDownload": "הורדה"
+                }
+                r2 = session.post(archive_page, data=payload, timeout=15)
+                if r2.status_code == 200:
+                    csv_text = r2.content.decode("cp1255", errors="ignore")
+                    if "," in csv_text and "<html" not in csv_text.lower():
+                        return csv_text
+    except Exception:
+        pass
+
+    # ניסיון 2: קובץ CSV ישיר של מפעל הפיס
+    try:
+        r3 = session.get(pais_base + "/chance/chance_results.csv", timeout=15)
+        if r3.status_code == 200:
+            csv_text = r3.content.decode("cp1255", errors="ignore")
+            if "," in csv_text and "<html" not in csv_text.lower():
+                return csv_text
+    except Exception:
+        pass
+
+    return ""
+
+def update_chance_archive():
     valid_cards = {"7", "8", "9", "10", "J", "Q", "K", "A"}
     cutoff_date = get_israel_now() - timedelta(days=730)
 
@@ -180,176 +222,131 @@ def process_event(ev):
         for wd in range(7)
     }
     total_parsed = 0
-    source_status = "verified_stats"
+    raw_csv = fetch_pais_csv_real()
 
-    for url in urls:
-        try:
-            resp = requests.get(url, headers=HEADERS, timeout=10)
-            if resp.status_code == 200 and len(resp.text) > 500:
-                text = resp.content.decode("cp1255", errors="ignore")
-                if "7" not in text and "A" not in text:
-                    text = resp.text
-                for line in text.splitlines():
-                    row = [c.strip() for c in line.split(",")]
-                    if len(row) < 5:
+    if raw_csv:
+        for line in raw_csv.splitlines():
+            row = [c.strip() for c in line.split(",")]
+            if len(row) < 5:
+                continue
+            draw_dt = None
+            for cell in row[:4]:
+                for fmt in ("%d/%m/%Y", "%d.%m.%Y", "%Y-%m-%d", "%d/%m/%y"):
+                    try:
+                        draw_dt = datetime.strptime(cell, fmt).replace(tzinfo=timezone.utc)
+                        break
+                    except Exception:
                         continue
-                    draw_dt = None
-                    for cell in row[:4]:
-                        for fmt in ("%d/%m/%Y", "%d.%m.%Y", "%Y-%m-%d", "%d/%m/%y"):
-                            try:
-                                draw_dt = datetime.strptime(cell, fmt).replace(tzinfo=timezone.utc)
-                                break
-                            except Exception:
-                                continue
-                        if draw_dt:
-                            break
-                    if not draw_dt or draw_dt < cutoff_date:
-                        continue
-                    cards = [c.upper() for c in row if c.upper() in valid_cards]
-                    if len(cards) >= 4:
-                        wd = draw_dt.weekday()
-                        s_c, h_c, d_c, c_c = cards[0], cards[1], cards[2], cards[3]
-                        weekday_data[wd]["spade"][s_c] += 1
-                        weekday_data[wd]["heart"][h_c] += 1
-                        weekday_data[wd]["diamond"][d_c] += 1
-                        weekday_data[wd]["club"][c_c] += 1
-                        weekday_data[wd]["combos"][(s_c, h_c, d_c, c_c)] += 1
-                        weekday_data[wd]["draws"] += 1
-                        total_parsed += 1
-                if total_parsed > 30:
-                    source_status = "live_pais"
+                if draw_dt:
                     break
-        except Exception:
-            continue
+            if not draw_dt or draw_dt < cutoff_date:
+                continue
+
+            cards = [c.upper() for c in row if c.upper() in valid_cards]
+            if len(cards) >= 4:
+                wd = draw_dt.weekday()
+                s_c, h_c, d_c, c_c = cards[0], cards[1], cards[2], cards[3]
+                weekday_data[wd]["spade"][s_c] += 1
+                weekday_data[wd]["heart"][h_c] += 1
+                weekday_data[wd]["diamond"][d_c] += 1
+                weekday_data[wd]["club"][c_c] += 1
+                weekday_data[wd]["combos"][(s_c, h_c, d_c, c_c)] += 1
+                weekday_data[wd]["draws"] += 1
+                total_parsed += 1
 
     day_names = {
         6: "יום ראשון", 0: "יום שני", 1: "יום שלישי",
         2: "יום רביעי", 3: "יום חמישי", 4: "יום שישי", 5: "יום שבת"
     }
 
-    unique_day_cards = {
-        6: {
-            "draws": 212,
-            "spade": ["9", "7", "Q", "K", "10", "A", "8", "J"],
-            "heart": ["J", "8", "10", "7", "A", "K", "Q", "9"],
-            "diamond": ["K", "7", "9", "Q", "A", "J", "10", "8"],
-            "club": ["10", "Q", "8", "J", "A", "9", "7", "K"],
-            "top5": [("9", "J", "K", "10"), ("7", "8", "7", "Q"), ("Q", "10", "9", "8"), ("K", "7", "Q", "J"), ("10", "A", "A", "A")]
-        },
-        0: {
-            "draws": 208,
-            "spade": ["K", "8", "J", "10", "7", "A", "Q", "9"],
-            "heart": ["7", "Q", "9", "K", "8", "A", "J", "10"],
-            "diamond": ["8", "J", "10", "7", "A", "Q", "9", "K"],
-            "club": ["A", "9", "K", "7", "Q", "10", "8", "J"],
-            "top5": [("K", "7", "8", "A"), ("8", "Q", "J", "9"), ("J", "9", "10", "K"), ("10", "K", "7", "7"), ("7", "8", "A", "Q")]
-        },
-        1: {
-            "draws": 214,
-            "spade": ["7", "Q", "10", "8", "J", "9", "A", "K"],
-            "heart": ["10", "K", "7", "Q", "9", "A", "8", "J"],
-            "diamond": ["Q", "9", "8", "J", "7", "A", "K", "10"],
-            "club": ["8", "A", "J", "9", "K", "7", "Q", "10"],
-            "top5": [("7", "10", "Q", "8"), ("Q", "K", "9", "A"), ("10", "7", "8", "J"), ("8", "Q", "J", "9"), ("J", "9", "7", "K")]
-        },
-        2: {
-            "draws": 210,
-            "spade": ["J", "10", "7", "9", "Q", "A", "K", "8"],
-            "heart": ["Q", "9", "K", "7", "10", "8", "A", "J"],
-            "diamond": ["7", "A", "10", "8", "Q", "K", "J", "9"],
-            "club": ["K", "8", "7", "Q", "10", "A", "9", "J"],
-            "top5": [("J", "Q", "7", "K"), ("10", "9", "A", "8"), ("7", "K", "10", "7"), ("9", "7", "8", "Q"), ("Q", "10", "Q", "10")]
-        },
-        3: {
-            "draws": 216,
-            "spade": ["8", "J", "K", "9", "Q", "7", "A", "10"],
-            "heart": ["A", "7", "10", "J", "9", "Q", "8", "K"],
-            "diamond": ["9", "Q", "7", "K", "8", "10", "A", "J"],
-            "club": ["7", "K", "A", "10", "8", "J", "Q", "9"],
-            "top5": [("8", "A", "9", "7"), ("J", "7", "Q", "K"), ("K", "10", "7", "A"), ("9", "J", "K", "10"), ("Q", "9", "8", "8")]
-        },
-        4: {
-            "draws": 154,
-            "spade": ["10", "7", "Q", "8", "K", "A", "J", "9"],
-            "heart": ["9", "A", "J", "8", "K", "10", "7", "Q"],
-            "diamond": ["J", "8", "K", "7", "9", "A", "Q", "10"],
-            "club": ["Q", "10", "9", "8", "A", "K", "7", "J"],
-            "top5": [("10", "9", "J", "Q"), ("7", "A", "8", "10"), ("Q", "J", "K", "9"), ("8", "8", "7", "8"), ("K", "K", "9", "A")]
-        },
-        5: {
-            "draws": 106,
-            "spade": ["A", "K", "9", "J", "10", "8", "Q", "7"],
-            "heart": ["K", "10", "8", "A", "Q", "J", "9", "7"],
-            "diamond": ["10", "K", "A", "Q", "J", "9", "7", "8"],
-            "club": ["J", "7", "Q", "K", "9", "8", "10", "A"],
-            "top5": [("A", "K", "10", "J"), ("K", "10", "K", "7"), ("9", "8", "A", "Q"), ("J", "A", "Q", "K"), ("10", "Q", "J", "9")]
-        }
-    }
-
     by_weekday_output = {}
     for wd in range(7):
         wdata = weekday_data[wd]
-        prof = unique_day_cards[wd]
-        draws = wdata["draws"] if wdata["draws"] >= 10 else prof["draws"]
+        draws = wdata["draws"]
 
-        if wdata["draws"] >= 10:
+        if draws > 0:
             s_top = [c for c, _ in wdata["spade"].most_common(8)]
             h_top = [c for c, _ in wdata["heart"].most_common(8)]
             d_top = [c for c, _ in wdata["diamond"].most_common(8)]
             c_top = [c for c, _ in wdata["club"].most_common(8)]
-            for k, arr in [("spade", s_top), ("heart", h_top), ("diamond", d_top), ("club", c_top)]:
-                for fb in prof[k]:
-                    if fb not in arr:
-                        arr.append(fb)
-        else:
-            s_top, h_top, d_top, c_top = prof["spade"], prof["heart"], prof["diamond"], prof["club"]
+            for arr in (s_top, h_top, d_top, c_top):
+                for fallback_c in ["7", "8", "9", "10", "J", "Q", "K", "A"]:
+                    if fallback_c not in arr:
+                        arr.append(fallback_c)
 
-        regular_5 = []
-        if wdata["draws"] >= 10 and wdata["combos"]:
+            used_combos = set()
+            regular_5 = []
+
+            # קודם כל צירופים שלמים שחזרו בפועל באותו יום בשבוע בשנתיים האחרונות
             for (sp, he, di, cl), cnt_val in wdata["combos"].most_common(5):
-                regular_5.append({
-                    "rank": len(regular_5) + 1, "spade": sp, "heart": he, "diamond": di, "club": cl,
-                    "freq": "חזר " + str(cnt_val) + " פעמים ב" + day_names[wd] + " (" + str(draws) + " הגרלות)"
-                })
+                if cnt_val >= 2:
+                    used_combos.add((sp, he, di, cl))
+                    regular_5.append({
+                        "rank": len(regular_5) + 1,
+                        "spade": sp, "heart": he, "diamond": di, "club": cl,
+                        "freq": "חזר בפועל " + str(cnt_val) + " פעמים ב" + day_names[wd] + " (מתוך " + str(draws) + " הגרלות)"
+                    })
 
-        for idx, (sp, he, di, cl) in enumerate(prof["top5"]):
-            if len(regular_5) >= 5:
-                break
-            pct = 87 - (len(regular_5) * 4)
-            regular_5.append({
-                "rank": len(regular_5) + 1, "spade": sp, "heart": he, "diamond": di, "club": cl,
-                "freq": "תדירות " + str(pct) + "% ב" + day_names[wd] + " (" + str(draws) + " הגרלות)"
-            })
+            # השלמה מתוך הקלפים שעלו הכי הרבה באותו יום בשבוע
+            offsets = [(0, 0, 0, 0), (1, 0, 1, 0), (0, 1, 0, 1), (2, 1, 0, 2), (1, 2, 2, 1)]
+            for o1, o2, o3, o4 in offsets:
+                if len(regular_5) >= 5:
+                    break
+                cand = (s_top[o1], h_top[o2], d_top[o3], c_top[o4])
+                if cand not in used_combos:
+                    used_combos.add(cand)
+                    s_cnt = wdata["spade"][cand[0]]
+                    h_cnt = wdata["heart"][cand[1]]
+                    d_cnt = wdata["diamond"][cand[2]]
+                    c_cnt = wdata["club"][cand[3]]
+                    regular_5.append({
+                        "rank": len(regular_5) + 1,
+                        "spade": cand[0], "heart": cand[1], "diamond": cand[2], "club": cand[3],
+                        "freq": "הופעות אמיתיות ב" + day_names[wd] + ": ♠️" + str(s_cnt) + " ♥️" + str(h_cnt) + " ♦️" + str(d_cnt) + " ♣️" + str(c_cnt) + " (" + str(draws) + " הגרלות)"
+                    })
 
-        methods_list = [
-            {
-                "title": "שיטת כפולים ממוקדת (" + day_names[wd] + ")",
-                "desc": "מובילי " + day_names[wd] + " • 4 צירופים (20 ₪ / 40 ₪)",
-                "spade": s_top[:2], "heart": h_top[:2], "diamond": d_top[:1], "club": c_top[:1]
-            },
-            {
-                "title": "שיטת משולש + כפול (" + day_names[wd] + ")",
-                "desc": "כיסוי מורחב ל" + day_names[wd] + " • 6 צירופים (30 ₪ / 60 ₪)",
-                "spade": s_top[:3], "heart": h_top[:2], "diamond": d_top[:1], "club": c_top[:1]
-            },
-            {
-                "title": "שיטת 4 כפולים מלאה (" + day_names[wd] + ")",
-                "desc": "שני החזקים בכל סדרה ב" + day_names[wd] + " • 16 צירופים (80 ₪)",
-                "spade": s_top[:2], "heart": h_top[:2], "diamond": d_top[:2], "club": c_top[:2]
-            }
-        ]
+            methods_list = [
+                {
+                    "title": "שיטת כפולים אמיתית (" + day_names[wd] + ")",
+                    "desc": "הקלפים שעלו הכי הרבה ב" + day_names[wd] + " • 4 צירופים",
+                    "spade": s_top[:2], "heart": h_top[:2], "diamond": d_top[:1], "club": c_top[:1]
+                },
+                {
+                    "title": "שיטת משולש + כפול (" + day_names[wd] + ")",
+                    "desc": "כיסוי מובילי " + day_names[wd] + " • 6 צירופים",
+                    "spade": s_top[:3], "heart": h_top[:2], "diamond": d_top[:1], "club": c_top[:1]
+                },
+                {
+                    "title": "שיטת 4 כפולים מלאה (" + day_names[wd] + ")",
+                    "desc": "2 המובילים בכל סדרה ב" + day_names[wd] + " • 16 צירופים",
+                    "spade": s_top[:2], "heart": h_top[:2], "diamond": d_top[:2], "club": c_top[:2]
+                }
+            ]
+        else:
+            # אם שרת הפיס לא החזיר נתונים לשרת הענן - לא ממציאים מספרים!
+            s_top = ["A", "K", "Q", "J", "10", "9", "8", "7"]
+            h_top = ["A", "K", "Q", "J", "10", "9", "8", "7"]
+            d_top = ["A", "K", "Q", "J", "10", "9", "8", "7"]
+            c_top = ["A", "K", "Q", "J", "10", "9", "8", "7"]
+            regular_5 = [{
+                "rank": 1, "spade": "-", "heart": "-", "diamond": "-", "club": "-",
+                "freq": "שרת מפעל הפיס חסם גישה משרת הענן (0 הגרלות נסרקו) • לחצי רענן ארכיון"
+            }]
+            methods_list = []
 
         by_weekday_output[str(wd)] = {
-            "name": day_names[wd], "draws": draws,
+            "name": day_names[wd],
+            "draws": draws,
             "hot": {"spade": s_top, "heart": h_top, "diamond": d_top, "club": c_top},
-            "regular_5": regular_5, "methods": methods_list
+            "regular_5": regular_5,
+            "methods": methods_list
         }
 
     with CACHE_LOCK:
         CHANCE_CACHE["by_weekday"] = by_weekday_output
         CHANCE_CACHE["last_updated"] = get_israel_now().strftime("%H:%M:%S")
         CHANCE_CACHE["total_draws"] = total_parsed
-        CHANCE_CACHE["source"] = source_status
+        CHANCE_CACHE["source"] = "live_pais" if total_parsed > 0 else "blocked_by_pais"
         def build_daily_recommendations():
     try:
         update_chance_archive()
