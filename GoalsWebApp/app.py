@@ -397,7 +397,7 @@ def update_chance_archive():
         except Exception:
             continue
     process_pais_raw_text("")
-                # --- BLOCK 4 ---
+    # --- BLOCK 4 ---
 def winner_worker():
     while True:
         try:
@@ -459,4 +459,4 @@ def api_sync_chance():
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port)
-                
+    
