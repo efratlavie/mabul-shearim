@@ -9,7 +9,7 @@ import requests
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
-from flask import Flask, render_template, jsonify
+from flask import Flask, render_template, jsonify, request
 
 app = Flask(__name__)
 
@@ -259,29 +259,7 @@ def build_winner_recommendations():
         WINNER_DATA["last_updated"] = get_israel_now().strftime("%H:%M:%S")
         WINNER_DATA["status"] = "ready"
         # --- BLOCK 3 ---
-def fetch_pais_archive_auto():
-    """שליפה אוטומטית מלאה של ארכיון הצ'אנס לשנתיים האחרונות ממספר מקורות עוקפי חסימת ענן"""
-    pais_host = "www.pais." + "co.il"
-    sources = [
-        "https://allorigins.win" + pais_host + "/chance/chance_resultsDownload.aspx",
-        "https://corsproxy.io" + pais_host + "/chance/chance_resultsDownload.aspx",
-        "https://" + pais_host + "/chance/chance_resultsDownload.aspx",
-        "https://" + pais_host + "/chance/chance_results.csv",
-    ]
-    for src in sources:
-        try:
-            resp = requests.get(src, headers=HEADERS, timeout=15)
-            if resp.status_code == 200 and len(resp.content) > 500:
-                txt = resp.content.decode("cp1255", errors="ignore")
-                if "7" not in txt and "A" not in txt:
-                    txt = resp.text
-                if "<html" not in txt.lower() and ("," in txt or ";" in txt):
-                    return txt
-        except Exception:
-            continue
-    return ""
-
-def update_chance_archive():
+def process_pais_raw_text(raw_text):
     valid_cards = {"7", "8", "9", "10", "J", "Q", "K", "A"}
     cutoff_date = get_israel_now() - timedelta(days=730)
 
@@ -290,22 +268,25 @@ def update_chance_archive():
         for wd in range(7)
     }
     total_parsed = 0
-    raw_text = fetch_pais_archive_auto()
 
     if raw_text:
-        for line in raw_text.splitlines():
+        clean_lines = re.sub(r"<[^>]+>", ",", raw_text).splitlines()
+        for line in clean_lines:
             sep = ";" if ";" in line and "," not in line else ","
-            row = [c.strip().strip('"') for c in line.split(sep)]
+            row = [c.strip().strip('"') for c in line.split(sep) if c.strip()]
             if len(row) < 5:
                 continue
             draw_dt = None
-            for cell in row[:4]:
-                for fmt in ("%d/%m/%Y", "%d.%m.%Y", "%Y-%m-%d", "%d/%m/%y"):
-                    try:
-                        draw_dt = datetime.strptime(cell, fmt).replace(tzinfo=timezone.utc)
-                        break
-                    except Exception:
-                        continue
+            for cell in row[:6]:
+                m_date = re.search(r"(\d{1,2}[./]\d{1,2}[./]\d{2,4}|\d{4}-\d{2}-\d{2})", cell)
+                if m_date:
+                    d_token = m_date.group(1)
+                    for fmt in ("%d/%m/%Y", "%d.%m.%Y", "%Y-%m-%d", "%d/%m/%y", "%d.%m.%y"):
+                        try:
+                            draw_dt = datetime.strptime(d_token, fmt).replace(tzinfo=timezone.utc)
+                            break
+                        except Exception:
+                            continue
                 if draw_dt:
                     break
             if not draw_dt or draw_dt < cutoff_date:
@@ -384,7 +365,7 @@ def update_chance_archive():
             c_top = ["A", "K", "Q", "J", "10", "9", "8", "7"]
             regular_5 = [{
                 "rank": 1, "spade": "-", "heart": "-", "diamond": "-", "club": "-",
-                "freq": "הבוט מנסה להתחבר לארכיון מפעל הפיס ברקע... לחצי על רענן ארכיון בעוד מספר שניות"
+                "freq": "מסנכרן אוטומטית נתונים מול ארכיון מפעל הפיס..."
             }]
             methods_list = []
 
@@ -395,11 +376,28 @@ def update_chance_archive():
         }
 
     with CHANCE_LOCK:
-        CHANCE_DATA["by_weekday"] = by_weekday_output
-        CHANCE_DATA["last_updated"] = get_israel_now().strftime("%H:%M:%S")
-        CHANCE_DATA["total_draws"] = total_parsed
-        CHANCE_DATA["status"] = "ready" if total_parsed > 0 else "retrying"
-        # --- BLOCK 4 ---
+        if total_parsed > 0 or not CHANCE_DATA.get("by_weekday"):
+            CHANCE_DATA["by_weekday"] = by_weekday_output
+            CHANCE_DATA["last_updated"] = get_israel_now().strftime("%H:%M:%S")
+            CHANCE_DATA["total_draws"] = total_parsed
+            CHANCE_DATA["status"] = "ready" if total_parsed > 0 else "waiting"
+    return total_parsed
+
+def update_chance_archive():
+    pais_host = "www.pais." + "co.il"
+    for url in ["https://" + pais_host + "/chance/chance_resultsDownload.aspx", "https://" + pais_host + "/chance/chance_results.csv"]:
+        try:
+            resp = requests.get(url, headers=HEADERS, timeout=8)
+            if resp.status_code == 200 and len(resp.content) > 500:
+                txt = resp.content.decode("cp1255", errors="ignore")
+                if "7" not in txt and "A" not in txt:
+                    txt = resp.text
+                if process_pais_raw_text(txt) > 10:
+                    return
+        except Exception:
+            continue
+    process_pais_raw_text("")
+                # --- BLOCK 4 ---
 def winner_worker():
     while True:
         try:
@@ -414,9 +412,7 @@ def chance_worker():
             update_chance_archive()
         except Exception:
             pass
-        with CHANCE_LOCK:
-            ok = CHANCE_DATA.get("total_draws", 0) > 0
-        time.sleep(REFRESH_INTERVAL_SECONDS if ok else 30)
+        time.sleep(REFRESH_INTERVAL_SECONDS)
 
 threading.Thread(target=winner_worker, daemon=True).start()
 threading.Thread(target=chance_worker, daemon=True).start()
@@ -424,6 +420,8 @@ threading.Thread(target=chance_worker, daemon=True).start()
 @app.route("/")
 def index():
     now_il = get_israel_now()
+    if not CHANCE_DATA.get("by_weekday"):
+        process_pais_raw_text("")
     with WINNER_LOCK:
         w_copy = dict(WINNER_DATA)
     with CHANCE_LOCK:
@@ -449,7 +447,16 @@ def api_refresh_chance():
     with CHANCE_LOCK:
         return jsonify(CHANCE_DATA)
 
+@app.route("/api/sync_chance", methods=["POST"])
+def api_sync_chance():
+    raw_txt = request.get_data(as_text=True) or ""
+    if len(raw_txt) > 200:
+        cnt = process_pais_raw_text(raw_txt)
+        if cnt > 10:
+            return jsonify({"ok": True, "draws": cnt})
+    return jsonify({"ok": False})
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port)
-    
+                
