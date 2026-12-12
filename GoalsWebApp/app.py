@@ -167,14 +167,12 @@ def process_event(ev):
         "a_stats": a_stats,
         "info": ""
     }
-def fetch_pais_csv_real():
-    """התחברות עם Session לאתר מפעל הפיס לשליפת קובץ ארכיון הצ'אנס האמיתי"""
+    def fetch_pais_csv_real():
     pais_base = "https://www.pais." + "co.il"
     archive_page = pais_base + "/chance/chance_resultsDownload.aspx"
     session = requests.Session()
     session.headers.update(HEADERS)
 
-    # ניסיון 1: שליפה ישירה + שליחת טופס ASP.NET אם נדרש
     try:
         r1 = session.get(archive_page, timeout=15)
         if r1.status_code == 200:
@@ -182,7 +180,6 @@ def fetch_pais_csv_real():
             if "," in raw_text and ("7" in raw_text or "A" in raw_text) and "<html" not in raw_text.lower():
                 return raw_text
 
-            # אם חזר דף HTML עם ViewState, שולחים בקשת POST להורדת ה-CSV
             vs = re.search(r'id="__VIEWSTATE"\s+value="([^"]*)"', raw_text)
             ev = re.search(r'id="__EVENTVALIDATION"\s+value="([^"]*)"', raw_text)
             vsg = re.search(r'id="__VIEWSTATEGENERATOR"\s+value="([^"]*)"', raw_text)
@@ -201,7 +198,6 @@ def fetch_pais_csv_real():
     except Exception:
         pass
 
-    # ניסיון 2: קובץ CSV ישיר של מפעל הפיס
     try:
         r3 = session.get(pais_base + "/chance/chance_results.csv", timeout=15)
         if r3.status_code == 200:
@@ -277,7 +273,6 @@ def update_chance_archive():
             used_combos = set()
             regular_5 = []
 
-            # קודם כל צירופים שלמים שחזרו בפועל באותו יום בשבוע בשנתיים האחרונות
             for (sp, he, di, cl), cnt_val in wdata["combos"].most_common(5):
                 if cnt_val >= 2:
                     used_combos.add((sp, he, di, cl))
@@ -287,7 +282,6 @@ def update_chance_archive():
                         "freq": "חזר בפועל " + str(cnt_val) + " פעמים ב" + day_names[wd] + " (מתוך " + str(draws) + " הגרלות)"
                     })
 
-            # השלמה מתוך הקלפים שעלו הכי הרבה באותו יום בשבוע
             offsets = [(0, 0, 0, 0), (1, 0, 1, 0), (0, 1, 0, 1), (2, 1, 0, 2), (1, 2, 2, 1)]
             for o1, o2, o3, o4 in offsets:
                 if len(regular_5) >= 5:
@@ -323,7 +317,6 @@ def update_chance_archive():
                 }
             ]
         else:
-            # אם שרת הפיס לא החזיר נתונים לשרת הענן - לא ממציאים מספרים!
             s_top = ["A", "K", "Q", "J", "10", "9", "8", "7"]
             h_top = ["A", "K", "Q", "J", "10", "9", "8", "7"]
             d_top = ["A", "K", "Q", "J", "10", "9", "8", "7"]
@@ -437,4 +430,3 @@ def api_refresh_chance():
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port)
-    
