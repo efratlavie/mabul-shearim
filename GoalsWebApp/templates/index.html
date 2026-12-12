@@ -8,6 +8,8 @@
     <style>
         * { box-sizing: border-box; }
         body {
+            background: linear-gradient(rgba(14, 6, 10, 0.72), rgba(14, 6, 10, 0.82)), url('/static/bg.jpg') no-repeat center center fixed;
+            background-size: cover;
             background-color: #120608;
             color: #ffffff;
             font-family: 'Rubik', 'Segoe UI', sans-serif;
@@ -19,17 +21,17 @@
         }
         .main-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 20px; width: 100%; max-width: 1180px; }
         .balloon-tab {
-            background: #241013; color: #ffffff; border: 3px solid #59232b; padding: 11px 22px;
+            background: rgba(36, 16, 19, 0.92); color: #ffffff; border: 3px solid #59232b; padding: 11px 22px;
             border-radius: 50px; font-size: 17px; font-weight: 900; cursor: pointer; transition: 0.2s;
         }
         .balloon-tab.active-soccer { background: linear-gradient(135deg, #e51937, #b30e26); border-color: #ff7a8e; box-shadow: 0 0 20px rgba(229, 25, 55, 0.6); }
         .balloon-tab.active-chance { background: linear-gradient(135deg, #0077b6, #0096c7); border-color: #90e0ef; box-shadow: 0 0 20px rgba(0, 150, 199, 0.6); }
         .balloon-tab.active-chat { background: linear-gradient(135deg, #6a00f4, #8900f2); border-color: #d8bbff; box-shadow: 0 0 20px rgba(137, 0, 242, 0.6); }
-        .tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; }
-        .tab-btn { background: #241013; color: #ffffff; border: 2px solid #4a1c22; padding: 10px 20px; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; }
+                .tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; }
+        .tab-btn { background: rgba(36, 16, 19, 0.92); color: #ffffff; border: 2px solid #4a1c22; padding: 10px 20px; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; }
         .tab-btn.active { background: #e51937; border-color: #ff4d67; }
         .container { width: 100%; max-width: 760px; margin: 0 auto; }
-        .card { background: linear-gradient(145deg, #1d0c0f, #16080a); border: 2px solid #4a1b22; border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+        .card { background: linear-gradient(145deg, rgba(29, 12, 15, 0.93), rgba(22, 8, 10, 0.95)); border: 2px solid #4a1b22; border-radius: 16px; padding: 18px; margin-bottom: 16px; }
         .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
         .badge-rank { background: #e51937; color: #fff; padding: 5px 12px; border-radius: 8px; font-weight: bold; font-size: 14px; }
         .badge-time { background: #2b1418; border: 1px solid #4d2027; padding: 5px 12px; border-radius: 8px; font-size: 14px; color: #e0d0d2; }
@@ -41,10 +43,10 @@
         .info-box { display: none; background: #291115; border-radius: 10px; padding: 12px 16px; margin-top: 10px; font-size: 14px; line-height: 1.7; white-space: pre-line; color: #f0dfe1; border: 1px solid #52232a; }
         .card-bottom { border-top: 1px solid #331318; padding-top: 10px; margin-top: 10px; display: flex; justify-content: space-between; font-size: 14px; font-weight: bold; }
         .stat-highlight { color: #ff4d67; }
-        .empty-msg { text-align: center; background: #1d0c0f; border: 2px solid #3a151b; padding: 28px; border-radius: 16px; color: #d4b8bc; font-size: 16px; }
-          .chance-wrapper { display: none; width: 100%; max-width: 1180px; gap: 18px; align-items: flex-start; }
+        .empty-msg { text-align: center; background: rgba(29, 12, 15, 0.93); border: 2px solid #3a151b; padding: 28px; border-radius: 16px; color: #d4b8bc; font-size: 16px; }
+                .chance-wrapper { display: none; width: 100%; max-width: 1180px; gap: 18px; align-items: flex-start; }
         .chance-wrapper.active { display: flex; flex-wrap: wrap; }
-        .chance-sidebar { flex: 1 1 340px; width: 100%; background: #ffffff; color: #111111; border: 4px solid #0077b6; border-radius: 18px; padding: 14px; }
+        .chance-sidebar { flex: 1 1 340px; width: 100%; background: rgba(255, 255, 255, 0.96); color: #111111; border: 4px solid #0077b6; border-radius: 18px; padding: 14px; }
         .sidebar-title { font-size: 19px; font-weight: 900; color: #023e8a; margin: 0 0 10px 0; border-bottom: 3px solid #90e0ef; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
         .day-selector { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 14px; }
         .wd-btn { background: #e0f4fc; color: #023e8a; border: 2px solid #0077b6; border-radius: 8px; padding: 7px 2px; font-size: 14px; font-weight: 900; cursor: pointer; text-align: center; }
@@ -55,7 +57,7 @@
         .rec-item.method-item { border-color: #80ed99; background: #f4fff8; }
         .cards-ltr { direction: ltr; text-align: left; font-size: 18px; font-weight: 900; color: #111111; margin-bottom: 3px; }
         .rec-sub { font-size: 13px; font-weight: 700; color: #444444; }
-        .chance-main { flex: 2 1 600px; width: 100%; background: #ffffff; color: #111111; border: 4px solid #333333; border-radius: 20px; padding: 14px; }
+        .chance-main { flex: 2 1 600px; width: 100%; background: rgba(255, 255, 255, 0.96); color: #111111; border: 4px solid #333333; border-radius: 20px; padding: 14px; }
         .form-mode-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
         .mode-btn { border-radius: 14px; padding: 10px 6px; font-size: 15px; font-weight: 900; cursor: pointer; text-align: center; border: 3px solid #cccccc; background: #f5f5f5; color: #111111; }
         .mode-btn small { display: block; font-size: 11px; font-weight: 700; margin-top: 2px; }
@@ -89,7 +91,7 @@
         .card-cell.marked-green { background: #007f5f; color: #ffffff; border-color: #004b23; }
         .card-cell.marked-green .oval { background: #ffffff; border-color: #ffffff; }
         .summary-bar { background: #111111; color: #ffffff; border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 16px; font-weight: 900; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-                .chat-wrapper { display: none; width: 100%; max-width: 960px; background: linear-gradient(160deg, #161224, #0e0b18); border: 3px solid #7209b7; border-radius: 24px; overflow: hidden; box-shadow: 0 15px 40px rgba(0, 0, 0, 0.7); }
+                .chat-wrapper { display: none; width: 100%; max-width: 960px; background: linear-gradient(160deg, rgba(22, 18, 36, 0.96), rgba(14, 11, 24, 0.97)); border: 3px solid #7209b7; border-radius: 24px; overflow: hidden; box-shadow: 0 15px 40px rgba(0, 0, 0, 0.75); }
         .chat-wrapper.active { display: flex; flex-direction: column; }
         .chat-header { background: linear-gradient(90deg, #3a0ca3, #7209b7); padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
         .chat-title-area h2 { margin: 0; font-size: 20px; font-weight: 900; color: #ffffff; display: flex; align-items: center; gap: 8px; }
@@ -119,7 +121,7 @@
         .chat-text-input { flex: 1; background: #0f0c1d; border: 2px solid #7209b7; color: #ffffff; padding: 11px 15px; border-radius: 25px; font-size: 15px; outline: none; }
         .chat-send-btn { background: linear-gradient(135deg, #7209b7, #b5179e); color: #ffffff; border: none; padding: 0 22px; border-radius: 25px; font-size: 16px; font-weight: 900; cursor: pointer; }
         .mute-alert { background: #590d22; border: 2px solid #ff4d6d; color: #ffccd5; padding: 12px; text-align: center; font-weight: 900; font-size: 14px; display: none; }
-        .footer-note { margin-top: 16px; font-size: 12px; color: #a88b90; text-align: center; }
+        .footer-note { margin-top: 16px; font-size: 12px; color: #e0d0d2; text-align: center; text-shadow: 0 1px 4px #000; }
         @media (max-width: 650px) {
             body { padding: 8px; }
             .balloon-tab { padding: 10px 14px; font-size: 14px; width: 100%; text-align: center; }
@@ -140,7 +142,7 @@
     <div class="main-nav">
         <button class="balloon-tab active-soccer" id="nav-soccer" onclick="switchMainTab('soccer')">⚽ מבול שערים – ווינר</button>
         <button class="balloon-tab" id="nav-chance" onclick="switchMainTab('chance')">🃏 צ'אנס ורב-צ'אנס • המלצות ושיטות</button>
-        <button class="balloon-tab" id="nav-chat" onclick="switchMainTab('chat')">💬 חדר קהילה פעיל 24/7</button>
+        <button class="balloon-tab" id="nav-chat" onclick="switchMainTab('chat')">💬 חדר קהילה פעיל 24/7 (18+)</button>
     </div>
 
     <div id="section-soccer" style="width: 100%;">
@@ -202,53 +204,64 @@
             <div id="ticket-container"></div>
         </main>
     </div>
+      <div id="section-chat" class="chat-wrapper">
+        <div id="age-gate-box" style="padding: 36px 20px; text-align: center; background: radial-gradient(circle, #2b1947, #120d21);">
+            <div style="font-size: 46px; margin-bottom: 10px;">🔞</div>
+            <h2 style="margin: 0 0 10px 0; font-size: 24px; font-weight: 900; color: #ffd166;">הכניסה לחדר הקהילה מותרת לגילאי 18+ בלבד</h2>
+            <p style="max-width: 520px; margin: 0 auto 20px auto; font-size: 15px; line-height: 1.6; color: #e0d7ff;">
+                החדר מיועד לשיח פתוח ומכבד, שאלות בכל נושא, שיתוף המלצות וקהילה לבגירים מעל גיל 18 בלבד.<br>
+                בלחיצה על הכפתור הנך מצהיר/ה שגילך 18 ומעלה ומסכים/ה לתקנון החדר.
+            </p>
+            <button onclick="confirmAge18()" style="background: linear-gradient(135deg, #06d6a0, #0096c7); color: #081c15; border: none; padding: 14px 28px; border-radius: 30px; font-size: 17px; font-weight: 900; cursor: pointer; box-shadow: 0 6px 20px rgba(6, 214, 160, 0.4);">
+                אני מאשר/ת שאני מעל גיל 18 – כניסה לחדר ✅
+            </button>
+        </div>
 
-    <div id="section-chat" class="chat-wrapper">
-        <div class="chat-header">
-            <div class="chat-title-area">
-                <h2>💬 חדר קהילה פעיל 24/7 • צ'אנס וווינר</h2>
+        <div id="chat-room-inner" style="display: none; flex-direction: column;">
+            <div class="chat-header">
+                <div class="chat-title-area">
+                    <h2>💬 חדר קהילה פעיל 24/7 (18+) • שיח פתוח, צ'אנס וווינר</h2>
+                </div>
+                <div class="online-badge"><span class="online-dot"></span><span id="chat-online-count">1 מחוברים כעת</span></div>
             </div>
-            <div class="online-badge"><span class="online-dot"></span><span id="chat-online-count">1 מחוברים כעת</span></div>
-        </div>
-        <div class="rules-banner">
-            <strong>📜 תקנון החדר (בפיקוח בוט אוטומטי 24/7):</strong> מותר לשתף המלצות צ'אנס, ווינר וטלפון אישי בשיח מכבד.
-            <strong>אסור בתכלית האיסור:</strong> קללות, איומים, קישורי קבוצות וואטסאפ/טלגרם או שיווק מנויים.
-            הפרה 1 = השתקה ל-2 דקות | הפרה 2 = מחיקת כל ההודעות והשתקה ל-24 שעות (נשמר לפי כתובת IP).
-            <br>💡 <em>טיפ: אפשר לשאול את הבוט בחדר "בוט מה מומלץ לצ'אנס היום?" או "בוט מה חזק בווינר?"</em>
-        </div>
-        <div class="chat-box" id="chat-messages-box"></div>
-        <div class="mute-alert" id="chat-mute-banner"></div>
-        <div class="chat-settings-bar">
-            <div style="display:flex; align-items:center; gap:6px;">
-                <span style="font-size:13px; font-weight:800; color:#bdb2ff;">כינוי:</span>
-                <input type="text" id="chat-nick" class="nick-input" maxlength="20" placeholder="הכנס כינוי...">
+            <div class="rules-banner">
+                <strong>📜 תקנון החדר (18+ בלבד • בפיקוח בוט AI 24/7):</strong> מותר לשוחח על כל נושא שבעולם, לשאול את הבוט כל שאלה ("בוט ..."), ולשתף המלצות וטלפון אישי.
+                <strong>אסור:</strong> קללות, איומים, קישורי קבוצות וואטסאפ/טלגרם או שיווק מנויים. 5 הפרות = מחיקה והשתקה ל-2 דקות | הפרה 6 = השתקה ל-24 שעות.
             </div>
-            <div class="color-picker-row">
-                <span style="font-size:13px; font-weight:800; color:#bdb2ff;">צבע:</span>
-                <div class="color-swatch active" style="background:#4cc9f0;" onclick="pickChatColor('#4cc9f0', this)"></div>
-                <div class="color-swatch" style="background:#f72585;" onclick="pickChatColor('#f72585', this)"></div>
-                <div class="color-swatch" style="background:#06d6a0;" onclick="pickChatColor('#06d6a0', this)"></div>
-                <div class="color-swatch" style="background:#ffbe0b;" onclick="pickChatColor('#ffbe0b', this)"></div>
-                <div class="color-swatch" style="background:#c77dff;" onclick="pickChatColor('#c77dff', this)"></div>
+            <div class="chat-box" id="chat-messages-box"></div>
+            <div class="mute-alert" id="chat-mute-banner"></div>
+            <div class="chat-settings-bar">
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <span style="font-size:13px; font-weight:800; color:#bdb2ff;">כינוי:</span>
+                    <input type="text" id="chat-nick" class="nick-input" maxlength="20" placeholder="הכנס כינוי...">
+                </div>
+                <div class="color-picker-row">
+                    <span style="font-size:13px; font-weight:800; color:#bdb2ff;">צבע:</span>
+                    <div class="color-swatch active" style="background:#4cc9f0;" onclick="pickChatColor('#4cc9f0', this)"></div>
+                    <div class="color-swatch" style="background:#f72585;" onclick="pickChatColor('#f72585', this)"></div>
+                    <div class="color-swatch" style="background:#06d6a0;" onclick="pickChatColor('#06d6a0', this)"></div>
+                    <div class="color-swatch" style="background:#ffbe0b;" onclick="pickChatColor('#ffbe0b', this)"></div>
+                    <div class="color-swatch" style="background:#c77dff;" onclick="pickChatColor('#c77dff', this)"></div>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <span style="font-size:13px; font-weight:800; color:#bdb2ff;">גופן:</span>
+                    <select id="chat-font" class="font-select">
+                        <option value="modern">מודרני עגול</option>
+                        <option value="clean">נקי וברור</option>
+                        <option value="classic">קלאסי מודגש</option>
+                    </select>
+                </div>
             </div>
-            <div style="display:flex; align-items:center; gap:6px;">
-                <span style="font-size:13px; font-weight:800; color:#bdb2ff;">גופן:</span>
-                <select id="chat-font" class="font-select">
-                    <option value="modern">מודרני עגול</option>
-                    <option value="clean">נקי וברור</option>
-                    <option value="classic">קלאסי מודגש</option>
-                </select>
+            <div class="emoji-bar" id="chat-emoji-bar"></div>
+            <div class="chat-input-area">
+                <input type="text" id="chat-text-input" class="chat-text-input" maxlength="400" placeholder="שאל את הבוט כל שאלה או דבר עם הקהילה..." onkeydown="if(event.key==='Enter') sendChatMessage();">
+                <button class="chat-send-btn" onclick="sendChatMessage()">שלח ➤</button>
             </div>
-        </div>
-        <div class="emoji-bar" id="chat-emoji-bar"></div>
-        <div class="chat-input-area">
-            <input type="text" id="chat-text-input" class="chat-text-input" maxlength="400" placeholder="כתוב המלצה או הודעה לקהילה..." onkeydown="if(event.key==='Enter') sendChatMessage();">
-            <button class="chat-send-btn" onclick="sendChatMessage()">שלח ➤</button>
         </div>
     </div>
 
     <div class="footer-note">עודכן לאחרונה: {{ data.last_updated or 'טוען נתונים...' }}</div>
-     <script>
+        <script>
         const CHANCE_DATA = {{ chance.by_weekday | tojson | safe }} || {};
         let currentWd = "{{ today_wd }}";
         let formMode = "regular";
@@ -288,7 +301,7 @@
             document.getElementById("nav-chance").className = tab === "chance" ? "balloon-tab active-chance" : "balloon-tab";
             document.getElementById("nav-chat").className = tab === "chat" ? "balloon-tab active-chat" : "balloon-tab";
             if (tab === "chance") renderChanceUI();
-            if (tab === "chat") fetchChatState();
+            if (tab === "chat" && localStorage.getItem("chat_age_18_ok") === "yes") fetchChatState();
         }
 
         function showDay(idx, btn) {
@@ -302,7 +315,7 @@
             const box = btn.closest('.card').querySelector('.info-box');
             box.style.display = box.style.display === 'block' ? 'none' : 'block';
         }
-           function selectWeekday(wd) {
+                    function selectWeekday(wd) {
             currentWd = wd;
             const d = CHANCE_DATA[currentWd];
             if (d && d.regular_5 && d.regular_5.length && d.regular_5.at(0).spade !== "-") {
@@ -379,7 +392,7 @@
             }
             renderTicket();
         }
-                 function renderChanceUI() {
+                    function renderChanceUI() {
             const wdBox = document.getElementById("wd-buttons");
             wdBox.innerHTML = "";
             for (let d of WD_ORDER) {
@@ -442,8 +455,7 @@
             }
             renderTicket();
         }
-
-        function renderTicket() {
+                    function renderTicket() {
             const isGreen = formMode === "system";
             const mark = isGreen ? "marked-green" : "marked-blue";
             const sel = isGreen ? "selected-green" : "selected-blue";
@@ -561,11 +573,22 @@
             ticket.appendChild(bar);
             container.appendChild(ticket);
         }
-                 let chatColor = "#4cc9f0";
+                    let chatColor = "#4cc9f0";
         let lastChatCount = 0;
         const EMOJIS = Array.of("😀", "😂", "🔥", "🍀", "💰", "🎯", "♠️", "♥️", "♦️", "♣️", "⚽", "🏆", "👏", "🙏", "🤝", "💯", "👍", "🎉");
 
+        function confirmAge18() {
+            localStorage.setItem("chat_age_18_ok", "yes");
+            document.getElementById("age-gate-box").style.display = "none";
+            document.getElementById("chat-room-inner").style.display = "flex";
+            fetchChatState();
+        }
+
         function initChatUI() {
+            if (localStorage.getItem("chat_age_18_ok") === "yes") {
+                document.getElementById("age-gate-box").style.display = "none";
+                document.getElementById("chat-room-inner").style.display = "flex";
+            }
             const savedNick = localStorage.getItem("chat_nick");
             if (savedNick) document.getElementById("chat-nick").value = savedNick;
             else document.getElementById("chat-nick").value = "שחקן_" + Math.floor(100 + Math.random() * 899);
@@ -668,7 +691,7 @@
 
         initChatUI();
         setInterval(() => {
-            if (document.getElementById("section-chat").classList.contains("active")) {
+            if (document.getElementById("section-chat").classList.contains("active") && localStorage.getItem("chat_age_18_ok") === "yes") {
                 fetchChatState();
             }
             if (document.querySelector(".empty-msg")) {
