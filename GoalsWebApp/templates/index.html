@@ -4,26 +4,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>מבול שערים וצ'אנס</title>
+    <title>מבול שערים, צ'אנס וקהילה</title>
+    <link href="https://googleapis.com" rel="stylesheet">
     <style>
         * { box-sizing: border-box; }
         body {
             background-color: #120608;
             color: #ffffff;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: 'Rubik', 'Segoe UI', sans-serif;
             margin: 0;
             padding: 12px;
             display: flex;
             flex-direction: column;
             align-items: center;
         }
-        .main-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 20px; width: 100%; max-width: 1150px; }
+        .main-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 20px; width: 100%; max-width: 1180px; }
         .balloon-tab {
-            background: #241013; color: #ffffff; border: 3px solid #59232b; padding: 12px 24px;
-            border-radius: 50px; font-size: 18px; font-weight: 900; cursor: pointer;
+            background: #241013; color: #ffffff; border: 3px solid #59232b; padding: 11px 22px;
+            border-radius: 50px; font-size: 17px; font-weight: 900; cursor: pointer; transition: 0.2s;
         }
         .balloon-tab.active-soccer { background: linear-gradient(135deg, #e51937, #b30e26); border-color: #ff7a8e; box-shadow: 0 0 20px rgba(229, 25, 55, 0.6); }
         .balloon-tab.active-chance { background: linear-gradient(135deg, #0077b6, #0096c7); border-color: #90e0ef; box-shadow: 0 0 20px rgba(0, 150, 199, 0.6); }
+        .balloon-tab.active-chat { background: linear-gradient(135deg, #6a00f4, #8900f2); border-color: #d8bbff; box-shadow: 0 0 20px rgba(137, 0, 242, 0.6); }
         .tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; }
         .tab-btn { background: #241013; color: #ffffff; border: 2px solid #4a1c22; padding: 10px 20px; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; }
         .tab-btn.active { background: #e51937; border-color: #ff4d67; }
@@ -41,6 +43,7 @@
         .card-bottom { border-top: 1px solid #331318; padding-top: 10px; margin-top: 10px; display: flex; justify-content: space-between; font-size: 14px; font-weight: bold; }
         .stat-highlight { color: #ff4d67; }
         .empty-msg { text-align: center; background: #1d0c0f; border: 2px solid #3a151b; padding: 28px; border-radius: 16px; color: #d4b8bc; font-size: 16px; }
+        <!-- BLOCK 2 -->
         .chance-wrapper { display: none; width: 100%; max-width: 1180px; gap: 18px; align-items: flex-start; }
         .chance-wrapper.active { display: flex; flex-wrap: wrap; }
         .chance-sidebar { flex: 1 1 340px; width: 100%; background: #ffffff; color: #111111; border: 4px solid #0077b6; border-radius: 18px; padding: 14px; }
@@ -54,7 +57,6 @@
         .rec-item.method-item { border-color: #80ed99; background: #f4fff8; }
         .cards-ltr { direction: ltr; text-align: left; font-size: 18px; font-weight: 900; color: #111111; margin-bottom: 3px; }
         .rec-sub { font-size: 13px; font-weight: 700; color: #444444; }
-        <!-- BLOCK 2 -->
         .chance-main { flex: 2 1 600px; width: 100%; background: #ffffff; color: #111111; border: 4px solid #333333; border-radius: 20px; padding: 14px; }
         .form-mode-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
         .mode-btn { border-radius: 14px; padding: 10px 6px; font-size: 15px; font-weight: 900; cursor: pointer; text-align: center; border: 3px solid #cccccc; background: #f5f5f5; color: #111111; }
@@ -89,10 +91,41 @@
         .card-cell.marked-green { background: #007f5f; color: #ffffff; border-color: #004b23; }
         .card-cell.marked-green .oval { background: #ffffff; border-color: #ffffff; }
         .summary-bar { background: #111111; color: #ffffff; border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 16px; font-weight: 900; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+        <!-- BLOCK 3 -->
+        .chat-wrapper { display: none; width: 100%; max-width: 960px; background: linear-gradient(160deg, #161224, #0e0b18); border: 3px solid #7209b7; border-radius: 24px; overflow: hidden; box-shadow: 0 15px 40px rgba(0, 0, 0, 0.7); }
+        .chat-wrapper.active { display: flex; flex-direction: column; }
+        .chat-header { background: linear-gradient(90deg, #3a0ca3, #7209b7); padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .chat-title-area h2 { margin: 0; font-size: 20px; font-weight: 900; color: #ffffff; display: flex; align-items: center; gap: 8px; }
+        .online-badge { background: rgba(0, 0, 0, 0.35); border: 1px solid #4cc9f0; color: #4cc9f0; padding: 5px 12px; border-radius: 20px; font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+        .online-dot { width: 9px; height: 9px; background: #06d6a0; border-radius: 50%; box-shadow: 0 0 8px #06d6a0; }
+        .rules-banner { background: #221b38; border-bottom: 1px solid #483878; padding: 10px 16px; font-size: 13px; color: #e0d7ff; line-height: 1.5; }
+        .rules-banner strong { color: #ffd166; }
+        .chat-box { height: 400px; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: radial-gradient(circle at top right, #1f1936, #0d0a16); }
+        .msg-bubble { max-width: 82%; padding: 11px 15px; border-radius: 18px; background: #241e3b; border: 1px solid #3c3263; align-self: flex-start; position: relative; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
+        .msg-bubble.bot-msg { max-width: 92%; background: linear-gradient(135deg, #2b2147, #1d1633); border: 2px solid #ffd166; align-self: center; width: 100%; }
+        .msg-bubble.my-msg { align-self: flex-end; background: #2c224a; border-color: #7209b7; }
+        .msg-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 5px; font-size: 13px; font-weight: 800; }
+        .msg-text { font-size: 15px; line-height: 1.55; white-space: pre-line; word-break: break-word; color: #f8f9fa; }
+        .font-modern { font-family: 'Rubik', sans-serif; }
+        .font-classic { font-family: 'Frank Ruhl Libre', serif; font-size: 17px; }
+        .font-clean { font-family: 'Assistant', sans-serif; font-size: 16px; }
+        .chat-settings-bar { background: #1a152e; border-top: 1px solid #382d5e; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+        .nick-input { background: #0f0c1d; border: 2px solid #564592; color: #ffffff; padding: 7px 12px; border-radius: 10px; font-size: 14px; font-weight: 700; width: 140px; }
+        .color-picker-row { display: flex; align-items: center; gap: 6px; }
+        .color-swatch { width: 22px; height: 22px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
+        .color-swatch.active { border-color: #ffffff; transform: scale(1.18); }
+        .font-select { background: #0f0c1d; border: 2px solid #564592; color: #ffffff; padding: 6px 10px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
+        .emoji-bar { background: #151026; padding: 6px 14px; display: flex; gap: 8px; overflow-x: auto; border-top: 1px solid #2b224a; }
+        .emoji-btn { background: transparent; border: none; font-size: 20px; cursor: pointer; padding: 2px 4px; border-radius: 6px; }
+        .emoji-btn:hover { background: rgba(255,255,255,0.1); }
+        .chat-input-area { background: #1a152e; padding: 12px 14px; display: flex; gap: 10px; border-top: 1px solid #382d5e; }
+        .chat-text-input { flex: 1; background: #0f0c1d; border: 2px solid #7209b7; color: #ffffff; padding: 11px 15px; border-radius: 25px; font-size: 15px; outline: none; }
+        .chat-send-btn { background: linear-gradient(135deg, #7209b7, #b5179e); color: #ffffff; border: none; padding: 0 22px; border-radius: 25px; font-size: 16px; font-weight: 900; cursor: pointer; }
+        .mute-alert { background: #590d22; border: 2px solid #ff4d6d; color: #ffccd5; padding: 12px; text-align: center; font-weight: 900; font-size: 14px; display: none; }
         .footer-note { margin-top: 16px; font-size: 12px; color: #a88b90; text-align: center; }
         @media (max-width: 650px) {
             body { padding: 8px; }
-            .balloon-tab { padding: 10px 16px; font-size: 15px; width: 100%; text-align: center; }
+            .balloon-tab { padding: 10px 14px; font-size: 14px; width: 100%; text-align: center; }
             .form-mode-bar { grid-template-columns: 1fr; }
             .suit-row { flex-direction: column; align-items: stretch; padding: 8px; gap: 6px; }
             .suit-label { font-size: 16px; justify-content: flex-start; }
@@ -102,14 +135,16 @@
             .pill-choice { font-size: 12px; padding: 7px 1px; }
             .ticket-title { font-size: 18px; }
             .summary-bar { font-size: 14px; flex-direction: column; text-align: center; }
+            .chat-box { height: 340px; }
         }
     </style>
 </head>
-<!-- BLOCK 3 -->
+<!-- BLOCK 4 -->
 <body>
     <div class="main-nav">
         <button class="balloon-tab active-soccer" id="nav-soccer" onclick="switchMainTab('soccer')">⚽ מבול שערים – ווינר</button>
         <button class="balloon-tab" id="nav-chance" onclick="switchMainTab('chance')">🃏 צ'אנס ורב-צ'אנס • המלצות ושיטות</button>
+        <button class="balloon-tab" id="nav-chat" onclick="switchMainTab('chat')">💬 חדר קהילה פעיל 24/7</button>
     </div>
 
     <div id="section-soccer" style="width: 100%;">
@@ -157,7 +192,7 @@
         <aside class="chance-sidebar">
             <div class="sidebar-title">
                 <span>📊 המלצות לפי יום (שנתיים)</span>
-                <button id="btn-sync-pais" onclick="autoSyncPaisFromBrowser(true)" style="font-size:13px; padding:5px 10px; border-radius:8px; border:2px solid #0077b6; background:#e0f4fc; font-weight:900; cursor:pointer;">רענן ארכיון 🔄</button>
+                <button onclick="fetch('/api/refresh_chance').then(()=>location.reload())" style="font-size:13px; padding:5px 10px; border-radius:8px; border:2px solid #0077b6; background:#e0f4fc; font-weight:900; cursor:pointer;">רענן ארכיון 🔄</button>
             </div>
             <div class="day-selector" id="wd-buttons"></div>
             <div id="sidebar-recs-container"></div>
@@ -172,8 +207,52 @@
         </main>
     </div>
 
+    <div id="section-chat" class="chat-wrapper">
+        <div class="chat-header">
+            <div class="chat-title-area">
+                <h2>💬 חדר קהילה פעיל 24/7 • צ'אנס וווינר</h2>
+            </div>
+            <div class="online-badge"><span class="online-dot"></span><span id="chat-online-count">1 מחוברים כעת</span></div>
+        </div>
+        <div class="rules-banner">
+            <strong>📜 תקנון החדר (בפיקוח בוט אוטומטי 24/7):</strong> מותר לשתף המלצות צ'אנס, ווינר וטלפון אישי בשיח מכבד.
+            <strong>אסור בתכלית האיסור:</strong> קללות, איומים, קישורי קבוצות וואטסאפ/טלגרם או שיווק מנויים.
+            הפרה 1 = השתקה ל-2 דקות | הפרה 2 = מחיקת כל ההודעות והשתקה ל-24 שעות (נשמר לפי כתובת IP).
+            <br>💡 <em>טיפ: אפשר לשאול את הבוט בחדר "בוט מה מומלץ לצ'אנס היום?" או "בוט מה חזק בווינר?"</em>
+        </div>
+        <div class="chat-box" id="chat-messages-box"></div>
+        <div class="mute-alert" id="chat-mute-banner"></div>
+        <div class="chat-settings-bar">
+            <div style="display:flex; align-items:center; gap:6px;">
+                <span style="font-size:13px; font-weight:800; color:#bdb2ff;">כינוי:</span>
+                <input type="text" id="chat-nick" class="nick-input" maxlength="20" placeholder="הכנס כינוי...">
+            </div>
+            <div class="color-picker-row">
+                <span style="font-size:13px; font-weight:800; color:#bdb2ff;">צבע:</span>
+                <div class="color-swatch active" style="background:#4cc9f0;" onclick="pickChatColor('#4cc9f0', this)"></div>
+                <div class="color-swatch" style="background:#f72585;" onclick="pickChatColor('#f72585', this)"></div>
+                <div class="color-swatch" style="background:#06d6a0;" onclick="pickChatColor('#06d6a0', this)"></div>
+                <div class="color-swatch" style="background:#ffbe0b;" onclick="pickChatColor('#ffbe0b', this)"></div>
+                <div class="color-swatch" style="background:#c77dff;" onclick="pickChatColor('#c77dff', this)"></div>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+                <span style="font-size:13px; font-weight:800; color:#bdb2ff;">גופן:</span>
+                <select id="chat-font" class="font-select">
+                    <option value="modern">מודרני עגול</option>
+                    <option value="clean">נקי וברור</option>
+                    <option value="classic">קלאסי מודגש</option>
+                </select>
+            </div>
+        </div>
+        <div class="emoji-bar" id="chat-emoji-bar"></div>
+        <div class="chat-input-area">
+            <input type="text" id="chat-text-input" class="chat-text-input" maxlength="400" placeholder="כתוב המלצה או הודעה לקהילה..." onkeydown="if(event.key==='Enter') sendChatMessage();">
+            <button class="chat-send-btn" onclick="sendChatMessage()">שלח ➤</button>
+        </div>
+    </div>
+
     <div class="footer-note">עודכן לאחרונה: {{ data.last_updated or 'טוען נתונים...' }}</div>
-    <!-- BLOCK 4 -->
+    <!-- BLOCK 5A -->
     <script>
         const CHANCE_DATA = {{ chance.by_weekday | tojson | safe }} || {};
         let currentWd = "{{ today_wd }}";
@@ -209,12 +288,12 @@
         function switchMainTab(tab) {
             document.getElementById("section-soccer").style.display = tab === "soccer" ? "block" : "none";
             document.getElementById("section-chance").classList.toggle("active", tab === "chance");
+            document.getElementById("section-chat").classList.toggle("active", tab === "chat");
             document.getElementById("nav-soccer").className = tab === "soccer" ? "balloon-tab active-soccer" : "balloon-tab";
             document.getElementById("nav-chance").className = tab === "chance" ? "balloon-tab active-chance" : "balloon-tab";
-            if (tab === "chance") {
-                renderChanceUI();
-                autoSyncPaisFromBrowser(false);
-            }
+            document.getElementById("nav-chat").className = tab === "chat" ? "balloon-tab active-chat" : "balloon-tab";
+            if (tab === "chance") renderChanceUI();
+            if (tab === "chat") fetchChatState();
         }
 
         function showDay(idx, btn) {
@@ -284,7 +363,7 @@
             selectedCards = { spade: hot.spade.slice(0, ch.at(0)), heart: hot.heart.slice(0, ch.at(1)), diamond: hot.diamond.slice(0, ch.at(2)), club: hot.club.slice(0, ch.at(3)) };
             appliedLabel = "שיטה אוטומטית לתקציב " + budget + " ₪";
         }
-
+        // --- BLOCK 5B ---
         function toggleCard(s, c) {
             if (formMode === "regular") { selectedCards[s] = Array.of(c); appliedLabel = "בחירה ידנית בטופס כחול"; }
             else {
@@ -295,7 +374,7 @@
             }
             renderTicket();
         }
-        <!-- BLOCK 5 -->
+
         function generateRandomTicket() {
             const pick = (n) => ALL_CARDS.slice().sort(() => 0.5 - Math.random()).slice(0, n);
             if (formMode === "regular") { selectedCards = { spade: pick(1), heart: pick(1), diamond: pick(1), club: pick(1) }; appliedLabel = "טופס אקראי (רגיל)"; }
@@ -308,87 +387,185 @@
         }
 
         function renderChanceUI() {
-            document.getElementById("wd-buttons").innerHTML = WD_ORDER.map(d =>
-                '<button class="wd-btn ' + (d.id === currentWd ? 'active' : '') + '" onclick="selectWeekday(\'' + d.id + '\')">' + d.label + '</button>'
-            ).join("");
+            const wdBox = document.getElementById("wd-buttons");
+            wdBox.innerHTML = "";
+            for (let d of WD_ORDER) {
+                const b = document.createElement("button");
+                b.className = "wd-btn" + (d.id === currentWd ? " active" : "");
+                b.textContent = d.label;
+                b.onclick = () => selectWeekday(d.id);
+                wdBox.appendChild(b);
+            }
             const d = CHANCE_DATA[currentWd];
             if (!d) return;
-            let html = '<div class="cat-header">🔵 צירופים רגילים מומלצים (' + d.name + ')</div>';
+            const recBox = document.getElementById("sidebar-recs-container");
+            recBox.innerHTML = "";
+
+            const h1 = document.createElement("div");
+            h1.className = "cat-header";
+            h1.textContent = "🔵 צירופים רגילים מומלצים (" + d.name + ")";
+            recBox.appendChild(h1);
+
             d.regular_5.forEach((r, i) => {
-                html += '<div class="rec-item" onclick="applyRegularRec(' + i + ')"><div class="cards-ltr">#' + r.rank + ' &nbsp; ♠️' + r.spade + ' &nbsp; ♥️' + r.heart + ' &nbsp; ♦️' + r.diamond + ' &nbsp; ♣️' + r.club + '</div><div class="rec-sub">' + r.freq + '</div></div>';
+                const item = document.createElement("div");
+                item.className = "rec-item";
+                item.onclick = () => applyRegularRec(i);
+                const top = document.createElement("div");
+                top.className = "cards-ltr";
+                top.textContent = "#" + r.rank + "   ♠️" + r.spade + "   ♥️" + r.heart + "   ♦️" + r.diamond + "   ♣️" + r.club;
+                const sub = document.createElement("div");
+                sub.className = "rec-sub";
+                sub.textContent = r.freq;
+                item.appendChild(top);
+                item.appendChild(sub);
+                recBox.appendChild(item);
             });
+
             if (d.methods && d.methods.length) {
-                html += '<div class="cat-header green">🟢 שיטות מומלצות ליום זה (' + d.name + ')</div>';
+                const h2 = document.createElement("div");
+                h2.className = "cat-header green";
+                h2.textContent = "🟢 שיטות מומלצות ליום זה (" + d.name + ")";
+                recBox.appendChild(h2);
+
                 d.methods.forEach((m, i) => {
-                    html += '<div class="rec-item method-item" onclick="applyMethodRec(' + i + ')"><div style="font-size:17px; font-weight:900; color:#004b23;">' + m.title + '</div><div class="cards-ltr" style="font-size:16px; margin-top:4px;">♠️(' + m.spade.join(',') + ') ♥️(' + m.heart.join(',') + ') ♦️(' + m.diamond.join(',') + ') ♣️(' + m.club.join(',') + ')</div><div class="rec-sub">' + m.desc + '</div></div>';
+                    const item = document.createElement("div");
+                    item.className = "rec-item method-item";
+                    item.onclick = () => applyMethodRec(i);
+                    const t = document.createElement("div");
+                    t.style.cssText = "font-size:17px; font-weight:900; color:#004b23;";
+                    t.textContent = m.title;
+                    const c = document.createElement("div");
+                    c.className = "cards-ltr";
+                    c.style.cssText = "font-size:16px; margin-top:4px;";
+                    c.textContent = "♠️(" + m.spade.join(",") + ") ♥️(" + m.heart.join(",") + ") ♦️(" + m.diamond.join(",") + ") ♣️(" + m.club.join(",") + ")";
+                    const sub = document.createElement("div");
+                    sub.className = "rec-sub";
+                    sub.textContent = m.desc;
+                    item.appendChild(t);
+                    item.appendChild(c);
+                    item.appendChild(sub);
+                    recBox.appendChild(item);
                 });
             }
-            document.getElementById("sidebar-recs-container").innerHTML = html;
             renderTicket();
         }
-
+        // --- BLOCK 5C ---
         function renderTicket() {
             const isGreen = formMode === "system";
             const mark = isGreen ? "marked-green" : "marked-blue";
             const sel = isGreen ? "selected-green" : "selected-blue";
-            let top = '<div class="controls-box"><span class="ctrl-label">בחירת מחיר לצירוף (5 ₪ או 10 ₪ בלבד):</span><div class="pill-group">' +
-                '<button class="pill-choice ' + (unitPrice === 5 ? sel : '') + '" onclick="unitPrice=5; if(formMode===\'system\') applyBudgetShape(systemBudget); renderTicket();">5 ₪</button>' +
-                '<button class="pill-choice ' + (unitPrice === 10 ? sel : '') + '" onclick="unitPrice=10; if(formMode===\'system\') applyBudgetShape(systemBudget); renderTicket();">10 ₪</button></div></div>';
+            const container = document.getElementById("ticket-container");
+            container.innerHTML = "";
+
+            const ticket = document.createElement("div");
+            ticket.className = "pais-ticket" + (isGreen ? " green-ticket" : "");
+
+            const header = document.createElement("div");
+            header.className = "ticket-header";
+            const title = document.createElement("div");
+            title.className = "ticket-title";
+            title.textContent = isGreen ? "🟢 טופס ירוק — צ'אנס שיטות" : "🔵 טופס כחול — רב-צ'אנס רגיל";
+            const badge = document.createElement("div");
+            badge.className = "applied-badge";
+            badge.textContent = appliedLabel;
+            header.appendChild(title);
+            header.appendChild(badge);
+            ticket.appendChild(header);
+
+            const priceBox = document.createElement("div");
+            priceBox.className = "controls-box";
+            const pLbl = document.createElement("span");
+            pLbl.className = "ctrl-label";
+            pLbl.textContent = "בחירת מחיר לצירוף (5 ₪ או 10 ₪ בלבד):";
+            priceBox.appendChild(pLbl);
+            const pGroup = document.createElement("div");
+            pGroup.className = "pill-group";
+            for (let p of Array.of(5, 10)) {
+                const btn = document.createElement("button");
+                btn.className = "pill-choice" + (unitPrice === p ? " " + sel : "");
+                btn.textContent = p + " ₪";
+                btn.onclick = () => { unitPrice = p; if (formMode === "system") applyBudgetShape(systemBudget); renderTicket(); };
+                pGroup.appendChild(btn);
+            }
+            priceBox.appendChild(pGroup);
+            ticket.appendChild(priceBox);
+
             if (isGreen) {
-                const budgets = Array.of(10, 20, 30, 40, 60, 80, 120);
-                const gTypes = Array.of("רב-צ'אנס", "צ'אנס 1", "צ'אנס 2", "צ'אנס 3", "צ'אנס 4");
-                top += '<div class="controls-box"><span class="ctrl-label">סוג משחק:</span><div class="pill-group" style="margin-bottom:10px;">' +
-                    gTypes.map(gt => '<button class="pill-choice ' + (gameType === gt ? 'selected-green' : '') + '" onclick="gameType=\'' + gt + '\'; renderTicket();">' + gt + '</button>').join("") +
-                    '</div><span class="ctrl-label">תקציב שיטה (10 ₪ עד 120 ₪):</span><div class="pill-group">' +
-                    budgets.map(b => '<button class="pill-choice ' + (systemBudget === b ? 'selected-green' : '') + '" onclick="applyBudgetShape(' + b + '); renderTicket();">' + b + ' ₪</button>').join("") + '</div></div>';
+                const sysBox = document.createElement("div");
+                sysBox.className = "controls-box";
+                const gLbl = document.createElement("span");
+                gLbl.className = "ctrl-label";
+                gLbl.textContent = "סוג משחק:";
+                sysBox.appendChild(gLbl);
+                const gGroup = document.createElement("div");
+                gGroup.className = "pill-group";
+                gGroup.style.marginBottom = "10px";
+                for (let gt of Array.of("רב-צ'אנס", "צ'אנס 1", "צ'אנס 2", "צ'אנס 3", "צ'אנס 4")) {
+                    const btn = document.createElement("button");
+                    btn.className = "pill-choice" + (gameType === gt ? " selected-green" : "");
+                    btn.textContent = gt;
+                    btn.onclick = () => { gameType = gt; renderTicket(); };
+                    gGroup.appendChild(btn);
+                }
+                sysBox.appendChild(gGroup);
+
+                const bLbl = document.createElement("span");
+                bLbl.className = "ctrl-label";
+                bLbl.textContent = "תקציב שיטה (10 ₪ עד 120 ₪):";
+                sysBox.appendChild(bLbl);
+                const bGroup = document.createElement("div");
+                bGroup.className = "pill-group";
+                for (let b of Array.of(10, 20, 30, 40, 60, 80, 120)) {
+                    const btn = document.createElement("button");
+                    btn.className = "pill-choice" + (systemBudget === b ? " selected-green" : "");
+                    btn.textContent = b + " ₪";
+                    btn.onclick = () => { applyBudgetShape(b); renderTicket(); };
+                    bGroup.appendChild(btn);
+                }
+                sysBox.appendChild(bGroup);
+                ticket.appendChild(sysBox);
             }
-            let rows = SUITS.map(s => {
-                let cells = ALL_CARDS.map(c => '<div class="card-cell ' + (selectedCards[s.key].includes(c) ? mark : '') + '" onclick="toggleCard(\'' + s.key + '\', \'' + c + '\')"><span>' + c + '</span><span class="oval"></span></div>').join("");
-                return '<div class="suit-row"><div class="suit-label ' + s.color + '">' + s.symbol + ' <span>' + s.name + '</span></div><div class="cards-row">' + cells + '</div></div>';
-            }).join("");
+
+            for (let s of SUITS) {
+                const row = document.createElement("div");
+                row.className = "suit-row";
+                const lbl = document.createElement("div");
+                lbl.className = "suit-label " + s.color;
+                lbl.textContent = s.symbol + " " + s.name;
+                row.appendChild(lbl);
+
+                const cRow = document.createElement("div");
+                cRow.className = "cards-row";
+                for (let c of ALL_CARDS) {
+                    const cell = document.createElement("div");
+                    cell.className = "card-cell" + (selectedCards[s.key].includes(c) ? " " + mark : "");
+                    cell.onclick = () => toggleCard(s.key, c);
+                    const sp = document.createElement("span");
+                    sp.textContent = c;
+                    const ov = document.createElement("span");
+                    ov.className = "oval";
+                    cell.appendChild(sp);
+                    cell.appendChild(ov);
+                    cRow.appendChild(cell);
+                }
+                row.appendChild(cRow);
+                ticket.appendChild(row);
+            }
+
             const combos = isGreen ? (selectedCards.spade.length * selectedCards.heart.length * selectedCards.diamond.length * selectedCards.club.length) : 1;
-            document.getElementById("ticket-container").innerHTML = '<div class="pais-ticket ' + (isGreen ? 'green-ticket' : '') + '">' +
-                '<div class="ticket-header"><div class="ticket-title">' + (isGreen ? '🟢 טופס ירוק — צ\'אנס שיטות' : '🔵 טופס כחול — רב-צ\'אנס רגיל') + '</div><div class="applied-badge">' + appliedLabel + '</div></div>' +
-                top + rows + '<div class="summary-bar"><span>צירופים: ' + combos + '</span><span>מחיר לצירוף: ' + unitPrice + ' ₪</span><span style="color:#ffd166;">סה"כ: ' + (combos * unitPrice) + ' ₪</span></div></div>';
+            const bar = document.createElement("div");
+            bar.className = "summary-bar";
+            const s1 = document.createElement("span");
+            s1.textContent = "צירופים: " + combos;
+            const s2 = document.createElement("span");
+            s2.textContent = "מחיר לצירוף: " + unitPrice + " ₪";
+            const s3 = document.createElement("span");
+            s3.style.color = "#ffd166";
+            s3.textContent = 'סה"כ: ' + (combos * unitPrice) + " ₪";
+            bar.appendChild(s1);
+            bar.appendChild(s2);
+            bar.appendChild(s3);
+            ticket.appendChild(bar);
+            container.appendChild(ticket);
         }
-
-        async function autoSyncPaisFromBrowser(force) {
-            if (!force && CHANCE_DATA[currentWd] && CHANCE_DATA[currentWd].draws > 0) return;
-            const btn = document.getElementById("btn-sync-pais");
-            if (btn) btn.innerText = "שולף ארכיון... ⏳";
-            const csvUrl = "https://pais.co.il";
-            const pageUrl = "https://pais.co.il";
-            const proxies = Array.of(
-                "https://allorigins.win" + encodeURIComponent(csvUrl),
-                "https://corsproxy.io?" + encodeURIComponent(csvUrl),
-                "https://codetabs.com" + encodeURIComponent(csvUrl),
-                "https://allorigins.win" + encodeURIComponent(pageUrl)
-            );
-            for (let u of proxies) {
-                try {
-                    const r = await fetch(u);
-                    if (!r.ok) continue;
-                    const buf = await r.arrayBuffer();
-                    let txt = new TextDecoder("windows-1255").decode(buf);
-                    if (!txt.includes("7") && !txt.includes("A")) txt = new TextDecoder("utf-8").decode(buf);
-                    if (txt.length > 500) {
-                        const syncRes = await fetch("/api/sync_chance", { method: "POST", body: txt });
-                        const j = await syncRes.json();
-                        if (j.ok) { location.reload(); return; }
-                    }
-                } catch (e) {}
-            }
-            if (btn) btn.innerText = "רענן ארכיון 🔄";
-        }
-        autoSyncPaisFromBrowser(false);
-
-        setInterval(() => {
-            if (document.querySelector(".empty-msg")) {
-                fetch('/api/games').then(r => r.json()).then(res => {
-                    if (res.winner && res.winner.status === "ready") location.reload();
-                }).catch(() => {});
-            }
-        }, 6000);
-    </script>
-</body>
-</html>
+        
