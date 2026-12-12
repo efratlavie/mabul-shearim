@@ -1,4 +1,3 @@
-<!-- BLOCK 1 -->
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
@@ -43,8 +42,7 @@
         .card-bottom { border-top: 1px solid #331318; padding-top: 10px; margin-top: 10px; display: flex; justify-content: space-between; font-size: 14px; font-weight: bold; }
         .stat-highlight { color: #ff4d67; }
         .empty-msg { text-align: center; background: #1d0c0f; border: 2px solid #3a151b; padding: 28px; border-radius: 16px; color: #d4b8bc; font-size: 16px; }
-        <!-- BLOCK 2 -->
-        .chance-wrapper { display: none; width: 100%; max-width: 1180px; gap: 18px; align-items: flex-start; }
+          .chance-wrapper { display: none; width: 100%; max-width: 1180px; gap: 18px; align-items: flex-start; }
         .chance-wrapper.active { display: flex; flex-wrap: wrap; }
         .chance-sidebar { flex: 1 1 340px; width: 100%; background: #ffffff; color: #111111; border: 4px solid #0077b6; border-radius: 18px; padding: 14px; }
         .sidebar-title { font-size: 19px; font-weight: 900; color: #023e8a; margin: 0 0 10px 0; border-bottom: 3px solid #90e0ef; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
@@ -91,8 +89,7 @@
         .card-cell.marked-green { background: #007f5f; color: #ffffff; border-color: #004b23; }
         .card-cell.marked-green .oval { background: #ffffff; border-color: #ffffff; }
         .summary-bar { background: #111111; color: #ffffff; border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 16px; font-weight: 900; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-        <!-- BLOCK 3 -->
-        .chat-wrapper { display: none; width: 100%; max-width: 960px; background: linear-gradient(160deg, #161224, #0e0b18); border: 3px solid #7209b7; border-radius: 24px; overflow: hidden; box-shadow: 0 15px 40px rgba(0, 0, 0, 0.7); }
+                .chat-wrapper { display: none; width: 100%; max-width: 960px; background: linear-gradient(160deg, #161224, #0e0b18); border: 3px solid #7209b7; border-radius: 24px; overflow: hidden; box-shadow: 0 15px 40px rgba(0, 0, 0, 0.7); }
         .chat-wrapper.active { display: flex; flex-direction: column; }
         .chat-header { background: linear-gradient(90deg, #3a0ca3, #7209b7); padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
         .chat-title-area h2 { margin: 0; font-size: 20px; font-weight: 900; color: #ffffff; display: flex; align-items: center; gap: 8px; }
@@ -139,7 +136,6 @@
         }
     </style>
 </head>
-<!-- BLOCK 4 -->
 <body>
     <div class="main-nav">
         <button class="balloon-tab active-soccer" id="nav-soccer" onclick="switchMainTab('soccer')">⚽ מבול שערים – ווינר</button>
@@ -252,8 +248,7 @@
     </div>
 
     <div class="footer-note">עודכן לאחרונה: {{ data.last_updated or 'טוען נתונים...' }}</div>
-    <!-- BLOCK 5A -->
-    <script>
+     <script>
         const CHANCE_DATA = {{ chance.by_weekday | tojson | safe }} || {};
         let currentWd = "{{ today_wd }}";
         let formMode = "regular";
@@ -307,8 +302,7 @@
             const box = btn.closest('.card').querySelector('.info-box');
             box.style.display = box.style.display === 'block' ? 'none' : 'block';
         }
-
-        function selectWeekday(wd) {
+           function selectWeekday(wd) {
             currentWd = wd;
             const d = CHANCE_DATA[currentWd];
             if (d && d.regular_5 && d.regular_5.length && d.regular_5.at(0).spade !== "-") {
@@ -363,7 +357,7 @@
             selectedCards = { spade: hot.spade.slice(0, ch.at(0)), heart: hot.heart.slice(0, ch.at(1)), diamond: hot.diamond.slice(0, ch.at(2)), club: hot.club.slice(0, ch.at(3)) };
             appliedLabel = "שיטה אוטומטית לתקציב " + budget + " ₪";
         }
-        // --- BLOCK 5B ---
+
         function toggleCard(s, c) {
             if (formMode === "regular") { selectedCards[s] = Array.of(c); appliedLabel = "בחירה ידנית בטופס כחול"; }
             else {
@@ -385,8 +379,7 @@
             }
             renderTicket();
         }
-
-        function renderChanceUI() {
+                 function renderChanceUI() {
             const wdBox = document.getElementById("wd-buttons");
             wdBox.innerHTML = "";
             for (let d of WD_ORDER) {
@@ -449,7 +442,7 @@
             }
             renderTicket();
         }
-        // --- BLOCK 5C ---
+
         function renderTicket() {
             const isGreen = formMode === "system";
             const mark = isGreen ? "marked-green" : "marked-blue";
@@ -568,4 +561,122 @@
             ticket.appendChild(bar);
             container.appendChild(ticket);
         }
-        
+                 let chatColor = "#4cc9f0";
+        let lastChatCount = 0;
+        const EMOJIS = Array.of("😀", "😂", "🔥", "🍀", "💰", "🎯", "♠️", "♥️", "♦️", "♣️", "⚽", "🏆", "👏", "🙏", "🤝", "💯", "👍", "🎉");
+
+        function initChatUI() {
+            const savedNick = localStorage.getItem("chat_nick");
+            if (savedNick) document.getElementById("chat-nick").value = savedNick;
+            else document.getElementById("chat-nick").value = "שחקן_" + Math.floor(100 + Math.random() * 899);
+
+            const bar = document.getElementById("chat-emoji-bar");
+            bar.innerHTML = "";
+            for (let e of EMOJIS) {
+                const b = document.createElement("button");
+                b.className = "emoji-btn";
+                b.textContent = e;
+                b.onclick = () => insertEmoji(e);
+                bar.appendChild(b);
+            }
+        }
+
+        function pickChatColor(col, el) {
+            chatColor = col;
+            document.querySelectorAll(".color-swatch").forEach(s => s.classList.remove("active"));
+            el.classList.add("active");
+        }
+
+        function insertEmoji(em) {
+            const inp = document.getElementById("chat-text-input");
+            inp.value += em;
+            inp.focus();
+        }
+
+        async function fetchChatState() {
+            const nick = document.getElementById("chat-nick").value.trim();
+            if (nick) localStorage.setItem("chat_nick", nick);
+            try {
+                const res = await fetch("/api/chat/state?nick=" + encodeURIComponent(nick));
+                const data = await res.json();
+                document.getElementById("chat-online-count").textContent = data.online + " מחוברים כעת";
+
+                const muteBanner = document.getElementById("chat-mute-banner");
+                const inputEl = document.getElementById("chat-text-input");
+                if (data.mute_seconds > 0) {
+                    const mins = Math.ceil(data.mute_seconds / 60);
+                    const label = data.mute_seconds > 3600 ? Math.ceil(data.mute_seconds / 3600) + " שעות" : mins + " דקות";
+                    muteBanner.style.display = "block";
+                    muteBanner.textContent = "⛔ כתובת ה-IP שלך מושתקת כעת עקב הפרת תקנון הצ'אט (נותרו כ-" + label + ").";
+                    inputEl.disabled = true;
+                } else {
+                    muteBanner.style.display = "none";
+                    inputEl.disabled = false;
+                }
+
+                const box = document.getElementById("chat-messages-box");
+                const isAtBottom = box.scrollHeight - box.scrollTop <= box.clientHeight + 60;
+                box.innerHTML = "";
+                for (let m of data.messages) {
+                    const bubble = document.createElement("div");
+                    bubble.className = m.is_bot ? "msg-bubble bot-msg" : (m.nick === nick ? "msg-bubble my-msg" : "msg-bubble");
+
+                    const meta = document.createElement("div");
+                    meta.className = "msg-meta";
+                    const nSpan = document.createElement("span");
+                    nSpan.style.color = m.color;
+                    nSpan.textContent = m.nick;
+                    const tSpan = document.createElement("span");
+                    tSpan.style.cssText = "color:#8d82b8; font-size:11px;";
+                    tSpan.textContent = m.time;
+                    meta.appendChild(nSpan);
+                    meta.appendChild(tSpan);
+
+                    const txt = document.createElement("div");
+                    const fontCls = m.font === "classic" ? "font-classic" : (m.font === "clean" ? "font-clean" : "font-modern");
+                    txt.className = "msg-text " + fontCls;
+                    txt.textContent = m.text;
+
+                    bubble.appendChild(meta);
+                    bubble.appendChild(txt);
+                    box.appendChild(bubble);
+                }
+                if (isAtBottom || data.messages.length !== lastChatCount) {
+                    box.scrollTop = box.scrollHeight;
+                    lastChatCount = data.messages.length;
+                }
+            } catch (e) {}
+        }
+
+        async function sendChatMessage() {
+            const inp = document.getElementById("chat-text-input");
+            const text = inp.value.trim();
+            if (!text) return;
+            const nick = document.getElementById("chat-nick").value.trim() || "אורח";
+            const font = document.getElementById("chat-font").value;
+            localStorage.setItem("chat_nick", nick);
+            inp.value = "";
+            try {
+                await fetch("/api/chat/send", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ nick: nick, text: text, color: chatColor, font: font })
+                });
+                fetchChatState();
+            } catch (e) {}
+        }
+
+        initChatUI();
+        setInterval(() => {
+            if (document.getElementById("section-chat").classList.contains("active")) {
+                fetchChatState();
+            }
+            if (document.querySelector(".empty-msg")) {
+                fetch('/api/games').then(r => r.json()).then(res => {
+                    if (res.winner && res.winner.status === "ready") location.reload();
+                }).catch(() => {});
+            }
+        }, 4000);
+    </script>
+</body>
+</html>
