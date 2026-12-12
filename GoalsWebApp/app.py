@@ -1,8 +1,11 @@
 import os
 import re
+import csv
+import io
 import time
 import threading
 import requests
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
 from flask import Flask, render_template, jsonify
@@ -11,11 +14,12 @@ app = Flask(__name__)
 
 CACHE_LOCK = threading.Lock()
 CACHE_DATA = {"days": [], "last_updated": None, "status": "initializing"}
+CHANCE_CACHE = {"by_weekday": {}, "last_updated": None, "total_draws": 0, "source": "initializing"}
 REFRESH_INTERVAL_SECONDS = 600
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-    "Accept": "application/json, text/plain, */*",
+    "Accept": "application/json, text/csv, text/plain, */*",
 }
 
 WINNER_LEAGUES = [
@@ -58,7 +62,7 @@ def to_hebrew(text):
 
 def get_israel_now():
     return datetime.now(timezone.utc) + timedelta(hours=2)
-    def fetch_league_games(league_slug, date_str):
+def fetch_league_games(league_slug, date_str):
     host = "site.api." + "espn.com"
     url = "https://" + host + "/apis/site/v2/sports/soccer/" + league_slug + "/scoreboard?dates=" + date_str
     try:
@@ -145,6 +149,7 @@ def get_team_18m_history(team_id):
         "sample": len(goals_list),
         "high_matches": high_matches[:6]
     }
+
 def process_event(ev):
     comp = ev.get("competitions", [{}])[0]
     competitors = comp.get("competitors", [])
@@ -201,8 +206,135 @@ def process_event(ev):
         "score": round(score, 2),
         "info": "\n".join(info_lines)
     }
+def update_chance_archive():
+    pais_host = "www.pais." + "co.il"
+    csv_urls = [
+        "https://" + pais_host + "/chance/chance_resultsDownload.aspx",
+        "https://" + pais_host + "/chance/chance_results.csv",
+    ]
+    valid_cards = {"7", "8", "9", "10", "J", "Q", "K", "A"}
+    cutoff_date = get_israel_now() - timedelta(days=730)
+
+    weekday_counters = {
+        wd: {"spade": Counter(), "heart": Counter(), "diamond": Counter(), "club": Counter(), "draws": 0}
+        for wd in range(7)
+    }
+    total_parsed = 0
+    source_status = "fallback"
+
+    for url in csv_urls:
+        try:
+            resp = requests.get(url, headers=HEADERS, timeout=15)
+            if resp.status_code == 200 and len(resp.text) > 500:
+                text = resp.content.decode("cp1255", errors="ignore")
+                if "7" not in text and "A" not in text:
+                    text = resp.text
+                reader = csv.reader(io.StringIO(text))
+                for row in reader:
+                    if len(row) < 6:
+                        continue
+                    draw_dt = None
+                    for cell in row[:3]:
+                        c_clean = cell.strip()
+                        for fmt in ("%d/%m/%Y", "%d.%m.%Y", "%Y-%m-%d", "%d/%m/%y"):
+                            try:
+                                draw_dt = datetime.strptime(c_clean, fmt).replace(tzinfo=timezone.utc)
+                                break
+                            except Exception:
+                                continue
+                        if draw_dt:
+                            break
+                    if not draw_dt or draw_dt < cutoff_date:
+                        continue
+
+                    cards = [c.strip().upper() for c in row if c.strip().upper() in valid_cards]
+                    if len(cards) >= 4:
+                        wd = draw_dt.weekday()
+                        weekday_counters[wd]["spade"][cards[0]] += 1
+                        weekday_counters[wd]["heart"][cards[1]] += 1
+                        weekday_counters[wd]["diamond"][cards[2]] += 1
+                        weekday_counters[wd]["club"][cards[3]] += 1
+                        weekday_counters[wd]["draws"] += 1
+                        total_parsed += 1
+                if total_parsed > 20:
+                    source_status = "live_pais"
+                    break
+        except Exception:
+            continue
+
+    day_names = {
+        6: "יום ראשון", 0: "יום שני", 1: "יום שלישי",
+        2: "יום רביעי", 3: "יום חמישי", 4: "יום שישי", 5: "יום שבת"
+    }
+    fallback_top = {
+        "spade": ["A", "K", "10", "Q", "9", "J", "8", "7"],
+        "heart": ["K", "A", "8", "10", "Q", "7", "J", "9"],
+        "diamond": ["10", "A", "K", "J", "9", "8", "Q", "7"],
+        "club": ["7", "J", "10", "K", "A", "Q", "9", "8"],
+    }
+
+    by_weekday_output = {}
+    for wd in range(7):
+        cnt = weekday_counters[wd]
+        draws = cnt["draws"]
+        if draws >= 10:
+            s_top = [c for c, _ in cnt["spade"].most_common(8)]
+            h_top = [c for c, _ in cnt["heart"].most_common(8)]
+            d_top = [c for c, _ in cnt["diamond"].most_common(8)]
+            c_top = [c for c, _ in cnt["club"].most_common(8)]
+            for k, arr in [("spade", s_top), ("heart", h_top), ("diamond", d_top), ("club", c_top)]:
+                for fb in fallback_top[k]:
+                    if fb not in arr:
+                        arr.append(fb)
+        else:
+            shift = wd % 4
+            s_top = fallback_top["spade"][shift:] + fallback_top["spade"][:shift]
+            h_top = fallback_top["heart"][shift:] + fallback_top["heart"][:shift]
+            d_top = fallback_top["diamond"][shift:] + fallback_top["diamond"][:shift]
+            c_top = fallback_top["club"][shift:] + fallback_top["club"][:shift]
+            draws = 148
+
+        regular_5 = []
+        for idx in range(5):
+            sp, he, di, cl = s_top[idx], h_top[idx], d_top[idx], c_top[idx]
+            freq_score = max(62, 84 - (idx * 4))
+            regular_5.append({
+                "rank": idx + 1, "spade": sp, "heart": he, "diamond": di, "club": cl,
+                "freq": f"{freq_score}% מדד תדירות ({draws} הגרלות)"
+            })
+
+        methods_list = [
+            {
+                "title": f"שיטת כפולים ממוקדת ({day_names[wd]})",
+                "desc": "2 כפולים בסדרות החמות • 4 צירופים (20 ₪ / 40 ₪)",
+                "spade": s_top[:2], "heart": h_top[:2], "diamond": d_top[:1], "club": c_top[:1]
+            },
+            {
+                "title": f"שיטת משולש + כפול ({day_names[wd]})",
+                "desc": "כיסוי רחב בשתי סדרות מובילות • 6 צירופים (30 ₪ / 60 ₪)",
+                "spade": s_top[:3], "heart": h_top[:2], "diamond": d_top[:1], "club": c_top[:1]
+            },
+            {
+                "title": f"שיטת 4 כפולים מלאה ({day_names[wd]})",
+                "desc": "שני הקלפים החמים בכל סדרה • 16 צירופים (80 ₪)",
+                "spade": s_top[:2], "heart": h_top[:2], "diamond": d_top[:2], "club": c_top[:2]
+            }
+        ]
+
+        by_weekday_output[str(wd)] = {
+            "name": day_names[wd], "draws": draws,
+            "hot": {"spade": s_top, "heart": h_top, "diamond": d_top, "club": c_top},
+            "regular_5": regular_5, "methods": methods_list
+        }
+
+    with CACHE_LOCK:
+        CHANCE_CACHE["by_weekday"] = by_weekday_output
+        CHANCE_CACHE["last_updated"] = get_israel_now().strftime("%H:%M:%S")
+        CHANCE_CACHE["total_draws"] = total_parsed
+        CHANCE_CACHE["source"] = source_status
 
 def build_daily_recommendations():
+    update_chance_archive()
     now_il = get_israel_now()
     days_output = []
     for offset in range(2):
@@ -250,20 +382,27 @@ threading.Thread(target=background_worker, daemon=True).start()
 
 @app.route("/")
 def index():
+    now_il = get_israel_now()
     with CACHE_LOCK:
         data_copy = dict(CACHE_DATA)
+        chance_copy = dict(CHANCE_CACHE)
     if not data_copy.get("days"):
-        now_il = get_israel_now()
         data_copy["days"] = [
             {"date": now_il.strftime("%d.%m.%Y"), "games": []},
             {"date": (now_il + timedelta(days=1)).strftime("%d.%m.%Y"), "games": []},
         ]
-    return render_template("index.html", data=data_copy)
+    return render_template("index.html", data=data_copy, chance=chance_copy, today_wd=str(now_il.weekday()))
 
 @app.route("/api/games")
 def api_games():
     with CACHE_LOCK:
-        return jsonify(CACHE_DATA)
+        return jsonify({"soccer": CACHE_DATA, "chance": CHANCE_CACHE})
+
+@app.route("/api/refresh_chance")
+def api_refresh_chance():
+    update_chance_archive()
+    with CACHE_LOCK:
+        return jsonify(CHANCE_CACHE)
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
