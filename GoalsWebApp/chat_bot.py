@@ -77,7 +77,6 @@ def add_bot_message(text):
         del CHAT_MESSAGES[:-120]
 
 def detect_requested_weekday(low_text):
-    """זיהוי מדויק של יום בשבוע מתוך הטקסט (א' עד שבת)"""
     day_patterns = [
         ("6", [r"ראשון", r"יום\s*א['׳]?\b"]),
         ("0", [r"שני", r"יום\s*ב['׳]?\b"]),
@@ -95,57 +94,61 @@ def detect_requested_weekday(low_text):
                 return wd_id
     return None
     # --- BLOCK 2 ---
-def ask_open_ai_bot(user_nick, clean_question):
-    """מנוע AI פתוח שעונה על כל שאלה בכל נושא בצורה אנושית, עניינית ומלאה"""
-    system_prompt = (
-        "אתה עוזר AI חכם, חברותי, שנון ורהוט בעברית בתוך חדר קהילה פעיל 24/7. "
-        "ענה תמיד בעברית טבעית, עניינית, ישירה ומלאה על כל שאלה שהמשתמש שואל — "
-        "בכל נושא בעולם (חיים, אוכל, זוגיות, ידע כללי, טכנולוגיה, ספורט, בדיחות, עצות, חישובים, שיחה חופשית). "
-        "אל תתחמק לעולם ואל תיתן תשובות גנריות קבועות. פנה למשתמש בשמו (" + user_nick + ") בצורה חמה."
+def fetch_ai_response_fast(user_nick, clean_question):
+    prompt = (
+        f"ענה בעברית טבעית, חכמה, קצרה, ברורה ומועילה למשתמש בשם {user_nick} ששואל: {clean_question}. "
+        f"אל תתחמק ותענה ישר לעניין."
     )
-    try:
-        ai_host = "text.pollinations." + "ai"
-        url = "https://" + ai_host + "/"
-        payload = {
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": clean_question}
-            ],
-            "model": "openai",
-            "private": True
-        }
-        resp = requests.post(url, json=payload, headers={"Content-Type": "application/json"}, timeout=12)
-        if resp.status_code == 200 and len(resp.text.strip()) > 3:
-            ans = resp.text.strip()
-            if not ans.startswith("{") and "<!DOCTYPE" not in ans:
-                return ans[:700]
-    except Exception:
-        pass
+    encoded_q = requests.utils.quote(prompt)
+    urls = [
+        "https://text.pollinations." + "ai/" + encoded_q + "?model=openai&seed=" + str(random.randint(1, 9999)),
+        "https://text.pollinations." + "ai/" + encoded_q + "?model=mistral"
+    ]
+    for u in urls:
+        try:
+            r = requests.get(u, headers={"User-Agent": "Mozilla/5.0"}, timeout=6)
+            if r.status_code == 200:
+                txt = r.text.strip()
+                if len(txt) > 3 and not txt.startswith("{") and "<!DOCTYPE" not in txt and "error" not in txt.lower()[:25]:
+                    return txt[:650]
+        except Exception:
+            continue
 
-    # גיבוי חיפוש ידע כללי אם שרת ה-AI עמוס לרגע
-    topic = re.sub(r"(מה זה|מי זה|מי הוא|מי היא|תסביר על|ספר לי על|מה אומר|מה דעתך על|\?)", "", clean_question).strip()
+    # גיבוי אנציקלופדיה בעברית
+    topic = re.sub(r"(מה זה|מי זה|מי הוא|מי היא|תסביר על|ספר לי על|מה אומר|מה דעתך על|למה|איך|תן לי|\?)", "", clean_question).strip()
     if len(topic) >= 2:
         try:
             wiki_host = "he.wikipedia." + "org"
             w_url = "https://" + wiki_host + "/api/rest_v1/page/summary/" + requests.utils.quote(topic)
-            r = requests.get(w_url, headers={"User-Agent": "CommunityBot/1.0"}, timeout=5)
+            r = requests.get(w_url, headers={"User-Agent": "CommunityBot/1.0"}, timeout=4)
             if r.status_code == 200:
                 extract = r.json().get("extract", "").strip()
                 if extract:
                     parts = extract.split(".")
-                    short_ans = ".".join(parts[:2]).strip() + "."
-                    return f"היי {user_nick}! הנה תשובה עניינית בנושא:\n{short_ans}"
+                    return f"היי {user_nick}! הנה מידע בנושא:\n" + ".".join(parts[:2]).strip() + "."
         except Exception:
             pass
 
-    return f"היי {user_nick}! שאלה מעולה — כרגע יש עומס רגעי בחיבור שלי, נסה לשאול אותי שוב בעוד כמה שניות ואענה לך בפירוט!"
+    return random.choice([
+        f"היי {user_nick}! לגבי '{clean_question}' — זו שאלה מצוינת. אשמח שתפרט עוד קצת כיוון או שאל אותי משהו נוסף ואני מיד עונה לך!",
+        f"שומע אותך {user_nick}! 👍 שאלה מעניינת בהחלט. מה דעתך בנושא?",
+        f"היי {user_nick}! אני כאן 24/7 😊 שאל אותי בחופשיות כל דבר או פתח דיון עם החברים בחדר!"
+    ])
 
-def generate_bot_reply(user_nick, text):
+def build_bot_reply(user_nick, text):
     low = text.strip().lower()
     addressed_to_bot = ("בוט" in low) or low.startswith("!")
     req_wd = detect_requested_weekday(low)
 
-    # 1. המלצות צ'אנס לפי יום ספציפי (או היום כברירת מחדל)
+    # 1. חוקים ומותר/אסור בחדר (מענה מיידי 0.001 שניות)
+    if any(k in low for k in ["לקלל", "קללה", "קללות", "איומים", "לאיים", "מותר לפרסם", "פרסום", "וואטסאפ", "טלגרם", "מותר כאן", "אסור כאן", "חוקים", "תקנון", "השתקה", "חסימה"]):
+        return (
+            f"היי {user_nick}! אסור בתכלית האיסור לקלל, לאיים, או לפרסם קבוצות וואטסאפ/טלגרם ומנויים בתשלום 🚫. "
+            f"על 5 הפרות ראשונות ההודעה נמחקת מיד ויש השתקה ל-2 דקות, ובהפרה השישית הכתובת נחסמת ל-24 שעות. "
+            f"לעומת זאת, מותר בכיף לשוחח על הכל, לשתף המלצות ואפילו להעביר טלפון אישי!"
+        )
+
+    # 2. צ'אנס לפי יום מבוקש (א' עד שבת)
     is_chance_q = any(k in low for k in ["צ'אנס", "צאנס", "המלצה", "המלצות", "צירוף", "טופס", "קלפים"])
     if is_chance_q or (addressed_to_bot and req_wd is not None):
         target_wd = req_wd if req_wd is not None else str(get_il_now().weekday())
@@ -167,7 +170,7 @@ def generate_bot_reply(user_nick, text):
             )
         return f"היי {user_nick}! ארכיון הצ'אנס נטען כרגע — נסה שוב בעוד כמה שניות 🃏"
 
-    # 2. המלצות ווינר
+    # 3. ווינר כדורגל
     if any(k in low for k in ["ווינר", "כדורגל", "שערים", "משחק"]) and (addressed_to_bot or "?" in low or "תן" in low or "מה " in low):
         days = WINNER_REF.get("days", [])
         if days and days[0].get("games"):
@@ -178,24 +181,25 @@ def generate_bot_reply(user_nick, text):
             )
         return f"היי {user_nick}! סורק כרגע את משחקי הווינר להיום ⚽"
 
-    # 3. חוקים ותקנון
-    if any(k in low for k in ["חוקים", "תקנון"]) and addressed_to_bot:
-        return (
-            f"שלום {user_nick}! הנה כללי החדר (18+ בלבד):\n"
-            f"✅ מותר: שיח חופשי ומכבד, שאלות בכל נושא, המלצות צ'אנס וווינר וטלפון אישי.\n"
-            f"⛔ אסור: קללות, איומים, קישורי וואטסאפ/טלגרם או שיווק קבוצות ומנויים.\n"
-            f"⚠️ 5 הפרות ראשונות = מחיקת הודעות והשתקה ל-2 דקות | הפרה 6 = השתקה ל-24 שעות."
-        )
-
-    # 4. כל פנייה אחרת אל הבוט (או ברכות) -> מנוע AI חכם פתוח לכל נושא!
-    if addressed_to_bot or any(k in low for k in ["בוקר טוב", "ערב טוב", "לילה טוב", "שבת שלום", "מה נשמע", "מה קורה", "מה שלומך", "מה שלוצך"]):
+    # 4. כל שאלה אחרת אל הבוט (או שאלה עם סימן שאלה בחדר) -> מענה AI חופשי ומהיר
+    if addressed_to_bot or "?" in low or any(k in low for k in ["בוקר טוב", "ערב טוב", "לילה טוב", "שבת שלום", "מה נשמע", "מה קורה", "מה שלומך", "מה שלוצך"]):
         clean_q = re.sub(r"\bבוט\b[,:!?\s]*", "", text, flags=re.IGNORECASE).strip()
         if not clean_q:
             clean_q = "היי, מה שלומך? תציע נושא מעניין לשיחה בחדר"
-        return ask_open_ai_bot(user_nick, clean_q)
+        return fetch_ai_response_fast(user_nick, clean_q)
 
     return None
-    # --- BLOCK 3 ---
+
+def async_bot_worker(user_nick, text):
+    """מריץ את תשובת הבוט ברקע כדי שהצ'אט לעולם לא ייתקע"""
+    try:
+        reply = build_bot_reply(user_nick, text)
+        if reply:
+            with CHAT_LOCK:
+                add_bot_message(reply)
+    except Exception:
+        pass
+        # --- BLOCK 3 ---
 def init_chat(app, winner_data, chance_data):
     global WINNER_REF, CHANCE_REF
     WINNER_REF = winner_data
@@ -276,9 +280,7 @@ def api_chat_send():
         if len(CHAT_MESSAGES) > 120:
             del CHAT_MESSAGES[:-120]
 
-        bot_answer = generate_bot_reply(nick, text)
-        if bot_answer:
-            add_bot_message(bot_answer)
-
-        return jsonify({"ok": True})
-        
+    # הפעלת הבוט ברקע כדי שלא יחסום את השליחה
+    threading.Thread(target=async_bot_worker, args=(nick, text), daemon=True).start()
+    return jsonify({"ok": True})
+    
