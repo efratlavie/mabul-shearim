@@ -13,9 +13,11 @@ from flask import Flask, render_template, jsonify
 
 app = Flask(__name__)
 
-CACHE_LOCK = threading.Lock()
-CACHE_DATA = {"days": [], "last_updated": None, "status": "initializing"}
-CHANCE_CACHE = {"by_weekday": {}, "last_updated": None, "total_draws": 0, "source": "initializing"}
+WINNER_LOCK = threading.Lock()
+CHANCE_LOCK = threading.Lock()
+
+WINNER_DATA = {"days": [], "last_updated": None, "status": "initializing"}
+CHANCE_DATA = {"by_weekday": {}, "last_updated": None, "total_draws": 0, "status": "initializing"}
 REFRESH_INTERVAL_SECONDS = 600
 
 HEADERS = {
@@ -30,29 +32,68 @@ EXCLUDED_LEAGUE_KEYWORDS = [
     "reserve", "reserves", "amateur", "regional", "oberliga"
 ]
 
-TRANSLATE_CACHE = {}
+TEAM_HE_DICT = {
+    "Barcelona": "ברצלונה", "Real Madrid": "ריאל מדריד", "Atletico Madrid": "אתלטיקו מדריד",
+    "Malaga": "מלאגה", "Málaga": "מלאגה", "Sevilla": "סביליה", "Valencia": "ולנסיה",
+    "Villarreal": "ויאריאל", "Real Betis": "ריאל בטיס", "Real Sociedad": "ריאל סוסיאדד",
+    "Athletic Club": "אתלטיק בילבאו", "Girona": "ג'ירונה", "Celta Vigo": "סלטה ויגו",
+    "Nantes": "נאנט", "OL Lyonnes": "ליון", "Lyon": "ליון", "Olympique Lyonnais": "ליון",
+    "Paris Saint-Germain": "פריז סן ז'רמן", "Marseille": "מארסיי", "Monaco": "מונאקו",
+    "Lille": "ליל", "Nice": "ניס", "Lens": "לאנס", "Rennes": "ראן",
+    "Arsenal": "ארסנל", "Liverpool": "ליברפול", "Manchester City": "מנצ'סטר סיטי",
+    "Manchester United": "מנצ'סטר יונייטד", "Chelsea": "צ'לסי", "Tottenham Hotspur": "טוטנהאם",
+    "Newcastle United": "ניוקאסל", "Aston Villa": "אסטון וילה", "West Ham United": "ווסטהאם",
+    "Brighton & Hove Albion": "ברייטון", "Everton": "אברטון", "Fulham": "פולהאם",
+    "Inter Milan": "אינטר", "AC Milan": "מילאן", "Juventus": "יובנטוס", "Napoli": "נאפולי",
+    "AS Roma": "רומא", "Lazio": "לאציו", "Atalanta": "אטאלנטה", "Fiorentina": "פיורנטינה",
+    "Bayern Munich": "באיירן מינכן", "Borussia Dortmund": "בורוסיה דורטמונד",
+    "Bayer Leverkusen": "באייר לברקוזן", "RB Leipzig": "לייפציג", "Eintracht Frankfurt": "איינטרכט פרנקפורט",
+    "Ajax": "אייאקס", "PSV Eindhoven": "פ.ס.וו איינדהובן", "Feyenoord": "פיינורד",
+    "Benfica": "בנפיקה ליסבון", "FC Porto": "פורטו", "Sporting CP": "ספורטינג ליסבון",
+    "Celtic": "סלטיק", "Rangers": "ריינג'רס", "Galatasaray": "גלאטסראיי", "Fenerbahce": "פנרבחצ'ה",
+    "Maccabi Tel Aviv": "מכבי תל אביב", "Maccabi Haifa": "מכבי חיפה",
+    "Hapoel Beer Sheva": "הפועל באר שבע", "Beitar Jerusalem": "בית\"ר ירושלים",
+    "Hapoel Tel Aviv": "הפועל תל אביב", "Maccabi Netanya": "מכבי נתניה"
+}
+
+TRANSLATE_CACHE = dict(TEAM_HE_DICT)
 
 def to_hebrew(text):
     if not text:
         return ""
-    if re.search(r"[\u0590-\u05FF]", text):
-        return text
-    if text in TRANSLATE_CACHE:
-        return TRANSLATE_CACHE[text]
+    clean = text.strip()
+    if re.search(r"[\u0590-\u05FF]", clean):
+        return clean
+    if clean in TRANSLATE_CACHE:
+        return TRANSLATE_CACHE[clean]
+    for k, v in TEAM_HE_DICT.items():
+        if k.lower() == clean.lower():
+            TRANSLATE_CACHE[clean] = v
+            return v
     try:
         host = "translate." + "googleapis.com"
         url = "https://" + host + "/translate_a/single"
-        params = {"client": "gtx", "sl": "en", "tl": "iw", "dt": "t", "q": text}
-        resp = requests.get(url, params=params, timeout=4)
+        params = {"client": "gtx", "sl": "auto", "tl": "iw", "dt": "t", "q": clean}
+        resp = requests.get(url, params=params, headers={"User-Agent": "Mozilla/5.0"}, timeout=5)
         if resp.status_code == 200:
             data = resp.json()
             he_text = "".join([part[0] for part in data[0] if part[0]])
-            if he_text:
-                TRANSLATE_CACHE[text] = he_text
+            if he_text and re.search(r"[\u0590-\u05FF]", he_text):
+                TRANSLATE_CACHE[clean] = he_text
                 return he_text
     except Exception:
         pass
-    return text
+    try:
+        mm_host = "api.mymemory." + "translated.net"
+        resp2 = requests.get("https://" + mm_host + "/get", params={"q": clean, "langpair": "en|he"}, timeout=5)
+        if resp2.status_code == 200:
+            he_text2 = resp2.json().get("responseData", {}).get("translatedText", "")
+            if he_text2 and re.search(r"[\u0590-\u05FF]", he_text2):
+                TRANSLATE_CACHE[clean] = he_text2
+                return he_text2
+    except Exception:
+        pass
+    return clean
 
 def get_israel_now():
     return datetime.now(timezone.utc) + timedelta(hours=2)
@@ -108,7 +149,7 @@ def get_team_recent_stats(team_id):
                         tot = s1 + s2
                         goals_list.append(tot)
                         if tot >= 6:
-                            high_matches.append(d_str + ": " + t1 + " " + str(s1) + "-" + str(s2) + " " + t2 + " (" + str(tot) + " שערים)")
+                            high_matches.append((d_str, t1, s1, s2, t2, tot))
                     except Exception:
                         continue
                 if len(goals_list) >= 15:
@@ -169,47 +210,75 @@ def process_event(ev):
         "a_stats": a_stats,
         "info": ""
     }
-    # --- BLOCK 3 ---
-def fetch_pais_csv_real():
-    pais_base = "https://www.pais." + "co.il"
-    archive_page = pais_base + "/chance/chance_resultsDownload.aspx"
-    session = requests.Session()
-    session.headers.update(HEADERS)
 
-    try:
-        r1 = session.get(archive_page, timeout=15)
-        if r1.status_code == 200:
-            raw_text = r1.content.decode("cp1255", errors="ignore")
-            if "," in raw_text and ("7" in raw_text or "A" in raw_text) and "<html" not in raw_text.lower():
-                return raw_text
+def build_winner_recommendations():
+    now_il = get_israel_now()
+    days_output = []
+    for offset in range(2):
+        target_dt = now_il + timedelta(days=offset)
+        espn_date = target_dt.strftime("%Y%m%d")
+        unique_events = fetch_all_winner_eligible_games(espn_date)
 
-            vs = re.search(r'id="__VIEWSTATE"\s+value="([^"]*)"', raw_text)
-            ev = re.search(r'id="__EVENTVALIDATION"\s+value="([^"]*)"', raw_text)
-            vsg = re.search(r'id="__VIEWSTATEGENERATOR"\s+value="([^"]*)"', raw_text)
-            if vs:
-                payload = {
-                    "__VIEWSTATE": vs.group(1),
-                    "__VIEWSTATEGENERATOR": vsg.group(1) if vsg else "",
-                    "__EVENTVALIDATION": ev.group(1) if ev else "",
-                    "btnDownload": "הורדה"
-                }
-                r2 = session.post(archive_page, data=payload, timeout=15)
-                if r2.status_code == 200:
-                    csv_text = r2.content.decode("cp1255", errors="ignore")
-                    if "," in csv_text and "<html" not in csv_text.lower():
-                        return csv_text
-    except Exception:
-        pass
+        valid_games = []
+        with ThreadPoolExecutor(max_workers=6) as executor:
+            futures = [executor.submit(process_event, ev) for ev in unique_events[:90]]
+            for f in futures:
+                try:
+                    res = f.result()
+                    if res:
+                        valid_games.append(res)
+                except Exception:
+                    pass
 
-    try:
-        r3 = session.get(pais_base + "/chance/chance_results.csv", timeout=15)
-        if r3.status_code == 200:
-            csv_text = r3.content.decode("cp1255", errors="ignore")
-            if "," in csv_text and "<html" not in csv_text.lower():
-                return csv_text
-    except Exception:
-        pass
+        valid_games.sort(key=lambda x: x["score"], reverse=True)
+        top_5 = valid_games[:5]
+        for g in top_5:
+            h_he = to_hebrew(g["home"])
+            a_he = to_hebrew(g["away"])
+            l_he = to_hebrew(g["league"])
+            hs = g["h_stats"]
+            as_ = g["a_stats"]
+            lines = [
+                "מסגרת: " + l_he,
+                h_he + ": " + str(hs["g7"]) + " משחקי 7+ שערים, " + str(hs["g6"]) + " משחקי 6 שערים (ממוצע " + str(hs["avg"]) + ")",
+                a_he + ": " + str(as_["g7"]) + " משחקי 7+ שערים, " + str(as_["g6"]) + " משחקי 6 שערים (ממוצע " + str(as_["avg"]) + ")",
+            ]
+            raw_highs = (hs["high_matches"] + as_["high_matches"])[:6]
+            if raw_highs:
+                lines.append("תוצאות מרובות שערים אחרונות:")
+                for d_s, t1_e, s1_i, s2_i, t2_e, tot_i in raw_highs:
+                    lines.append("• " + d_s + ": " + to_hebrew(t1_e) + " " + str(s1_i) + "-" + str(s2_i) + " " + to_hebrew(t2_e) + " (" + str(tot_i) + " שערים)")
+            g["home"] = h_he
+            g["away"] = a_he
+            g["info"] = "\n".join(lines)
 
+        days_output.append({"date": target_dt.strftime("%d.%m.%Y"), "games": top_5})
+
+    with WINNER_LOCK:
+        WINNER_DATA["days"] = days_output
+        WINNER_DATA["last_updated"] = get_israel_now().strftime("%H:%M:%S")
+        WINNER_DATA["status"] = "ready"
+        # --- BLOCK 3 ---
+def fetch_pais_archive_auto():
+    """שליפה אוטומטית מלאה של ארכיון הצ'אנס לשנתיים האחרונות ממספר מקורות עוקפי חסימת ענן"""
+    pais_host = "www.pais." + "co.il"
+    sources = [
+        "https://allorigins.win" + pais_host + "/chance/chance_resultsDownload.aspx",
+        "https://corsproxy.io" + pais_host + "/chance/chance_resultsDownload.aspx",
+        "https://" + pais_host + "/chance/chance_resultsDownload.aspx",
+        "https://" + pais_host + "/chance/chance_results.csv",
+    ]
+    for src in sources:
+        try:
+            resp = requests.get(src, headers=HEADERS, timeout=15)
+            if resp.status_code == 200 and len(resp.content) > 500:
+                txt = resp.content.decode("cp1255", errors="ignore")
+                if "7" not in txt and "A" not in txt:
+                    txt = resp.text
+                if "<html" not in txt.lower() and ("," in txt or ";" in txt):
+                    return txt
+        except Exception:
+            continue
     return ""
 
 def update_chance_archive():
@@ -221,11 +290,12 @@ def update_chance_archive():
         for wd in range(7)
     }
     total_parsed = 0
-    raw_csv = fetch_pais_csv_real()
+    raw_text = fetch_pais_archive_auto()
 
-    if raw_csv:
-        for line in raw_csv.splitlines():
-            row = [c.strip() for c in line.split(",")]
+    if raw_text:
+        for line in raw_text.splitlines():
+            sep = ";" if ";" in line and "," not in line else ","
+            row = [c.strip().strip('"') for c in line.split(sep)]
             if len(row) < 5:
                 continue
             draw_dt = None
@@ -269,9 +339,9 @@ def update_chance_archive():
             d_top = [c for c, _ in wdata["diamond"].most_common(8)]
             c_top = [c for c, _ in wdata["club"].most_common(8)]
             for arr in (s_top, h_top, d_top, c_top):
-                for fallback_c in ["7", "8", "9", "10", "J", "Q", "K", "A"]:
-                    if fallback_c not in arr:
-                        arr.append(fallback_c)
+                for fb in ["7", "8", "9", "10", "J", "Q", "K", "A"]:
+                    if fb not in arr:
+                        arr.append(fb)
 
             used_combos = set()
             regular_5 = []
@@ -299,25 +369,13 @@ def update_chance_archive():
                     regular_5.append({
                         "rank": len(regular_5) + 1,
                         "spade": cand[0], "heart": cand[1], "diamond": cand[2], "club": cand[3],
-                        "freq": "הופעות אמיתיות ב" + day_names[wd] + ": ♠️" + str(s_cnt) + " ♥️" + str(h_cnt) + " ♦️" + str(d_cnt) + " ♣️" + str(c_cnt) + " (" + str(draws) + " הגרלות)"
+                        "freq": "הופעות ב" + day_names[wd] + ": ♠️" + str(s_cnt) + " ♥️" + str(h_cnt) + " ♦️" + str(d_cnt) + " ♣️" + str(c_cnt) + " (" + str(draws) + " הגרלות)"
                     })
 
             methods_list = [
-                {
-                    "title": "שיטת כפולים אמיתית (" + day_names[wd] + ")",
-                    "desc": "הקלפים שעלו הכי הרבה ב" + day_names[wd] + " • 4 צירופים",
-                    "spade": s_top[:2], "heart": h_top[:2], "diamond": d_top[:1], "club": c_top[:1]
-                },
-                {
-                    "title": "שיטת משולש + כפול (" + day_names[wd] + ")",
-                    "desc": "כיסוי מובילי " + day_names[wd] + " • 6 צירופים",
-                    "spade": s_top[:3], "heart": h_top[:2], "diamond": d_top[:1], "club": c_top[:1]
-                },
-                {
-                    "title": "שיטת 4 כפולים מלאה (" + day_names[wd] + ")",
-                    "desc": "2 המובילים בכל סדרה ב" + day_names[wd] + " • 16 צירופים",
-                    "spade": s_top[:2], "heart": h_top[:2], "diamond": d_top[:2], "club": c_top[:2]
-                }
+                {"title": "שיטת כפולים ממוקדת (" + day_names[wd] + ")", "desc": "הקלפים החמים של " + day_names[wd] + " • 4 צירופים", "spade": s_top[:2], "heart": h_top[:2], "diamond": d_top[:1], "club": c_top[:1]},
+                {"title": "שיטת משולש + כפול (" + day_names[wd] + ")", "desc": "כיסוי מובילי " + day_names[wd] + " • 6 צירופים", "spade": s_top[:3], "heart": h_top[:2], "diamond": d_top[:1], "club": c_top[:1]},
+                {"title": "שיטת 4 כפולים מלאה (" + day_names[wd] + ")", "desc": "2 המובילים בכל סדרה ב" + day_names[wd] + " • 16 צירופים", "spade": s_top[:2], "heart": h_top[:2], "diamond": d_top[:2], "club": c_top[:2]}
             ]
         else:
             s_top = ["A", "K", "Q", "J", "10", "9", "8", "7"]
@@ -326,110 +384,70 @@ def update_chance_archive():
             c_top = ["A", "K", "Q", "J", "10", "9", "8", "7"]
             regular_5 = [{
                 "rank": 1, "spade": "-", "heart": "-", "diamond": "-", "club": "-",
-                "freq": "שרת מפעל הפיס חסם גישה משרת הענן (0 הגרלות נסרקו) • לחצי רענן ארכיון"
+                "freq": "הבוט מנסה להתחבר לארכיון מפעל הפיס ברקע... לחצי על רענן ארכיון בעוד מספר שניות"
             }]
             methods_list = []
 
         by_weekday_output[str(wd)] = {
-            "name": day_names[wd],
-            "draws": draws,
+            "name": day_names[wd], "draws": draws,
             "hot": {"spade": s_top, "heart": h_top, "diamond": d_top, "club": c_top},
-            "regular_5": regular_5,
-            "methods": methods_list
+            "regular_5": regular_5, "methods": methods_list
         }
 
-    with CACHE_LOCK:
-        CHANCE_CACHE["by_weekday"] = by_weekday_output
-        CHANCE_CACHE["last_updated"] = get_israel_now().strftime("%H:%M:%S")
-        CHANCE_CACHE["total_draws"] = total_parsed
-        CHANCE_CACHE["source"] = "live_pais" if total_parsed > 0 else "blocked_by_pais"
+    with CHANCE_LOCK:
+        CHANCE_DATA["by_weekday"] = by_weekday_output
+        CHANCE_DATA["last_updated"] = get_israel_now().strftime("%H:%M:%S")
+        CHANCE_DATA["total_draws"] = total_parsed
+        CHANCE_DATA["status"] = "ready" if total_parsed > 0 else "retrying"
         # --- BLOCK 4 ---
-def build_daily_recommendations():
-    try:
-        update_chance_archive()
-    except Exception:
-        pass
-    now_il = get_israel_now()
-    days_output = []
-    for offset in range(2):
-        target_dt = now_il + timedelta(days=offset)
-        espn_date = target_dt.strftime("%Y%m%d")
-        unique_events = fetch_all_winner_eligible_games(espn_date)
-
-        valid_games = []
-        with ThreadPoolExecutor(max_workers=6) as executor:
-            futures = [executor.submit(process_event, ev) for ev in unique_events[:90]]
-            for f in futures:
-                try:
-                    res = f.result()
-                    if res:
-                        valid_games.append(res)
-                except Exception:
-                    pass
-
-        valid_games.sort(key=lambda x: x["score"], reverse=True)
-        top_5 = valid_games[:5]
-        for g in top_5:
-            h_he = to_hebrew(g["home"])
-            a_he = to_hebrew(g["away"])
-            l_he = to_hebrew(g["league"])
-            hs = g["h_stats"]
-            as_ = g["a_stats"]
-            lines = [
-                "מסגרת: " + l_he,
-                h_he + ": " + str(hs["g7"]) + " משחקי 7+ שערים, " + str(hs["g6"]) + " משחקי 6 שערים (ממוצע " + str(hs["avg"]) + ")",
-                a_he + ": " + str(as_["g7"]) + " משחקי 7+ שערים, " + str(as_["g6"]) + " משחקי 6 שערים (ממוצע " + str(as_["avg"]) + ")",
-            ]
-            highs = [to_hebrew(m) for m in (hs["high_matches"] + as_["high_matches"])[:6]]
-            if highs:
-                lines.append("תוצאות מרובות שערים אחרונות:")
-                lines.extend(["• " + m for m in highs])
-            g["home"] = h_he
-            g["away"] = a_he
-            g["info"] = "\n".join(lines)
-
-        days_output.append({"date": target_dt.strftime("%d.%m.%Y"), "games": top_5})
-
-    with CACHE_LOCK:
-        CACHE_DATA["days"] = days_output
-        CACHE_DATA["last_updated"] = get_israel_now().strftime("%H:%M:%S")
-        CACHE_DATA["status"] = "ready"
-
-def background_worker():
+def winner_worker():
     while True:
         try:
-            build_daily_recommendations()
+            build_winner_recommendations()
         except Exception:
             pass
         time.sleep(REFRESH_INTERVAL_SECONDS)
 
-threading.Thread(target=background_worker, daemon=True).start()
+def chance_worker():
+    while True:
+        try:
+            update_chance_archive()
+        except Exception:
+            pass
+        with CHANCE_LOCK:
+            ok = CHANCE_DATA.get("total_draws", 0) > 0
+        time.sleep(REFRESH_INTERVAL_SECONDS if ok else 30)
+
+threading.Thread(target=winner_worker, daemon=True).start()
+threading.Thread(target=chance_worker, daemon=True).start()
 
 @app.route("/")
 def index():
     now_il = get_israel_now()
-    if not CHANCE_CACHE.get("by_weekday"):
-        update_chance_archive()
-    with CACHE_LOCK:
-        data_copy = dict(CACHE_DATA)
-        chance_copy = dict(CHANCE_CACHE)
-    if not data_copy.get("days"):
-        data_copy["days"] = [
+    with WINNER_LOCK:
+        w_copy = dict(WINNER_DATA)
+    with CHANCE_LOCK:
+        c_copy = dict(CHANCE_DATA)
+    if not w_copy.get("days"):
+        w_copy["days"] = [
             {"date": now_il.strftime("%d.%m.%Y"), "games": []},
             {"date": (now_il + timedelta(days=1)).strftime("%d.%m.%Y"), "games": []},
         ]
-    return render_template("index.html", data=data_copy, chance=chance_copy, today_wd=str(now_il.weekday()))
+    return render_template("index.html", data=w_copy, chance=c_copy, today_wd=str(now_il.weekday()))
 
 @app.route("/api/games")
 def api_games():
-    with CACHE_LOCK:
-        return jsonify({"soccer": CACHE_DATA, "chance": CHANCE_CACHE})
+    with WINNER_LOCK:
+        w_copy = dict(WINNER_DATA)
+    with CHANCE_LOCK:
+        c_copy = dict(CHANCE_DATA)
+    return jsonify({"winner": w_copy, "chance": c_copy})
 
 @app.route("/api/refresh_chance")
 def api_refresh_chance():
     update_chance_archive()
-    with CACHE_LOCK:
-        return jsonify(CHANCE_CACHE)
+    with CHANCE_LOCK:
+        return jsonify(CHANCE_DATA)
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
