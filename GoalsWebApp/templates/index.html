@@ -1,462 +1,386 @@
-# --- BLOCK 1 ---
-import os
-import re
-import csv
-import io
-import time
-import threading
-import requests
-from collections import Counter
-from datetime import datetime, timedelta, timezone
-from concurrent.futures import ThreadPoolExecutor
-from flask import Flask, render_template, jsonify, request
+<!-- BLOCK 1 -->
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מבול שערים וצ'אנס</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            background-color: #120608;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .main-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 20px; width: 100%; max-width: 1150px; }
+        .balloon-tab {
+            background: #241013; color: #ffffff; border: 3px solid #59232b; padding: 12px 24px;
+            border-radius: 50px; font-size: 18px; font-weight: 900; cursor: pointer;
+        }
+        .balloon-tab.active-soccer { background: linear-gradient(135deg, #e51937, #b30e26); border-color: #ff7a8e; box-shadow: 0 0 20px rgba(229, 25, 55, 0.6); }
+        .balloon-tab.active-chance { background: linear-gradient(135deg, #0077b6, #0096c7); border-color: #90e0ef; box-shadow: 0 0 20px rgba(0, 150, 199, 0.6); }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; }
+        .tab-btn { background: #241013; color: #ffffff; border: 2px solid #4a1c22; padding: 10px 20px; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        .tab-btn.active { background: #e51937; border-color: #ff4d67; }
+        .container { width: 100%; max-width: 760px; margin: 0 auto; }
+        .card { background: linear-gradient(145deg, #1d0c0f, #16080a); border: 2px solid #4a1b22; border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+        .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .badge-rank { background: #e51937; color: #fff; padding: 5px 12px; border-radius: 8px; font-weight: bold; font-size: 14px; }
+        .badge-time { background: #2b1418; border: 1px solid #4d2027; padding: 5px 12px; border-radius: 8px; font-size: 14px; color: #e0d0d2; }
+        .card-middle { display: flex; justify-content: space-between; align-items: center; margin: 12px 0; gap: 10px; }
+        .sport-label { color: #b58d93; font-size: 13px; margin-bottom: 4px; }
+        .team-name { font-size: 21px; font-weight: 800; margin: 2px 0; }
+        .vs { color: #e51937; font-size: 14px; font-weight: bold; }
+        .info-btn { background: #241013; color: #fff; border: 2px solid #52232a; padding: 8px 14px; border-radius: 20px; cursor: pointer; font-size: 14px; font-weight: bold; white-space: nowrap; }
+        .info-box { display: none; background: #291115; border-radius: 10px; padding: 12px 16px; margin-top: 10px; font-size: 14px; line-height: 1.7; white-space: pre-line; color: #f0dfe1; border: 1px solid #52232a; }
+        .card-bottom { border-top: 1px solid #331318; padding-top: 10px; margin-top: 10px; display: flex; justify-content: space-between; font-size: 14px; font-weight: bold; }
+        .stat-highlight { color: #ff4d67; }
+        .empty-msg { text-align: center; background: #1d0c0f; border: 2px solid #3a151b; padding: 28px; border-radius: 16px; color: #d4b8bc; font-size: 16px; }
+        .chance-wrapper { display: none; width: 100%; max-width: 1180px; gap: 18px; align-items: flex-start; }
+        .chance-wrapper.active { display: flex; flex-wrap: wrap; }
+        .chance-sidebar { flex: 1 1 340px; width: 100%; background: #ffffff; color: #111111; border: 4px solid #0077b6; border-radius: 18px; padding: 14px; }
+        .sidebar-title { font-size: 19px; font-weight: 900; color: #023e8a; margin: 0 0 10px 0; border-bottom: 3px solid #90e0ef; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+        .day-selector { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 14px; }
+        .wd-btn { background: #e0f4fc; color: #023e8a; border: 2px solid #0077b6; border-radius: 8px; padding: 7px 2px; font-size: 14px; font-weight: 900; cursor: pointer; text-align: center; }
+        .wd-btn.active { background: #0077b6; color: #ffffff; }
+        .cat-header { background: #023e8a; color: #ffffff; padding: 8px 12px; border-radius: 10px; font-size: 16px; font-weight: 900; margin: 12px 0 8px 0; }
+        .cat-header.green { background: #007f5f; }
+        .rec-item { background: #f8fbff; border: 2px solid #90e0ef; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; }
+        .rec-item.method-item { border-color: #80ed99; background: #f4fff8; }
+        .cards-ltr { direction: ltr; text-align: left; font-size: 18px; font-weight: 900; color: #111111; margin-bottom: 3px; }
+        .rec-sub { font-size: 13px; font-weight: 700; color: #444444; }
+        <!-- BLOCK 2 -->
+        .chance-main { flex: 2 1 600px; width: 100%; background: #ffffff; color: #111111; border: 4px solid #333333; border-radius: 20px; padding: 14px; }
+        .form-mode-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+        .mode-btn { border-radius: 14px; padding: 10px 6px; font-size: 15px; font-weight: 900; cursor: pointer; text-align: center; border: 3px solid #cccccc; background: #f5f5f5; color: #111111; }
+        .mode-btn small { display: block; font-size: 11px; font-weight: 700; margin-top: 2px; }
+        .mode-btn.blue-active { background: #0077b6; color: #ffffff; border-color: #023e8a; }
+        .mode-btn.green-active { background: #007f5f; color: #ffffff; border-color: #004b23; }
+        .mode-btn.random-btn { background: #fff8e6; border-color: #f59e0b; color: #78350f; }
+        .pais-ticket { border: 4px solid #0077b6; border-radius: 16px; padding: 12px; background: #f8fcff; }
+        .pais-ticket.green-ticket { border-color: #007f5f; background: #f4fcf8; }
+        .ticket-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 3px solid #d0e8f5; }
+        .green-ticket .ticket-header { border-bottom-color: #c7ebd9; }
+        .ticket-title { font-size: 20px; font-weight: 900; color: #023e8a; }
+        .green-ticket .ticket-title { color: #004b23; }
+        .applied-badge { background: #ffffff; border: 2px solid #0077b6; color: #023e8a; padding: 4px 10px; border-radius: 16px; font-size: 13px; font-weight: 900; }
+        .green-ticket .applied-badge { border-color: #007f5f; color: #004b23; }
+        .controls-box { background: #ffffff; border: 2px solid #b8dff2; border-radius: 12px; padding: 10px; margin-bottom: 12px; }
+        .green-ticket .controls-box { border-color: #a3dec2; }
+        .ctrl-label { font-size: 15px; font-weight: 900; margin-bottom: 6px; display: block; color: #111111; }
+        .pill-group { display: flex; flex-wrap: nowrap; gap: 5px; width: 100%; }
+        .pill-choice { flex: 1 1 0; background: #f0f4f8; border: 2px solid #8899a6; border-radius: 10px; padding: 8px 2px; font-size: 14px; font-weight: 900; cursor: pointer; color: #111111; text-align: center; white-space: nowrap; }
+        .pill-choice.selected-blue { background: #0077b6; color: #ffffff; border-color: #023e8a; }
+        .pill-choice.selected-green { background: #007f5f; color: #ffffff; border-color: #004b23; }
+        .suit-row { display: flex; align-items: center; justify-content: space-between; background: #ffffff; border: 3px solid #ff8fa3; border-radius: 12px; padding: 8px 10px; margin-bottom: 10px; gap: 8px; }
+        .suit-label { font-size: 18px; font-weight: 900; min-width: 72px; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+        .suit-red { color: #d90429; }
+        .suit-black { color: #111111; }
+        .cards-row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; flex: 1; direction: ltr; }
+        .card-cell { width: 100%; height: 50px; border: 2px solid #555555; border-radius: 8px; background: #ffffff; color: #111111; font-size: 18px; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; user-select: none; }
+        .card-cell .oval { width: 18px; height: 7px; border: 2px solid #555555; border-radius: 8px; margin-top: 3px; }
+        .card-cell.marked-blue { background: #0077b6; color: #ffffff; border-color: #023e8a; }
+        .card-cell.marked-blue .oval { background: #ffffff; border-color: #ffffff; }
+        .card-cell.marked-green { background: #007f5f; color: #ffffff; border-color: #004b23; }
+        .card-cell.marked-green .oval { background: #ffffff; border-color: #ffffff; }
+        .summary-bar { background: #111111; color: #ffffff; border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 16px; font-weight: 900; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+        .footer-note { margin-top: 16px; font-size: 12px; color: #a88b90; text-align: center; }
+        @media (max-width: 650px) {
+            body { padding: 8px; }
+            .balloon-tab { padding: 10px 16px; font-size: 15px; width: 100%; text-align: center; }
+            .form-mode-bar { grid-template-columns: 1fr; }
+            .suit-row { flex-direction: column; align-items: stretch; padding: 8px; gap: 6px; }
+            .suit-label { font-size: 16px; justify-content: flex-start; }
+            .cards-row { gap: 3px; }
+            .card-cell { height: 44px; font-size: 15px; border-radius: 6px; }
+            .card-cell .oval { width: 14px; height: 6px; }
+            .pill-choice { font-size: 12px; padding: 7px 1px; }
+            .ticket-title { font-size: 18px; }
+            .summary-bar { font-size: 14px; flex-direction: column; text-align: center; }
+        }
+    </style>
+</head>
+<!-- BLOCK 3 -->
+<body>
+    <div class="main-nav">
+        <button class="balloon-tab active-soccer" id="nav-soccer" onclick="switchMainTab('soccer')">⚽ מבול שערים – ווינר</button>
+        <button class="balloon-tab" id="nav-chance" onclick="switchMainTab('chance')">🃏 צ'אנס ורב-צ'אנס • המלצות ושיטות</button>
+    </div>
 
-app = Flask(__name__)
+    <div id="section-soccer" style="width: 100%;">
+        <div class="tabs" id="tabs">
+            {% for day in data.days %}
+            <button class="tab-btn {% if loop.first %}active{% endif %}" onclick="showDay({{ loop.index0 }}, this)">{{ day.date }} 📅</button>
+            {% endfor %}
+        </div>
+        <div class="container">
+            {% for day in data.days %}
+            <div class="day-section" id="day-{{ loop.index0 }}" style="display: {% if loop.first %}block{% else %}none{% endif %};">
+                {% if day.games %}
+                    {% for g in day.games %}
+                    <div class="card">
+                        <div class="card-top">
+                            <span class="badge-rank">#{{ loop.index }}{% if loop.first %} • הכי חזק ליום זה{% endif %}</span>
+                            <span class="badge-time">{{ g.date }} | שעה {{ g.time }} 📅</span>
+                        </div>
+                        <div class="card-middle">
+                            <div class="teams">
+                                <div class="sport-label">כדורגל • תוכניית ווינר</div>
+                                <div class="team-name">{{ g.home }}</div>
+                                <div class="vs">נגד</div>
+                                <div class="team-name">{{ g.away }}</div>
+                            </div>
+                            <button class="info-btn" onclick="toggleInfo(this)">מידע על המשחק ▾</button>
+                        </div>
+                        <div class="info-box">{{ g.info }}</div>
+                        <div class="card-bottom">
+                            <span>משחקי 7+ שערים: <span class="stat-highlight">{{ g.g7 }}</span></span>
+                            <span>משחקי 6 שערים: <span class="stat-highlight">{{ g.g6 }}</span></span>
+                            <span>ממוצע: <span class="stat-highlight">{{ g.avg }}</span></span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-msg">טוען משחקים מהתוכנייה ליום זה...<br>המערכת מתרעננת אוטומטית כל 10 דקות.</div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
 
-WINNER_LOCK = threading.Lock()
-CHANCE_LOCK = threading.Lock()
+    <div id="section-chance" class="chance-wrapper">
+        <aside class="chance-sidebar">
+            <div class="sidebar-title">
+                <span>📊 המלצות לפי יום (שנתיים)</span>
+                <button onclick="fetch('/api/refresh_chance').then(()=>location.reload())" style="font-size:13px; padding:5px 10px; border-radius:8px; border:2px solid #0077b6; background:#e0f4fc; font-weight:900; cursor:pointer;">רענן ארכיון 🔄</button>
+            </div>
+            <div class="day-selector" id="wd-buttons"></div>
+            <div id="sidebar-recs-container"></div>
+        </aside>
+        <main class="chance-main">
+            <div class="form-mode-bar">
+                <button class="mode-btn blue-active" id="btn-mode-regular" onclick="setFormMode('regular')">רב-צ'אנס רגיל (טופס כחול)<small>קלף 1 בכל סדרה • 5 או 10 ש"ח</small></button>
+                <button class="mode-btn" id="btn-mode-system" onclick="setFormMode('system')">צ'אנס שיטות (טופס ירוק)<small>מרובה קלפים וסדרות • 10–120 ש"ח</small></button>
+                <button class="mode-btn random-btn" onclick="generateRandomTicket()">🎲 בניית טופס אוטומטי אקראי<small>מילוי מהיר של קלפים וסכום</small></button>
+            </div>
+            <div id="ticket-container"></div>
+        </main>
+    </div>
 
-WINNER_DATA = {"days": [], "last_updated": None, "status": "initializing"}
-CHANCE_DATA = {"by_weekday": {}, "last_updated": None, "total_draws": 0, "status": "initializing"}
-REFRESH_INTERVAL_SECONDS = 600
+    <div class="footer-note">עודכן לאחרונה: {{ data.last_updated or 'טוען נתונים...' }}</div>
+    <!-- BLOCK 4 -->
+    <script>
+        const CHANCE_DATA = {{ chance.by_weekday | tojson | safe }} || {};
+        let currentWd = "{{ today_wd }}";
+        let formMode = "regular";
+        let unitPrice = 5;
+        let systemBudget = 20;
+        let gameType = "רב-צ'אנס";
+        let appliedLabel = "המלצה יומית #1";
+        let selectedCards = { spade: Array.of("A"), heart: Array.of("K"), diamond: Array.of("10"), club: Array.of("7") };
+        const ALL_CARDS = Array.of("7", "8", "9", "10", "J", "Q", "K", "A");
+        const SUITS = Array.of(
+            { key: "spade", name: "עלה", symbol: "♠️", color: "suit-black" },
+            { key: "heart", name: "לב", symbol: "♥️", color: "suit-red" },
+            { key: "diamond", name: "יהלום", symbol: "♦️", color: "suit-red" },
+            { key: "club", name: "תלתן", symbol: "♣️", color: "suit-black" }
+        );
+        const WD_ORDER = Array.of(
+            { id: "6", label: "א'" }, { id: "0", label: "ב'" }, { id: "1", label: "ג'" },
+            { id: "2", label: "ד'" }, { id: "3", label: "ה'" }, { id: "4", label: "ו'" }, { id: "5", label: "שבת" }
+        );
 
-HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,text/csv,*/*;q=0.8",
-    "Accept-Language": "he-IL,he;q=0.9,en-US;q=0.8,en;q=0.7",
-}
-
-EXCLUDED_LEAGUE_KEYWORDS = [
-    "ncaa", "college", "u19", "u20", "u21", "u23", "youth", "academy",
-    "women", "femenina", "femminile", "frauen", "friendly", "club friendlies",
-    "reserve", "reserves", "amateur", "regional", "oberliga"
-]
-
-TEAM_HE_DICT = {
-    "Barcelona": "ברצלונה", "Real Madrid": "ריאל מדריד", "Atletico Madrid": "אתלטיקו מדריד",
-    "Malaga": "מלאגה", "Málaga": "מלאגה", "Sevilla": "סביליה", "Valencia": "ולנסיה",
-    "Villarreal": "ויאריאל", "Real Betis": "ריאל בטיס", "Real Sociedad": "ריאל סוסיאדד",
-    "Athletic Club": "אתלטיק בילבאו", "Girona": "ג'ירונה", "Celta Vigo": "סלטה ויגו",
-    "Nantes": "נאנט", "OL Lyonnes": "ליון", "Lyon": "ליון", "Olympique Lyonnais": "ליון",
-    "Paris Saint-Germain": "פריז סן ז'רמן", "Marseille": "מארסיי", "Monaco": "מונאקו",
-    "Lille": "ליל", "Nice": "ניס", "Lens": "לאנס", "Rennes": "ראן",
-    "Arsenal": "ארסנל", "Liverpool": "ליברפול", "Manchester City": "מנצ'סטר סיטי",
-    "Manchester United": "מנצ'סטר יונייטד", "Chelsea": "צ'לסי", "Tottenham Hotspur": "טוטנהאם",
-    "Newcastle United": "ניוקאסל", "Aston Villa": "אסטון וילה", "West Ham United": "ווסטהאם",
-    "Brighton & Hove Albion": "ברייטון", "Everton": "אברטון", "Fulham": "פולהאם",
-    "Inter Milan": "אינטר", "AC Milan": "מילאן", "Juventus": "יובנטוס", "Napoli": "נאפולי",
-    "AS Roma": "רומא", "Lazio": "לאציו", "Atalanta": "אטאלנטה", "Fiorentina": "פיורנטינה",
-    "Bayern Munich": "באיירן מינכן", "Borussia Dortmund": "בורוסיה דורטמונד",
-    "Bayer Leverkusen": "באייר לברקוזן", "RB Leipzig": "לייפציג", "Eintracht Frankfurt": "איינטרכט פרנקפורט",
-    "Ajax": "אייאקס", "PSV Eindhoven": "פ.ס.וו איינדהובן", "Feyenoord": "פיינורד",
-    "Benfica": "בנפיקה ליסבון", "FC Porto": "פורטו", "Sporting CP": "ספורטינג ליסבון",
-    "Celtic": "סלטיק", "Rangers": "ריינג'רס", "Galatasaray": "גלאטסראיי", "Fenerbahce": "פנרבחצ'ה",
-    "Maccabi Tel Aviv": "מכבי תל אביב", "Maccabi Haifa": "מכבי חיפה",
-    "Hapoel Beer Sheva": "הפועל באר שבע", "Beitar Jerusalem": "בית\"ר ירושלים",
-    "Hapoel Tel Aviv": "הפועל תל אביב", "Maccabi Netanya": "מכבי נתניה"
-}
-
-TRANSLATE_CACHE = dict(TEAM_HE_DICT)
-
-def to_hebrew(text):
-    if not text:
-        return ""
-    clean = text.strip()
-    if re.search(r"[\u0590-\u05FF]", clean):
-        return clean
-    if clean in TRANSLATE_CACHE:
-        return TRANSLATE_CACHE[clean]
-    for k, v in TEAM_HE_DICT.items():
-        if k.lower() == clean.lower():
-            TRANSLATE_CACHE[clean] = v
-            return v
-    try:
-        host = "translate." + "googleapis.com"
-        url = "https://" + host + "/translate_a/single"
-        params = {"client": "gtx", "sl": "auto", "tl": "iw", "dt": "t", "q": clean}
-        resp = requests.get(url, params=params, headers={"User-Agent": "Mozilla/5.0"}, timeout=5)
-        if resp.status_code == 200:
-            data = resp.json()
-            he_text = "".join([part[0] for part in data[0] if part[0]])
-            if he_text and re.search(r"[\u0590-\u05FF]", he_text):
-                TRANSLATE_CACHE[clean] = he_text
-                return he_text
-    except Exception:
-        pass
-    try:
-        mm_host = "api.mymemory." + "translated.net"
-        resp2 = requests.get("https://" + mm_host + "/get", params={"q": clean, "langpair": "en|he"}, timeout=5)
-        if resp2.status_code == 200:
-            he_text2 = resp2.json().get("responseData", {}).get("translatedText", "")
-            if he_text2 and re.search(r"[\u0590-\u05FF]", he_text2):
-                TRANSLATE_CACHE[clean] = he_text2
-                return he_text2
-    except Exception:
-        pass
-    return clean
-
-def get_israel_now():
-    return datetime.now(timezone.utc) + timedelta(hours=2)
-    # --- BLOCK 2 ---
-def fetch_all_winner_eligible_games(date_str):
-    host = "site.api." + "espn.com"
-    url = "https://" + host + "/apis/site/v2/sports/soccer/all/scoreboard?dates=" + date_str
-    valid_events = []
-    try:
-        resp = requests.get(url, headers=HEADERS, timeout=12)
-        if resp.status_code == 200:
-            data = resp.json()
-            events = data.get("events", [])
-            for ev in events:
-                season_slug = str(ev.get("season", {}).get("slug", "")).lower()
-                ev_name = str(ev.get("name", "")).lower()
-                notes = str(ev.get("competitions", [{}])[0].get("notes", "")).lower()
-                full_check = season_slug + " " + ev_name + " " + notes
-                if any(bad in full_check for bad in EXCLUDED_LEAGUE_KEYWORDS):
-                    continue
-                ev["_league_title"] = season_slug.replace("-", " ").title() if season_slug else "כדורגל"
-                valid_events.append(ev)
-    except Exception:
-        pass
-    return valid_events
-
-def get_team_recent_stats(team_id):
-    if not team_id:
-        return {"avg": 0.0, "g6": 0, "g7": 0, "sample": 0, "high_matches": []}
-    host = "site.api." + "espn.com"
-    url = "https://" + host + "/apis/site/v2/sports/soccer/all/teams/" + str(team_id) + "/schedule"
-    goals_list = []
-    high_matches = []
-    try:
-        resp = requests.get(url, headers=HEADERS, timeout=7)
-        if resp.status_code == 200:
-            events = resp.json().get("events", [])
-            for ev in reversed(events):
-                comp = ev.get("competitions", [{}])[0]
-                completed = comp.get("status", {}).get("type", {}).get("completed", False)
-                if not completed:
-                    continue
-                d_str = ev.get("date", "")[:10]
-                competitors = comp.get("competitors", [])
-                if len(competitors) == 2:
-                    try:
-                        t1 = competitors[0].get("team", {}).get("displayName", "")
-                        t2 = competitors[1].get("team", {}).get("displayName", "")
-                        s1_raw = competitors[0].get("score", 0)
-                        s2_raw = competitors[1].get("score", 0)
-                        s1 = int(float(s1_raw.get("value", 0) if isinstance(s1_raw, dict) else s1_raw))
-                        s2 = int(float(s2_raw.get("value", 0) if isinstance(s2_raw, dict) else s2_raw))
-                        tot = s1 + s2
-                        goals_list.append(tot)
-                        if tot >= 6:
-                            high_matches.append((d_str, t1, s1, s2, t2, tot))
-                    except Exception:
-                        continue
-                if len(goals_list) >= 15:
-                    break
-    except Exception:
-        pass
-    if not goals_list:
-        return {"avg": 0.0, "g6": 0, "g7": 0, "sample": 0, "high_matches": []}
-    avg_goals = round(sum(goals_list) / len(goals_list), 2)
-    g6 = sum(1 for g in goals_list if g == 6)
-    g7 = sum(1 for g in goals_list if g >= 7)
-    return {"avg": avg_goals, "g6": g6, "g7": g7, "sample": len(goals_list), "high_matches": high_matches[:4]}
-
-def process_event(ev):
-    comp = ev.get("competitions", [{}])[0]
-    competitors = comp.get("competitors", [])
-    if len(competitors) != 2:
-        return None
-    home_obj = next((c for c in competitors if c.get("homeAway") == "home"), competitors[0])
-    away_obj = next((c for c in competitors if c.get("homeAway") == "away"), competitors[1])
-    home_team = home_obj.get("team", {})
-    away_team = away_obj.get("team", {})
-
-    home_en = home_team.get("displayName", "")
-    away_en = away_team.get("displayName", "")
-    league_en = ev.get("_league_title", "כדורגל")
-
-    h_stats = get_team_recent_stats(home_team.get("id"))
-    a_stats = get_team_recent_stats(away_team.get("id"))
-    if h_stats["sample"] == 0 and a_stats["sample"] == 0:
-        return None
-
-    combined_avg = round((h_stats["avg"] + a_stats["avg"]) / 2, 2) if (h_stats["sample"] and a_stats["sample"]) else max(h_stats["avg"], a_stats["avg"])
-    total_g6 = h_stats["g6"] + a_stats["g6"]
-    total_g7 = h_stats["g7"] + a_stats["g7"]
-    score = (total_g7 * 3.5) + (total_g6 * 1.5) + combined_avg
-
-    raw_date = ev.get("date", "")
-    try:
-        dt_utc = datetime.strptime(raw_date[:16], "%Y-%m-%dT%H:%M")
-        dt_il = dt_utc + timedelta(hours=2)
-        date_fmt = dt_il.strftime("%d.%m.%Y")
-        time_fmt = dt_il.strftime("%H:%M")
-    except Exception:
-        date_fmt, time_fmt = "", ""
-
-    return {
-        "home": home_en,
-        "away": away_en,
-        "league": league_en,
-        "date": date_fmt,
-        "time": time_fmt,
-        "avg": combined_avg,
-        "g6": total_g6,
-        "g7": total_g7,
-        "score": round(score, 2),
-        "h_stats": h_stats,
-        "a_stats": a_stats,
-        "info": ""
-    }
-
-def build_winner_recommendations():
-    now_il = get_israel_now()
-    days_output = []
-    for offset in range(2):
-        target_dt = now_il + timedelta(days=offset)
-        espn_date = target_dt.strftime("%Y%m%d")
-        unique_events = fetch_all_winner_eligible_games(espn_date)
-
-        valid_games = []
-        with ThreadPoolExecutor(max_workers=6) as executor:
-            futures = [executor.submit(process_event, ev) for ev in unique_events[:90]]
-            for f in futures:
-                try:
-                    res = f.result()
-                    if res:
-                        valid_games.append(res)
-                except Exception:
-                    pass
-
-        valid_games.sort(key=lambda x: x["score"], reverse=True)
-        top_5 = valid_games[:5]
-        for g in top_5:
-            h_he = to_hebrew(g["home"])
-            a_he = to_hebrew(g["away"])
-            l_he = to_hebrew(g["league"])
-            hs = g["h_stats"]
-            as_ = g["a_stats"]
-            lines = [
-                "מסגרת: " + l_he,
-                h_he + ": " + str(hs["g7"]) + " משחקי 7+ שערים, " + str(hs["g6"]) + " משחקי 6 שערים (ממוצע " + str(hs["avg"]) + ")",
-                a_he + ": " + str(as_["g7"]) + " משחקי 7+ שערים, " + str(as_["g6"]) + " משחקי 6 שערים (ממוצע " + str(as_["avg"]) + ")",
-            ]
-            raw_highs = (hs["high_matches"] + as_["high_matches"])[:6]
-            if raw_highs:
-                lines.append("תוצאות מרובות שערים אחרונות:")
-                for d_s, t1_e, s1_i, s2_i, t2_e, tot_i in raw_highs:
-                    lines.append("• " + d_s + ": " + to_hebrew(t1_e) + " " + str(s1_i) + "-" + str(s2_i) + " " + to_hebrew(t2_e) + " (" + str(tot_i) + " שערים)")
-            g["home"] = h_he
-            g["away"] = a_he
-            g["info"] = "\n".join(lines)
-
-        days_output.append({"date": target_dt.strftime("%d.%m.%Y"), "games": top_5})
-
-    with WINNER_LOCK:
-        WINNER_DATA["days"] = days_output
-        WINNER_DATA["last_updated"] = get_israel_now().strftime("%H:%M:%S")
-        WINNER_DATA["status"] = "ready"
-        # --- BLOCK 3 ---
-def process_pais_raw_text(raw_text):
-    valid_cards = {"7", "8", "9", "10", "J", "Q", "K", "A"}
-    cutoff_date = get_israel_now() - timedelta(days=730)
-
-    weekday_data = {
-        wd: {"spade": Counter(), "heart": Counter(), "diamond": Counter(), "club": Counter(), "combos": Counter(), "draws": 0}
-        for wd in range(7)
-    }
-    total_parsed = 0
-
-    if raw_text:
-        clean_lines = re.sub(r"<[^>]+>", ",", raw_text).splitlines()
-        for line in clean_lines:
-            sep = ";" if ";" in line and "," not in line else ","
-            row = [c.strip().strip('"') for c in line.split(sep) if c.strip()]
-            if len(row) < 5:
-                continue
-            draw_dt = None
-            for cell in row[:6]:
-                m_date = re.search(r"(\d{1,2}[./]\d{1,2}[./]\d{2,4}|\d{4}-\d{2}-\d{2})", cell)
-                if m_date:
-                    d_token = m_date.group(1)
-                    for fmt in ("%d/%m/%Y", "%d.%m.%Y", "%Y-%m-%d", "%d/%m/%y", "%d.%m.%y"):
-                        try:
-                            draw_dt = datetime.strptime(d_token, fmt).replace(tzinfo=timezone.utc)
-                            break
-                        except Exception:
-                            continue
-                if draw_dt:
-                    break
-            if not draw_dt or draw_dt < cutoff_date:
-                continue
-
-            cards = [c.upper() for c in row if c.upper() in valid_cards]
-            if len(cards) >= 4:
-                wd = draw_dt.weekday()
-                s_c, h_c, d_c, c_c = cards[0], cards[1], cards[2], cards[3]
-                weekday_data[wd]["spade"][s_c] += 1
-                weekday_data[wd]["heart"][h_c] += 1
-                weekday_data[wd]["diamond"][d_c] += 1
-                weekday_data[wd]["club"][c_c] += 1
-                weekday_data[wd]["combos"][(s_c, h_c, d_c, c_c)] += 1
-                weekday_data[wd]["draws"] += 1
-                total_parsed += 1
-
-    day_names = {
-        6: "יום ראשון", 0: "יום שני", 1: "יום שלישי",
-        2: "יום רביעי", 3: "יום חמישי", 4: "יום שישי", 5: "יום שבת"
-    }
-
-    by_weekday_output = {}
-    for wd in range(7):
-        wdata = weekday_data[wd]
-        draws = wdata["draws"]
-
-        if draws > 0:
-            s_top = [c for c, _ in wdata["spade"].most_common(8)]
-            h_top = [c for c, _ in wdata["heart"].most_common(8)]
-            d_top = [c for c, _ in wdata["diamond"].most_common(8)]
-            c_top = [c for c, _ in wdata["club"].most_common(8)]
-            for arr in (s_top, h_top, d_top, c_top):
-                for fb in ["7", "8", "9", "10", "J", "Q", "K", "A"]:
-                    if fb not in arr:
-                        arr.append(fb)
-
-            used_combos = set()
-            regular_5 = []
-
-            for (sp, he, di, cl), cnt_val in wdata["combos"].most_common(5):
-                if cnt_val >= 2:
-                    used_combos.add((sp, he, di, cl))
-                    regular_5.append({
-                        "rank": len(regular_5) + 1,
-                        "spade": sp, "heart": he, "diamond": di, "club": cl,
-                        "freq": "חזר בפועל " + str(cnt_val) + " פעמים ב" + day_names[wd] + " (מתוך " + str(draws) + " הגרלות)"
-                    })
-
-            offsets = [(0, 0, 0, 0), (1, 0, 1, 0), (0, 1, 0, 1), (2, 1, 0, 2), (1, 2, 2, 1)]
-            for o1, o2, o3, o4 in offsets:
-                if len(regular_5) >= 5:
-                    break
-                cand = (s_top[o1], h_top[o2], d_top[o3], c_top[o4])
-                if cand not in used_combos:
-                    used_combos.add(cand)
-                    s_cnt = wdata["spade"][cand[0]]
-                    h_cnt = wdata["heart"][cand[1]]
-                    d_cnt = wdata["diamond"][cand[2]]
-                    c_cnt = wdata["club"][cand[3]]
-                    regular_5.append({
-                        "rank": len(regular_5) + 1,
-                        "spade": cand[0], "heart": cand[1], "diamond": cand[2], "club": cand[3],
-                        "freq": "הופעות ב" + day_names[wd] + ": ♠️" + str(s_cnt) + " ♥️" + str(h_cnt) + " ♦️" + str(d_cnt) + " ♣️" + str(c_cnt) + " (" + str(draws) + " הגרלות)"
-                    })
-
-            methods_list = [
-                {"title": "שיטת כפולים ממוקדת (" + day_names[wd] + ")", "desc": "הקלפים החמים של " + day_names[wd] + " • 4 צירופים", "spade": s_top[:2], "heart": h_top[:2], "diamond": d_top[:1], "club": c_top[:1]},
-                {"title": "שיטת משולש + כפול (" + day_names[wd] + ")", "desc": "כיסוי מובילי " + day_names[wd] + " • 6 צירופים", "spade": s_top[:3], "heart": h_top[:2], "diamond": d_top[:1], "club": c_top[:1]},
-                {"title": "שיטת 4 כפולים מלאה (" + day_names[wd] + ")", "desc": "2 המובילים בכל סדרה ב" + day_names[wd] + " • 16 צירופים", "spade": s_top[:2], "heart": h_top[:2], "diamond": d_top[:2], "club": c_top[:2]}
-            ]
-        else:
-            s_top = ["A", "K", "Q", "J", "10", "9", "8", "7"]
-            h_top = ["A", "K", "Q", "J", "10", "9", "8", "7"]
-            d_top = ["A", "K", "Q", "J", "10", "9", "8", "7"]
-            c_top = ["A", "K", "Q", "J", "10", "9", "8", "7"]
-            regular_5 = [{
-                "rank": 1, "spade": "-", "heart": "-", "diamond": "-", "club": "-",
-                "freq": "מסנכרן אוטומטית נתונים מול ארכיון מפעל הפיס..."
-            }]
-            methods_list = []
-
-        by_weekday_output[str(wd)] = {
-            "name": day_names[wd], "draws": draws,
-            "hot": {"spade": s_top, "heart": h_top, "diamond": d_top, "club": c_top},
-            "regular_5": regular_5, "methods": methods_list
+        function getShapeForCombos(t) {
+            if (t <= 2) return Array.of(2, 1, 1, 1);
+            if (t === 3) return Array.of(3, 1, 1, 1);
+            if (t === 4) return Array.of(2, 2, 1, 1);
+            if (t <= 6) return Array.of(3, 2, 1, 1);
+            if (t <= 8) return Array.of(2, 2, 2, 1);
+            if (t <= 12) return Array.of(3, 2, 2, 1);
+            if (t <= 16) return Array.of(2, 2, 2, 2);
+            return Array.of(3, 2, 2, 2);
         }
 
-    with CHANCE_LOCK:
-        if total_parsed > 0 or not CHANCE_DATA.get("by_weekday"):
-            CHANCE_DATA["by_weekday"] = by_weekday_output
-            CHANCE_DATA["last_updated"] = get_israel_now().strftime("%H:%M:%S")
-            CHANCE_DATA["total_draws"] = total_parsed
-            CHANCE_DATA["status"] = "ready" if total_parsed > 0 else "waiting"
-    return total_parsed
+        function switchMainTab(tab) {
+            document.getElementById("section-soccer").style.display = tab === "soccer" ? "block" : "none";
+            document.getElementById("section-chance").classList.toggle("active", tab === "chance");
+            document.getElementById("nav-soccer").className = tab === "soccer" ? "balloon-tab active-soccer" : "balloon-tab";
+            document.getElementById("nav-chance").className = tab === "chance" ? "balloon-tab active-chance" : "balloon-tab";
+            if (tab === "chance") renderChanceUI();
+        }
 
-def update_chance_archive():
-    pais_host = "www.pais." + "co.il"
-    for url in ["https://" + pais_host + "/chance/chance_resultsDownload.aspx", "https://" + pais_host + "/chance/chance_results.csv"]:
-        try:
-            resp = requests.get(url, headers=HEADERS, timeout=8)
-            if resp.status_code == 200 and len(resp.content) > 500:
-                txt = resp.content.decode("cp1255", errors="ignore")
-                if "7" not in txt and "A" not in txt:
-                    txt = resp.text
-                if process_pais_raw_text(txt) > 10:
-                    return
-        except Exception:
-            continue
-    process_pais_raw_text("")
-                # --- BLOCK 4 ---
-def winner_worker():
-    while True:
-        try:
-            build_winner_recommendations()
-        except Exception:
-            pass
-        time.sleep(REFRESH_INTERVAL_SECONDS)
+        function showDay(idx, btn) {
+            document.querySelectorAll('.day-section').forEach(el => el.style.display = 'none');
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('day-' + idx).style.display = 'block';
+            btn.classList.add('active');
+        }
 
-def chance_worker():
-    while True:
-        try:
-            update_chance_archive()
-        except Exception:
-            pass
-        time.sleep(REFRESH_INTERVAL_SECONDS)
+        function toggleInfo(btn) {
+            const box = btn.closest('.card').querySelector('.info-box');
+            box.style.display = box.style.display === 'block' ? 'none' : 'block';
+        }
 
-threading.Thread(target=winner_worker, daemon=True).start()
-threading.Thread(target=chance_worker, daemon=True).start()
+        function selectWeekday(wd) {
+            currentWd = wd;
+            const d = CHANCE_DATA[currentWd];
+            if (d && d.regular_5 && d.regular_5.length && d.regular_5.at(0).spade !== "-") {
+                const r = d.regular_5.at(0);
+                selectedCards = { spade: Array.of(r.spade), heart: Array.of(r.heart), diamond: Array.of(r.diamond), club: Array.of(r.club) };
+                appliedLabel = "המלצה #1 (" + d.name + ")";
+            }
+            renderChanceUI();
+        }
 
-@app.route("/")
-def index():
-    now_il = get_israel_now()
-    if not CHANCE_DATA.get("by_weekday"):
-        process_pais_raw_text("")
-    with WINNER_LOCK:
-        w_copy = dict(WINNER_DATA)
-    with CHANCE_LOCK:
-        c_copy = dict(CHANCE_DATA)
-    if not w_copy.get("days"):
-        w_copy["days"] = [
-            {"date": now_il.strftime("%d.%m.%Y"), "games": []},
-            {"date": (now_il + timedelta(days=1)).strftime("%d.%m.%Y"), "games": []},
-        ]
-    return render_template("index.html", data=w_copy, chance=c_copy, today_wd=str(now_il.weekday()))
+        function setFormMode(mode) {
+            formMode = mode;
+            document.getElementById("btn-mode-regular").className = mode === "regular" ? "mode-btn blue-active" : "mode-btn";
+            document.getElementById("btn-mode-system").className = mode === "system" ? "mode-btn green-active" : "mode-btn";
+            if (mode === "regular") {
+                for (let s of Array.of("spade", "heart", "diamond", "club")) {
+                    selectedCards[s] = Array.of(selectedCards[s].at(0) || "A");
+                }
+            } else { applyBudgetShape(systemBudget); }
+            renderTicket();
+        }
 
-@app.route("/api/games")
-def api_games():
-    with WINNER_LOCK:
-        w_copy = dict(WINNER_DATA)
-    with CHANCE_LOCK:
-        c_copy = dict(CHANCE_DATA)
-    return jsonify({"winner": w_copy, "chance": c_copy})
+        function applyRegularRec(i) {
+            const d = CHANCE_DATA[currentWd], r = d.regular_5.at(i);
+            if (!r || r.spade === "-") return;
+            formMode = "regular";
+            document.getElementById("btn-mode-regular").className = "mode-btn blue-active";
+            document.getElementById("btn-mode-system").className = "mode-btn";
+            selectedCards = { spade: Array.of(r.spade), heart: Array.of(r.heart), diamond: Array.of(r.diamond), club: Array.of(r.club) };
+            appliedLabel = "המלצה #" + r.rank + " (" + d.name + ")";
+            renderTicket();
+        }
 
-@app.route("/api/refresh_chance")
-def api_refresh_chance():
-    update_chance_archive()
-    with CHANCE_LOCK:
-        return jsonify(CHANCE_DATA)
+        function applyMethodRec(i) {
+            const d = CHANCE_DATA[currentWd], m = d.methods.at(i);
+            if (!m) return;
+            formMode = "system";
+            document.getElementById("btn-mode-regular").className = "mode-btn";
+            document.getElementById("btn-mode-system").className = "mode-btn green-active";
+            selectedCards = { spade: m.spade.slice(), heart: m.heart.slice(), diamond: m.diamond.slice(), club: m.club.slice() };
+            const combos = selectedCards.spade.length * selectedCards.heart.length * selectedCards.diamond.length * selectedCards.club.length;
+            systemBudget = Math.min(120, combos * unitPrice);
+            appliedLabel = m.title;
+            renderTicket();
+        }
 
-@app.route("/api/sync_chance", methods=["POST"])
-def api_sync_chance():
-    raw_txt = request.get_data(as_text=True) or ""
-    if len(raw_txt) > 200:
-        cnt = process_pais_raw_text(raw_txt)
-        if cnt > 10:
-            return jsonify({"ok": True, "draws": cnt})
-    return jsonify({"ok": False})
+        function applyBudgetShape(budget) {
+            systemBudget = budget;
+            const d = CHANCE_DATA[currentWd] || {};
+            const hot = d.hot || { spade: Array.of("A","K","Q"), heart: Array.of("K","A","10"), diamond: Array.of("10","A","K"), club: Array.of("7","J","10") };
+            const ch = getShapeForCombos(Math.max(2, Math.floor(budget / unitPrice)));
+            selectedCards = { spade: hot.spade.slice(0, ch.at(0)), heart: hot.heart.slice(0, ch.at(1)), diamond: hot.diamond.slice(0, ch.at(2)), club: hot.club.slice(0, ch.at(3)) };
+            appliedLabel = "שיטה אוטומטית לתקציב " + budget + " ₪";
+        }
 
-if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5000))
-    app.run(host="0.0.0.0", port=port)
-                
+        function toggleCard(s, c) {
+            if (formMode === "regular") { selectedCards[s] = Array.of(c); appliedLabel = "בחירה ידנית בטופס כחול"; }
+            else {
+                let arr = selectedCards[s];
+                if (arr.includes(c)) { if (arr.length > 1) selectedCards[s] = arr.filter(x => x !== c); }
+                else { selectedCards[s] = arr.concat(c); }
+                appliedLabel = "התאמה אישית בטופס ירוק";
+            }
+            renderTicket();
+        }
+        <!-- BLOCK 5 -->
+        function generateRandomTicket() {
+            const pick = (n) => ALL_CARDS.slice().sort(() => 0.5 - Math.random()).slice(0, n);
+            if (formMode === "regular") { selectedCards = { spade: pick(1), heart: pick(1), diamond: pick(1), club: pick(1) }; appliedLabel = "טופס אקראי (רגיל)"; }
+            else {
+                const ch = getShapeForCombos(Math.max(2, Math.floor(systemBudget / unitPrice)));
+                selectedCards = { spade: pick(ch.at(0)), heart: pick(ch.at(1)), diamond: pick(ch.at(2)), club: pick(ch.at(3)) };
+                appliedLabel = "טופס שיטתי אקראי (" + systemBudget + " ₪)";
+            }
+            renderTicket();
+        }
+
+        function renderChanceUI() {
+            document.getElementById("wd-buttons").innerHTML = WD_ORDER.map(d =>
+                '<button class="wd-btn ' + (d.id === currentWd ? 'active' : '') + '" onclick="selectWeekday(\'' + d.id + '\')">' + d.label + '</button>'
+            ).join("");
+            const d = CHANCE_DATA[currentWd];
+            if (!d) return;
+            let html = '<div class="cat-header">🔵 צירופים רגילים מומלצים (' + d.name + ')</div>';
+            d.regular_5.forEach((r, i) => {
+                html += '<div class="rec-item" onclick="applyRegularRec(' + i + ')"><div class="cards-ltr">#' + r.rank + ' &nbsp; ♠️' + r.spade + ' &nbsp; ♥️' + r.heart + ' &nbsp; ♦️' + r.diamond + ' &nbsp; ♣️' + r.club + '</div><div class="rec-sub">' + r.freq + '</div></div>';
+            });
+            if (d.methods && d.methods.length) {
+                html += '<div class="cat-header green">🟢 שיטות מומלצות ליום זה (' + d.name + ')</div>';
+                d.methods.forEach((m, i) => {
+                    html += '<div class="rec-item method-item" onclick="applyMethodRec(' + i + ')"><div style="font-size:17px; font-weight:900; color:#004b23;">' + m.title + '</div><div class="cards-ltr" style="font-size:16px; margin-top:4px;">♠️(' + m.spade.join(',') + ') ♥️(' + m.heart.join(',') + ') ♦️(' + m.diamond.join(',') + ') ♣️(' + m.club.join(',') + ')</div><div class="rec-sub">' + m.desc + '</div></div>';
+                });
+            }
+            document.getElementById("sidebar-recs-container").innerHTML = html;
+            renderTicket();
+        }
+
+        function renderTicket() {
+            const isGreen = formMode === "system";
+            const mark = isGreen ? "marked-green" : "marked-blue";
+            const sel = isGreen ? "selected-green" : "selected-blue";
+            let top = '<div class="controls-box"><span class="ctrl-label">בחירת מחיר לצירוף (5 ₪ או 10 ₪ בלבד):</span><div class="pill-group">' +
+                '<button class="pill-choice ' + (unitPrice === 5 ? sel : '') + '" onclick="unitPrice=5; if(formMode===\'system\') applyBudgetShape(systemBudget); renderTicket();">5 ₪</button>' +
+                '<button class="pill-choice ' + (unitPrice === 10 ? sel : '') + '" onclick="unitPrice=10; if(formMode===\'system\') applyBudgetShape(systemBudget); renderTicket();">10 ₪</button></div></div>';
+            if (isGreen) {
+                const budgets = Array.of(10, 20, 30, 40, 60, 80, 120);
+                const gTypes = Array.of("רב-צ'אנס", "צ'אנס 1", "צ'אנס 2", "צ'אנס 3", "צ'אנס 4");
+                top += '<div class="controls-box"><span class="ctrl-label">סוג משחק:</span><div class="pill-group" style="margin-bottom:10px;">' +
+                    gTypes.map(gt => '<button class="pill-choice ' + (gameType === gt ? 'selected-green' : '') + '" onclick="gameType=\'' + gt + '\'; renderTicket();">' + gt + '</button>').join("") +
+                    '</div><span class="ctrl-label">תקציב שיטה (10 ₪ עד 120 ₪):</span><div class="pill-group">' +
+                    budgets.map(b => '<button class="pill-choice ' + (systemBudget === b ? 'selected-green' : '') + '" onclick="applyBudgetShape(' + b + '); renderTicket();">' + b + ' ₪</button>').join("") + '</div></div>';
+            }
+            let rows = SUITS.map(s => {
+                let cells = ALL_CARDS.map(c => '<div class="card-cell ' + (selectedCards[s.key].includes(c) ? mark : '') + '" onclick="toggleCard(\'' + s.key + '\', \'' + c + '\')"><span>' + c + '</span><span class="oval"></span></div>').join("");
+                return '<div class="suit-row"><div class="suit-label ' + s.color + '">' + s.symbol + ' <span>' + s.name + '</span></div><div class="cards-row">' + cells + '</div></div>';
+            }).join("");
+            const combos = isGreen ? (selectedCards.spade.length * selectedCards.heart.length * selectedCards.diamond.length * selectedCards.club.length) : 1;
+            document.getElementById("ticket-container").innerHTML = '<div class="pais-ticket ' + (isGreen ? 'green-ticket' : '') + '">' +
+                '<div class="ticket-header"><div class="ticket-title">' + (isGreen ? '🟢 טופס ירוק — צ\'אנס שיטות' : '🔵 טופס כחול — רב-צ\'אנס רגיל') + '</div><div class="applied-badge">' + appliedLabel + '</div></div>' +
+                top + rows + '<div class="summary-bar"><span>צירופים: ' + combos + '</span><span>מחיר לצירוף: ' + unitPrice + ' ₪</span><span style="color:#ffd166;">סה"כ: ' + (combos * unitPrice) + ' ₪</span></div></div>';
+        }
+
+        async function autoSyncPaisFromBrowser() {
+            if (CHANCE_DATA[currentWd] && CHANCE_DATA[currentWd].draws > 0) return;
+            const target = "https://pais.co.il";
+            const urls = Array.of(
+                "https://allorigins.win" + encodeURIComponent(target),
+                "https://corsproxy.io?" + encodeURIComponent(target),
+                target
+            );
+            for (let u of urls) {
+                try {
+                    const r = await fetch(u);
+                    if (!r.ok) continue;
+                    const buf = await r.arrayBuffer();
+                    let txt = new TextDecoder("windows-1255").decode(buf);
+                    if (!txt.includes("7") && !txt.includes("A")) txt = new TextDecoder("utf-8").decode(buf);
+                    if (txt.length > 500) {
+                        const syncRes = await fetch("/api/sync_chance", { method: "POST", body: txt });
+                        const j = await syncRes.json();
+                        if (j.ok) { location.reload(); return; }
+                    }
+                } catch (e) {}
+            }
+        }
+        autoSyncPaisFromBrowser();
+
+        setInterval(() => {
+            if (document.querySelector(".empty-msg")) {
+                fetch('/api/games').then(r => r.json()).then(res => {
+                    if (res.winner && res.winner.status === "ready") location.reload();
+                }).catch(() => {});
+            }
+        }, 6000);
+    </script>
+</body>
+</html>
