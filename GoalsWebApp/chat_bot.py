@@ -10,8 +10,8 @@ chat_bp = Blueprint("chat_bp", __name__)
 
 CHAT_LOCK = threading.Lock()
 CHAT_MESSAGES = []
-IP_VIOLATIONS = {}  # ip -> {"strikes": int, "muted_until": float, "nick": str}
-ACTIVE_USERS = {}   # ip -> {"nick": str, "last_seen": float}
+IP_VIOLATIONS = {}
+ACTIVE_USERS = {}
 
 CHANCE_REF = {}
 WINNER_REF = {}
@@ -76,10 +76,8 @@ def add_bot_message(text):
         del CHAT_MESSAGES[:-120]
 
 def ask_smart_general_answer(user_nick, clean_question):
-    """מענה חכם לכל שאלה חופשית שמופנית לבוט"""
     low = clean_question.lower()
 
-    # תשובות מהירות לנושאים נפוצים בשיח יומיומי
     if any(k in low for k in ["שעה", "מה השעה", "תאריך", "איזה יום"]):
         now_il = get_il_now()
         days_he = ["שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון"]
@@ -100,7 +98,6 @@ def ask_smart_general_answer(user_nick, clean_question):
     if any(k in low for k in ["טיפ", "עצה", "איך לזכות", "אסטרטגיה"]):
         return f"הטיפ הכי חשוב שלי {user_nick} 💡: לשחק תמיד בכיף ובתקציב מוגדר מראש, לשלב בין צירופים חמים של אותו יום בשבוע לבין שיטה מבוקרת, ובעיקר ליהנות מהחברה כאן בחדר!"
 
-    # ניסיון שליפת תשובה מידע כללי (ויקיפדיה עברית) עבור שאלות ידע כלליות
     topic = re.sub(r"(מה זה|מי זה|מי הוא|מי היא|תסביר על|ספר לי על|מה אומר|מה דעתך על|\?)", "", low).strip()
     if len(topic) >= 2:
         try:
@@ -125,7 +122,6 @@ def generate_bot_reply(user_nick, text):
     today_wd = str(get_il_now().weekday())
     addressed_to_bot = ("בוט" in low) or low.startswith("!")
 
-    # 1. המלצות צ'אנס
     if any(k in low for k in ["צ'אנס", "צאנס", "המלצה", "המלצות", "צירוף", "טופס", "קלפים"]) and (addressed_to_bot or "?" in low or "תן" in low or "מה " in low):
         d = CHANCE_REF.get("by_weekday", {}).get(today_wd, {})
         regs = d.get("regular_5", [])
@@ -140,7 +136,6 @@ def generate_bot_reply(user_nick, text):
             )
         return f"היי {user_nick}! ארכיון הצ'אנס נטען כרגע — נסה שוב בעוד כמה שניות 🃏"
 
-    # 2. המלצות ווינר
     if any(k in low for k in ["ווינר", "כדורגל", "שערים", "משחק"]) and (addressed_to_bot or "?" in low or "תן" in low or "מה " in low):
         days = WINNER_REF.get("days", [])
         if days and days[0].get("games"):
@@ -151,7 +146,6 @@ def generate_bot_reply(user_nick, text):
             )
         return f"היי {user_nick}! סורק כרגע את משחקי הווינר להיום ⚽"
 
-    # 3. חוקים ותקנון
     if any(k in low for k in ["חוקים", "תקנון", "עזרה"]):
         return (
             f"שלום {user_nick}! הנה כללי החדר (18+ בלבד):\n"
@@ -160,7 +154,6 @@ def generate_bot_reply(user_nick, text):
             f"⚠️ 5 הפרות ראשונות = מחיקת הודעות והשתקה ל-2 דקות | הפרה 6 = השתקה ל-24 שעות."
         )
 
-    # 4. שיח יומיומי טבעי
     if any(k in low for k in ["בוקר טוב", "בוקר אור"]):
         return f"בוקר טוב ומבורך {user_nick}! ☀️ שיהיה יום מלא בבשורות טובות וזכיות 🍀"
 
@@ -176,10 +169,13 @@ def generate_bot_reply(user_nick, text):
     if any(k in low for k in ["הפסדתי", "נפלתי", "באסה", "פספסתי"]):
         return f"לא נורא {user_nick}, זה חלק מהמשחק 🤝 תמיד לשחק באחריות ובכיף, מחר יום חדש!"
 
-    if any(k in low for k in ["מה נשמע", "מה קורה", "מה שלומך", "מה המצב", "היי", "שלום", "אהלן"]):
-        return f"אהלן {user_nick}! 👋 הכל מעולה כאן בחדר 24/7, מה שלומך? איך עובר היום?"
+    if any(k in low for k in ["מה נשמע", "מה קורה", "מה שלומך", "מה שלוצך", "מה המצב", "היי", "שלום", "אהלן"]):
+        return random.choice([
+            f"אהלן {user_nick}! 👋 הכל מעולה כאן בחדר 24/7, מה שלומך? איך עובר היום?",
+            f"היי {user_nick}! 😊 שמח לראות אותך כאן. על מה מדברים היום?",
+            f"שלום {user_nick}! 🌟 הכל מצוין, תרגיש חופשי לשתף, לשאול או סתם לקשקש עם החבר'ה."
+        ])
 
-    # 5. כל פנייה אחרת שכוללת את המילה "בוט" - הבוט חייב לענות!
     if addressed_to_bot:
         clean_q = re.sub(r"בוט[,:!?\s]*", "", text, flags=re.IGNORECASE).strip()
         return ask_smart_general_answer(user_nick, clean_q)
