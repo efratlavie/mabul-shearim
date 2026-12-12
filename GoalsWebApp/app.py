@@ -1,3 +1,4 @@
+# --- BLOCK 1 ---
 import os
 import re
 import csv
@@ -55,7 +56,8 @@ def to_hebrew(text):
 
 def get_israel_now():
     return datetime.now(timezone.utc) + timedelta(hours=2)
-    def fetch_all_winner_eligible_games(date_str):
+    # --- BLOCK 2 ---
+def fetch_all_winner_eligible_games(date_str):
     host = "site.api." + "espn.com"
     url = "https://" + host + "/apis/site/v2/sports/soccer/all/scoreboard?dates=" + date_str
     valid_events = []
@@ -167,7 +169,8 @@ def process_event(ev):
         "a_stats": a_stats,
         "info": ""
     }
-    def fetch_pais_csv_real():
+    # --- BLOCK 3 ---
+def fetch_pais_csv_real():
     pais_base = "https://www.pais." + "co.il"
     archive_page = pais_base + "/chance/chance_resultsDownload.aspx"
     session = requests.Session()
@@ -340,7 +343,8 @@ def update_chance_archive():
         CHANCE_CACHE["last_updated"] = get_israel_now().strftime("%H:%M:%S")
         CHANCE_CACHE["total_draws"] = total_parsed
         CHANCE_CACHE["source"] = "live_pais" if total_parsed > 0 else "blocked_by_pais"
-        def build_daily_recommendations():
+        # --- BLOCK 4 ---
+def build_daily_recommendations():
     try:
         update_chance_archive()
     except Exception:
@@ -430,3 +434,4 @@ def api_refresh_chance():
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port)
+    
