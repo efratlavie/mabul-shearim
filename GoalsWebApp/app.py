@@ -54,7 +54,8 @@ def to_hebrew(text):
 
 def get_israel_now():
     return datetime.now(timezone.utc) + timedelta(hours=2)
-    def fetch_all_winner_eligible_games(date_str):
+
+def fetch_all_winner_eligible_games(date_str):
     host = "site.api." + "espn.com"
     url = "https://" + host + "/apis/site/v2/sports/soccer/all/scoreboard?dates=" + date_str
     valid_events = []
@@ -166,12 +167,14 @@ def process_event(ev):
         "a_stats": a_stats,
         "info": ""
     }
-    def update_chance_archive():
+
+def update_chance_archive():
     pais_host = "www.pais." + "co.il"
+    proxy_host = "r.jina." + "ai"
     csv_urls = [
+        "https://" + proxy_host + "/http://" + pais_host + "/chance/chance_resultsDownload.aspx",
         "https://" + pais_host + "/chance/chance_resultsDownload.aspx",
         "https://" + pais_host + "/chance/chance_results.csv",
-        "https://jina.ai" + pais_host + "/chance/chance_resultsDownload.aspx",
     ]
     valid_cards = {"7", "8", "9", "10", "J", "Q", "K", "A"}
     cutoff_date = get_israel_now() - timedelta(days=730)
@@ -193,16 +196,15 @@ def process_event(ev):
                 text = resp.content.decode("cp1255", errors="ignore")
                 if "7" not in text and "A" not in text:
                     text = resp.text
-                reader = csv.reader(io.StringIO(text))
-                for row in reader:
+                for line in text.splitlines():
+                    row = [c.strip() for c in line.split(",")]
                     if len(row) < 5:
                         continue
                     draw_dt = None
                     for cell in row[:4]:
-                        c_clean = cell.strip()
                         for fmt in ("%d/%m/%Y", "%d.%m.%Y", "%Y-%m-%d", "%d/%m/%y"):
                             try:
-                                draw_dt = datetime.strptime(c_clean, fmt).replace(tzinfo=timezone.utc)
+                                draw_dt = datetime.strptime(cell, fmt).replace(tzinfo=timezone.utc)
                                 break
                             except Exception:
                                 continue
@@ -211,7 +213,7 @@ def process_event(ev):
                     if not draw_dt or draw_dt < cutoff_date:
                         continue
 
-                    cards = [c.strip().upper() for c in row if c.strip().upper() in valid_cards]
+                    cards = [c.upper() for c in row if c.upper() in valid_cards]
                     if len(cards) >= 4:
                         wd = draw_dt.weekday()
                         s_c, h_c, d_c, c_c = cards[0], cards[1], cards[2], cards[3]
@@ -317,7 +319,8 @@ def process_event(ev):
         CHANCE_CACHE["last_updated"] = get_israel_now().strftime("%H:%M:%S")
         CHANCE_CACHE["total_draws"] = total_parsed
         CHANCE_CACHE["source"] = source_status
-        def build_daily_recommendations():
+
+def build_daily_recommendations():
     try:
         update_chance_archive()
     except Exception:
