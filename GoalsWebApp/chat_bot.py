@@ -154,7 +154,7 @@ def fetch_ai_response_fast(user_nick, clean_question):
         payload = {
             "contents": [{"parts": [{"text": sys_txt + "\n\nהודעת המשתמש: " + clean_question}]}]
         }
-        for model_name in ["gemini-2.5-flash", "gemini-2.0-flash"]:
+        for model_name in ["gemini-flash-latest", "gemini-2.0-flash-lite", "gemini-2.5-flash"]:
             try:
                 g_url = "https://" + g_host + "/v1beta/models/" + model_name + ":generateContent?key=" + gemini_key
                 r = requests.post(g_url, json=payload, headers={"Content-Type": "application/json"}, timeout=10)
@@ -165,7 +165,11 @@ def fetch_ai_response_fast(user_nick, clean_question):
             except Exception:
                 continue
 
-    return f"היי {user_nick}! אני כאן איתך בחדר 😊 איך אוכל לעזור או על מה נדבר?"
+    return random.choice([
+        f"היי {user_nick}! אני כאן איתך בחדר 😊 איך עובר עליך היום?",
+        f"אהלן {user_nick}! 👋 כאן 24/7 בשיא האנרגיה, על מה בא לך לדבר?",
+        f"שלום {user_nick}! 🌟 שמח לראות אותך כאן בחדר, במה אוכל לעזור?"
+    ])
 
 def build_bot_reply(user_nick, text):
     low = text.strip().lower()
@@ -309,3 +313,4 @@ def api_chat_send():
 
     threading.Thread(target=async_bot_worker, args=(nick, text), daemon=True).start()
     return jsonify({"ok": True})
+    
