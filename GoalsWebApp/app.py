@@ -1,8 +1,6 @@
 # --- BLOCK 1 ---
 import os
 import re
-import csv
-import io
 import time
 import threading
 import requests
@@ -22,131 +20,63 @@ REFRESH_INTERVAL_SECONDS = 600
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-    "Accept": "application/json, text/html, text/csv, */*",
-    "Accept-Language": "he-IL,he;q=0.9,en-US;q=0.8,en;q=0.7",
+    "Accept": "application/json, text/csv, text/plain, */*",
 }
 
-WINNER_APPROVED_LEAGUES = [
-    "isr.1", "isr.2", "isr.toto", "isr.state_cup",
-    "uefa.champions", "uefa.europa", "uefa.europa.conf", "uefa.nations", "fifa.worldq.uefa",
-    "eng.1", "eng.2", "eng.3", "eng.fa", "eng.league_cup",
-    "esp.1", "esp.2", "esp.copa_del_rey",
-    "ita.1", "ita.2", "ita.coppa_italia",
-    "ger.1", "ger.2", "ger.dfb_pokal",
-    "fra.1", "fra.2", "fra.coupe_de_france",
-    "ned.1", "ned.2", "por.1", "bel.1", "tur.1", "sco.1",
-    "aut.1", "sui.1", "gre.1", "den.1", "nor.1", "swe.1",
-    "bra.1", "arg.1", "usa.1", "jpn.1", "kor.1", "aus.1"
+EXCLUDED_LEAGUE_KEYWORDS = [
+    "ncaa", "college", "u19", "u20", "u21", "u23", "youth", "academy",
+    "women", "femenina", "femminile", "frauen", "friendly", "club friendlies",
+    "reserve", "reserves", "amateur", "regional", "oberliga"
 ]
 
-TEAM_HE_DICT = {
-    "Barcelona": "ברצלונה", "Real Madrid": "ריאל מדריד", "Atletico Madrid": "אתלטיקו מדריד",
-    "Malaga": "מלאגה", "Málaga": "מלאגה", "Sevilla": "סביליה", "Valencia": "ולנסיה",
-    "Villarreal": "ויאריאל", "Real Betis": "ריאל בטיס", "Real Sociedad": "ריאל סוסיאדד",
-    "Athletic Club": "אתלטיק בילבאו", "Girona": "ג'ירונה", "Celta Vigo": "סלטה ויגו",
-    "Nantes": "נאנט", "OL Lyonnes": "ליון", "Lyon": "ליון", "Olympique Lyonnais": "ליון",
-    "Angers": "אנז'ה", "Strasbourg": "שטרסבורג", "Paris Saint-Germain": "פריז סן ז'רמן",
-    "Marseille": "מארסיי", "Monaco": "מונאקו", "Lille": "ליל", "Nice": "ניס",
-    "Lens": "לאנס", "Rennes": "ראן", "Brest": "ברסט", "Reims": "ריימס", "Toulouse": "טולוז",
-    "Arsenal": "ארסנל", "Liverpool": "ליברפול", "Manchester City": "מנצ'סטר סיטי",
-    "Manchester United": "מנצ'סטר יונייטד", "Chelsea": "צ'לסי", "Tottenham Hotspur": "טוטנהאם",
-    "Newcastle United": "ניוקאסל", "Aston Villa": "אסטון וילה", "West Ham United": "ווסטהאם",
-    "Brighton & Hove Albion": "ברייטון", "Everton": "אברטון", "Fulham": "פולהאם",
-    "Inter Milan": "אינטר", "AC Milan": "מילאן", "Juventus": "יובנטוס", "Napoli": "נאפולי",
-    "AS Roma": "רומא", "Lazio": "לאציו", "Atalanta": "אטאלנטה", "Fiorentina": "פיורנטינה",
-    "Bayern Munich": "באיירן מינכן", "Borussia Dortmund": "בורוסיה דורטמונד",
-    "Bayer Leverkusen": "באייר לברקוזן", "RB Leipzig": "לייפציג", "Eintracht Frankfurt": "איינטרכט פרנקפורט",
-    "Ajax": "אייאקס", "PSV Eindhoven": "פ.ס.וו איינדהובן", "Feyenoord": "פיינורד",
-    "Benfica": "בנפיקה ליסבון", "FC Porto": "פורטו", "Sporting CP": "ספורטינג ליסבון",
-    "Celtic": "סלטיק", "Rangers": "ריינג'רס", "Galatasaray": "גלאטסראיי", "Fenerbahce": "פנרבחצ'ה",
-    "Maccabi Tel Aviv": "מכבי תל אביב", "Maccabi Haifa": "מכבי חיפה",
-    "Hapoel Beer Sheva": "הפועל באר שבע", "Beitar Jerusalem": "בית\"ר ירושלים",
-    "Hapoel Tel Aviv": "הפועל תל אביב", "Maccabi Netanya": "מכבי נתניה"
-}
-
-TRANSLATE_CACHE = dict(TEAM_HE_DICT)
+TRANSLATE_CACHE = {}
 
 def to_hebrew(text):
     if not text:
         return ""
-    clean = text.strip()
-    if re.search(r"[\u0590-\u05FF]", clean):
-        return clean
-    if clean in TRANSLATE_CACHE:
-        return TRANSLATE_CACHE[clean]
-    for k, v in TEAM_HE_DICT.items():
-        if k.lower() == clean.lower():
-            TRANSLATE_CACHE[clean] = v
-            return v
+    if re.search(r"[\u0590-\u05FF]", text):
+        return text
+    if text in TRANSLATE_CACHE:
+        return TRANSLATE_CACHE[text]
     try:
         host = "translate." + "googleapis.com"
         url = "https://" + host + "/translate_a/single"
-        params = {"client": "gtx", "sl": "auto", "tl": "iw", "dt": "t", "q": clean}
-        resp = requests.get(url, params=params, headers={"User-Agent": "Mozilla/5.0"}, timeout=5)
+        params = {"client": "gtx", "sl": "en", "tl": "iw", "dt": "t", "q": text}
+        resp = requests.get(url, params=params, timeout=4)
         if resp.status_code == 200:
             data = resp.json()
             he_text = "".join([part[0] for part in data[0] if part[0]])
-            if he_text and re.search(r"[\u0590-\u05FF]", he_text):
-                TRANSLATE_CACHE[clean] = he_text
+            if he_text:
+                TRANSLATE_CACHE[text] = he_text
                 return he_text
     except Exception:
         pass
-    try:
-        mm_host = "api.mymemory." + "translated.net"
-        resp2 = requests.get("https://" + mm_host + "/get", params={"q": clean, "langpair": "en|he"}, timeout=5)
-        if resp2.status_code == 200:
-            he_text2 = resp2.json().get("responseData", {}).get("translatedText", "")
-            if he_text2 and re.search(r"[\u0590-\u05FF]", he_text2):
-                TRANSLATE_CACHE[clean] = he_text2
-                return he_text2
-    except Exception:
-        pass
-    return clean
+    return text
 
 def get_israel_now():
     return datetime.now(timezone.utc) + timedelta(hours=2)
-    # --- BLOCK 2 ---
-def fetch_winner_line_schedule():
-    winner_matches = []
-    target_api = "https://winner.co.il"
-    endpoints = [
-        target_api,
-        "https://allorigins.win" + requests.utils.quote(target_api, safe=""),
-        "https://corsproxy.io?" + requests.utils.quote(target_api, safe=""),
-    ]
-    for ep in endpoints:
-        try:
-            r = requests.get(ep, headers=HEADERS, timeout=10)
-            if r.status_code == 200 and len(r.text) > 200:
-                data = r.json()
-                markets = data.get("markets", []) if isinstance(data, dict) else []
-                for m in markets:
-                    desc = str(m.get("description", "") or m.get("eventName", "")).strip()
-                    if " - " in desc:
-                        parts = desc.split(" - ", 1)
-                        winner_matches.append((parts[0].strip(), parts[1].strip()))
-                if winner_matches:
-                    return winner_matches
-        except Exception:
-            continue
-    return winner_matches
-
-def fetch_league_scoreboard(slug, date_str):
+  # --- BLOCK 2 ---
+def fetch_all_winner_eligible_games(date_str):
     host = "site.api." + "espn.com"
-    url = "https://" + host + "/apis/site/v2/sports/soccer/" + slug + "/scoreboard?dates=" + date_str
-    out = []
+    url = "https://" + host + "/apis/site/v2/sports/soccer/all/scoreboard?dates=" + date_str
+    valid_events = []
     try:
-        resp = requests.get(url, headers=HEADERS, timeout=8)
+        resp = requests.get(url, headers=HEADERS, timeout=12)
         if resp.status_code == 200:
             data = resp.json()
-            l_info = data.get("leagues", [])
-            l_name = l_info[0].get("name", slug) if l_info else slug
-            for ev in data.get("events", []):
-                ev["_league_title"] = l_name
-                out.append(ev)
+            events = data.get("events", [])
+            for ev in events:
+                season_slug = str(ev.get("season", {}).get("slug", "")).lower()
+                ev_name = str(ev.get("name", "")).lower()
+                notes = str(ev.get("competitions", [{}])[0].get("notes", "")).lower()
+                full_check = season_slug + " " + ev_name + " " + notes
+                if any(bad in full_check for bad in EXCLUDED_LEAGUE_KEYWORDS):
+                    continue
+                ev["_league_title"] = season_slug.replace("-", " ").title() if season_slug else "כדורגל"
+                valid_events.append(ev)
     except Exception:
         pass
-    return out
+    return valid_events
 
 def get_team_recent_stats(team_id):
     if not team_id:
@@ -177,7 +107,7 @@ def get_team_recent_stats(team_id):
                         tot = s1 + s2
                         goals_list.append(tot)
                         if tot >= 6:
-                            high_matches.append((d_str, t1, s1, s2, t2, tot))
+                            high_matches.append(d_str + ": " + t1 + " " + str(s1) + "-" + str(s2) + " " + t2 + " (" + str(tot) + " שערים)")
                     except Exception:
                         continue
                 if len(goals_list) >= 15:
@@ -241,48 +171,19 @@ def process_event(ev):
 
 def build_winner_recommendations():
     now_il = get_israel_now()
-    winner_line_pairs = fetch_winner_line_schedule()
     days_output = []
     for offset in range(2):
         target_dt = now_il + timedelta(days=offset)
         espn_date = target_dt.strftime("%Y%m%d")
-        raw_events = []
-        with ThreadPoolExecutor(max_workers=8) as executor:
-            futures = [executor.submit(fetch_league_scoreboard, lg, espn_date) for lg in WINNER_APPROVED_LEAGUES]
-            for f in futures:
-                try:
-                    raw_events.extend(f.result())
-                except Exception:
-                    pass
-
-        seen = set()
-        unique_events = []
-        for ev in raw_events:
-            eid = ev.get("id")
-            if eid and eid not in seen:
-                seen.add(eid)
-                unique_events.append(ev)
+        unique_events = fetch_all_winner_eligible_games(espn_date)
 
         valid_games = []
         with ThreadPoolExecutor(max_workers=6) as executor:
-            futures = [executor.submit(process_event, ev) for ev in unique_events]
+            futures = [executor.submit(process_event, ev) for ev in unique_events[:90]]
             for f in futures:
                 try:
                     res = f.result()
                     if res:
-                        h_he = to_hebrew(res["home"])
-                        a_he = to_hebrew(res["away"])
-                        if winner_line_pairs:
-                            matched_pair = None
-                            for wh, wa in winner_line_pairs:
-                                if (wh[:4] in h_he or h_he[:4] in wh) and (wa[:4] in a_he or a_he[:4] in wa):
-                                    matched_pair = (wh, wa)
-                                    break
-                            if not matched_pair:
-                                continue
-                            h_he, a_he = matched_pair
-                        res["home_he"] = h_he
-                        res["away_he"] = a_he
                         valid_games.append(res)
                 except Exception:
                     pass
@@ -290,21 +191,20 @@ def build_winner_recommendations():
         valid_games.sort(key=lambda x: x["score"], reverse=True)
         top_5 = valid_games[:5]
         for g in top_5:
-            h_he = g.get("home_he") or to_hebrew(g["home"])
-            a_he = g.get("away_he") or to_hebrew(g["away"])
+            h_he = to_hebrew(g["home"])
+            a_he = to_hebrew(g["away"])
             l_he = to_hebrew(g["league"])
             hs = g["h_stats"]
             as_ = g["a_stats"]
             lines = [
-                "מסגרת: " + l_he + " (תוכניית ווינר)",
+                "מסגרת: " + l_he,
                 h_he + ": " + str(hs["g7"]) + " משחקי 7+ שערים, " + str(hs["g6"]) + " משחקי 6 שערים (ממוצע " + str(hs["avg"]) + ")",
                 a_he + ": " + str(as_["g7"]) + " משחקי 7+ שערים, " + str(as_["g6"]) + " משחקי 6 שערים (ממוצע " + str(as_["avg"]) + ")",
             ]
-            raw_highs = (hs["high_matches"] + as_["high_matches"])[:6]
-            if raw_highs:
+            highs = [to_hebrew(m) for m in (hs["high_matches"] + as_["high_matches"])[:6]]
+            if highs:
                 lines.append("תוצאות מרובות שערים אחרונות:")
-                for d_s, t1_e, s1_i, s2_i, t2_e, tot_i in raw_highs:
-                    lines.append("• " + d_s + ": " + to_hebrew(t1_e) + " " + str(s1_i) + "-" + str(s2_i) + " " + to_hebrew(t2_e) + " (" + str(tot_i) + " שערים)")
+                lines.extend(["• " + m for m in highs])
             g["home"] = h_he
             g["away"] = a_he
             g["info"] = "\n".join(lines)
