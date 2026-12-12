@@ -157,7 +157,7 @@
         <aside class="chance-sidebar">
             <div class="sidebar-title">
                 <span>📊 המלצות לפי יום (שנתיים)</span>
-                <button onclick="fetch('/api/refresh_chance').then(()=>location.reload())" style="font-size:13px; padding:5px 10px; border-radius:8px; border:2px solid #0077b6; background:#e0f4fc; font-weight:900; cursor:pointer;">רענן ארכיון 🔄</button>
+                <button id="btn-sync-pais" onclick="autoSyncPaisFromBrowser(true)" style="font-size:13px; padding:5px 10px; border-radius:8px; border:2px solid #0077b6; background:#e0f4fc; font-weight:900; cursor:pointer;">רענן ארכיון 🔄</button>
             </div>
             <div class="day-selector" id="wd-buttons"></div>
             <div id="sidebar-recs-container"></div>
@@ -211,7 +211,10 @@
             document.getElementById("section-chance").classList.toggle("active", tab === "chance");
             document.getElementById("nav-soccer").className = tab === "soccer" ? "balloon-tab active-soccer" : "balloon-tab";
             document.getElementById("nav-chance").className = tab === "chance" ? "balloon-tab active-chance" : "balloon-tab";
-            if (tab === "chance") renderChanceUI();
+            if (tab === "chance") {
+                renderChanceUI();
+                autoSyncPaisFromBrowser(false);
+            }
         }
 
         function showDay(idx, btn) {
@@ -349,15 +352,19 @@
                 top + rows + '<div class="summary-bar"><span>צירופים: ' + combos + '</span><span>מחיר לצירוף: ' + unitPrice + ' ₪</span><span style="color:#ffd166;">סה"כ: ' + (combos * unitPrice) + ' ₪</span></div></div>';
         }
 
-        async function autoSyncPaisFromBrowser() {
-            if (CHANCE_DATA[currentWd] && CHANCE_DATA[currentWd].draws > 0) return;
-            const target = "https://pais.co.il";
-            const urls = Array.of(
-                "https://allorigins.win" + encodeURIComponent(target),
-                "https://corsproxy.io?" + encodeURIComponent(target),
-                target
+        async function autoSyncPaisFromBrowser(force) {
+            if (!force && CHANCE_DATA[currentWd] && CHANCE_DATA[currentWd].draws > 0) return;
+            const btn = document.getElementById("btn-sync-pais");
+            if (btn) btn.innerText = "שולף ארכיון... ⏳";
+            const csvUrl = "https://pais.co.il";
+            const pageUrl = "https://pais.co.il";
+            const proxies = Array.of(
+                "https://allorigins.win" + encodeURIComponent(csvUrl),
+                "https://corsproxy.io?" + encodeURIComponent(csvUrl),
+                "https://codetabs.com" + encodeURIComponent(csvUrl),
+                "https://allorigins.win" + encodeURIComponent(pageUrl)
             );
-            for (let u of urls) {
+            for (let u of proxies) {
                 try {
                     const r = await fetch(u);
                     if (!r.ok) continue;
@@ -371,8 +378,9 @@
                     }
                 } catch (e) {}
             }
+            if (btn) btn.innerText = "רענן ארכיון 🔄";
         }
-        autoSyncPaisFromBrowser();
+        autoSyncPaisFromBrowser(false);
 
         setInterval(() => {
             if (document.querySelector(".empty-msg")) {
