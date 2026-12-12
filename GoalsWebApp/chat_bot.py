@@ -112,14 +112,11 @@ def get_live_weather_israel(query):
             target_city, label = en_c, he_lbl
             break
     try:
-        r = requests.get("https://wttr.in" + target_city + "?format=j1", headers={"User-Agent": "Mozilla/5.0"}, timeout=5)
+        wttr_host = "wttr." + "in"
+        r = requests.get("https://" + wttr_host + "/" + target_city + "?format=j1", headers={"User-Agent": "Mozilla/5.0"}, timeout=5)
         if r.status_code == 200:
             curr = r.json()["current_condition"][0]
-            temp = curr["temp_C"]
-            feels = curr["FeelsLikeC"]
-            hum = curr["humidity"]
-            wind = curr["windspeedKmph"]
-            return f"מזג האוויר {label} כרגע 🌤️: {temp}°C (מרגיש כמו {feels}°C), לחות {hum}%, רוח {wind} קמ\"ש."
+            return f"מזג האוויר {label} כרגע 🌤️: {curr['temp_C']}°C (מרגיש כמו {curr['FeelsLikeC']}°C), לחות {curr['humidity']}%, רוח {curr['windspeedKmph']} קמ\"ש."
     except Exception:
         pass
     return None
@@ -127,19 +124,16 @@ def get_live_weather_israel(query):
 def fetch_ai_response_fast(user_nick, clean_question):
     low = clean_question.lower()
 
-    # 1. מזג אוויר בזמן אמת
     if any(k in low for k in ["מזג אוויר", "מזג האוויר", "מעלות", "חם היום", "קר היום", "גשם", "תחזית"]):
         w_ans = get_live_weather_israel(low)
         if w_ans:
             return f"היי {user_nick}! {w_ans}"
 
-    # 2. שעה ותאריך
     if any(k in low for k in ["מה השעה", "תאריך", "איזה יום היום"]):
         now_il = get_il_now()
         days_he = ["שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון"]
         return f"היי {user_nick}! עכשיו יום {days_he[now_il.weekday()]}, תאריך {now_il.strftime('%d.%m.%Y')} והשעה {now_il.strftime('%H:%M')} 🕒"
 
-    # 3. חישובים מתמטיים
     math_m = re.search(r"(\d+\s*[\+\-\*\/]\s*\d+)", clean_question)
     if math_m:
         try:
@@ -149,59 +143,29 @@ def fetch_ai_response_fast(user_nick, clean_question):
         except Exception:
             pass
 
-    # 4. מנוע AI אמיתי (Llama 3.3 70B דרך Groq)
-    groq_key = os.environ.get("GROQ_API_KEY", "").strip()
-    if groq_key:
-        try:
-            r = requests.post(
-                "https://groq.com",
-                headers={"Authorization": "Bearer " + groq_key, "Content-Type": "application/json"},
-                json={
-                    "model": "llama-3.3-70b-versatile",
-                    "messages": [
-                        {"role": "system", "content": f"אתה עוזר AI חכם, חד, שנון וישיר בעברית בתוך חדר קהילה. ענה למשתמש {user_nick} תשובה עניינית, ברורה ומלאה בלי להתחמק."},
-                        {"role": "user", "content": clean_question}
-                    ],
-                    "max_tokens": 400
-                },
-                timeout=8
-            )
-            if r.status_code == 200:
-                ans = r.json()["choices"][0]["message"]["content"].strip()
-                if ans:
-                    return ans
-        except Exception:
-            pass
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if gemini_key:
+        g_host = "generativelanguage.googleapis." + "com"
+        sys_txt = (
+            f"אתה עוזר AI חכם, רהוט, חברותי, חד ומאוזן בעברית בתוך חדר קהילה פעיל. "
+            f"ענה למשתמש {user_nick} תשובה עניינית, ברורה, טבעית ומועילה על כל שאלה או שיחה בכל נושא בעולם. "
+            f"בנושאי פוליטיקה שמור על ניטרליות וממלכתיות. אל תתחמק ותענה ישר לעניין."
+        )
+        payload = {
+            "contents": [{"parts": [{"text": sys_txt + "\n\nהודעת המשתמש: " + clean_question}]}]
+        }
+        for model_name in ["gemini-2.5-flash", "gemini-2.0-flash"]:
+            try:
+                g_url = "https://" + g_host + "/v1beta/models/" + model_name + ":generateContent?key=" + gemini_key
+                r = requests.post(g_url, json=payload, headers={"Content-Type": "application/json"}, timeout=10)
+                if r.status_code == 200:
+                    ans = r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+                    if ans:
+                        return ans[:800]
+            except Exception:
+                continue
 
-    # 5. חיפוש חכם בוויקיפדיה העברית
-    topic = re.sub(r"(מה זה|מי זה|מי הוא|מי היא|תסביר על|ספר לי על|מה אומר|מה דעתך על|למה|איך|תן לי|מה אתה חושב על|\?)", "", clean_question).strip()
-    if len(topic) >= 2:
-        try:
-            wiki_host = "he.wikipedia." + "org"
-            s_url = "https://" + wiki_host + "/w/api.php"
-            params = {"action": "query", "list": "search", "srsearch": topic, "format": "json", "utf8": 1, "srlimit": 1}
-            sr = requests.get(s_url, params=params, headers={"User-Agent": "CommunityBot/1.0"}, timeout=5)
-            hits = sr.json().get("query", {}).get("search", [])
-            if hits:
-                title = hits[0]["title"]
-                sum_url = "https://" + wiki_host + "/api/rest_v1/page/summary/" + requests.utils.quote(title)
-                r2 = requests.get(sum_url, headers={"User-Agent": "CommunityBot/1.0"}, timeout=5)
-                if r2.status_code == 200:
-                    extract = r2.json().get("extract", "").strip()
-                    if extract:
-                        sentences = extract.split(".")
-                        return f"היי {user_nick}! הנה תשובה עניינית על **{title}**:\n" + ".".join(sentences[:2]).strip() + "."
-        except Exception:
-            pass
-
-    # 6. תשובות שיחה טבעיות
-    if any(k in low for k in ["מה שלומך", "מה נשמע", "מה קורה", "מה המצב", "בוקר טוב", "ערב טוב", "שבת שלום", "היי", "שלום", "אהלן"]):
-        return random.choice([
-            f"הכל מצוין {user_nick}! ☀️ איך עובר עליך היום? במה אוכל לעזור?",
-            f"אהלן {user_nick}! 👋 כאן 24/7 בשיא האנרגיה. על מה בא לך לדבר או לשאול?"
-        ])
-
-    return f"היי {user_nick}! תוכל לחדד לי במילה או שתיים למה בדיוק התכוונת ב-'{clean_question}' כדי שאתן לך תשובה מדויקת ישר לעניין? 🎯"
+    return f"היי {user_nick}! אני כאן איתך בחדר 😊 איך אוכל לעזור או על מה נדבר?"
 
 def build_bot_reply(user_nick, text):
     low = text.strip().lower()
@@ -345,4 +309,3 @@ def api_chat_send():
 
     threading.Thread(target=async_bot_worker, args=(nick, text), daemon=True).start()
     return jsonify({"ok": True})
-    
