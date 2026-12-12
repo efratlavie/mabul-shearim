@@ -1,3 +1,4 @@
+# --- BLOCK 1 ---
 import re
 import time
 import random
@@ -74,7 +75,7 @@ def add_bot_message(text):
     })
     if len(CHAT_MESSAGES) > 120:
         del CHAT_MESSAGES[:-120]
-
+        # --- BLOCK 2 ---
 def ask_smart_general_answer(user_nick, clean_question):
     low = clean_question.lower()
 
@@ -101,7 +102,8 @@ def ask_smart_general_answer(user_nick, clean_question):
     topic = re.sub(r"(מה זה|מי זה|מי הוא|מי היא|תסביר על|ספר לי על|מה אומר|מה דעתך על|\?)", "", low).strip()
     if len(topic) >= 2:
         try:
-            w_url = "https://wikipedia.org" + requests.utils.quote(topic)
+            wiki_host = "he.wikipedia." + "org"
+            w_url = "https://" + wiki_host + "/api/rest_v1/page/summary/" + requests.utils.quote(topic)
             r = requests.get(w_url, headers={"User-Agent": "CommunityBot/1.0"}, timeout=4)
             if r.status_code == 200:
                 extract = r.json().get("extract", "").strip()
@@ -181,7 +183,8 @@ def generate_bot_reply(user_nick, text):
         return ask_smart_general_answer(user_nick, clean_q)
 
     return None
-    def init_chat(app, winner_data, chance_data):
+    # --- BLOCK 3 ---
+def init_chat(app, winner_data, chance_data):
     global WINNER_REF, CHANCE_REF
     WINNER_REF = winner_data
     CHANCE_REF = chance_data
@@ -266,4 +269,3 @@ def api_chat_send():
             add_bot_message(bot_answer)
 
         return jsonify({"ok": True})
-        
