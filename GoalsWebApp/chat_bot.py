@@ -75,69 +75,99 @@ def add_bot_message(text):
     })
     if len(CHAT_MESSAGES) > 120:
         del CHAT_MESSAGES[:-120]
-        # --- BLOCK 2 ---
-def ask_smart_general_answer(user_nick, clean_question):
-    low = clean_question.lower()
 
-    if any(k in low for k in ["שעה", "מה השעה", "תאריך", "איזה יום"]):
-        now_il = get_il_now()
-        days_he = ["שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון"]
-        return f"היי {user_nick}! עכשיו יום {days_he[now_il.weekday()]}, תאריך {now_il.strftime('%d.%m.%Y')} והשעה {now_il.strftime('%H:%M')} 🕒"
+def detect_requested_weekday(low_text):
+    """זיהוי מדויק של יום בשבוע מתוך הטקסט (א' עד שבת)"""
+    day_patterns = [
+        ("6", [r"ראשון", r"יום\s*א['׳]?\b"]),
+        ("0", [r"שני", r"יום\s*ב['׳]?\b"]),
+        ("1", [r"שלישי", r"יום\s*ג['׳]?\b"]),
+        ("2", [r"רביעי", r"יום\s*ד['׳]?\b"]),
+        ("3", [r"חמישי", r"יום\s*ה['׳]?\b"]),
+        ("4", [r"שישי", r"יום\s*ו['׳]?\b"]),
+        ("5", [r"שבת"])
+    ]
+    if "מחר" in low_text:
+        return str((get_il_now() + timedelta(days=1)).weekday())
+    for wd_id, pats in day_patterns:
+        for p in pats:
+            if re.search(p, low_text):
+                return wd_id
+    return None
+    # --- BLOCK 2 ---
+def ask_open_ai_bot(user_nick, clean_question):
+    """מנוע AI פתוח שעונה על כל שאלה בכל נושא בצורה אנושית, עניינית ומלאה"""
+    system_prompt = (
+        "אתה עוזר AI חכם, חברותי, שנון ורהוט בעברית בתוך חדר קהילה פעיל 24/7. "
+        "ענה תמיד בעברית טבעית, עניינית, ישירה ומלאה על כל שאלה שהמשתמש שואל — "
+        "בכל נושא בעולם (חיים, אוכל, זוגיות, ידע כללי, טכנולוגיה, ספורט, בדיחות, עצות, חישובים, שיחה חופשית). "
+        "אל תתחמק לעולם ואל תיתן תשובות גנריות קבועות. פנה למשתמש בשמו (" + user_nick + ") בצורה חמה."
+    )
+    try:
+        ai_host = "text.pollinations." + "ai"
+        url = "https://" + ai_host + "/"
+        payload = {
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": clean_question}
+            ],
+            "model": "openai",
+            "private": True
+        }
+        resp = requests.post(url, json=payload, headers={"Content-Type": "application/json"}, timeout=12)
+        if resp.status_code == 200 and len(resp.text.strip()) > 3:
+            ans = resp.text.strip()
+            if not ans.startswith("{") and "<!DOCTYPE" not in ans:
+                return ans[:700]
+    except Exception:
+        pass
 
-    if any(k in low for k in ["הגרלה", "מתי הגרלת", "שעות הגרלה"]):
-        return f"היי {user_nick}! הגרלות הצ'אנס מתקיימות בימים א'–ה' בשעות 09:00, 11:00, 13:00, 15:00, 17:00, 19:00 ו-21:00, וביום ו' וערבי חג בשעות 10:00, 12:00 ו-14:00 ⏰"
-
-    if any(k in low for k in ["מי אתה", "מה אתה", "איך קוראים לך"]):
-        return f"אני בוט הקהילה החכם של האתר 🤖 פעיל כאן 24/7 כדי לעזור עם המלצות צ'אנס וווינר, לענות על שאלות ולשמור על חדר נעים ומכבד לכולם!"
-
-    if any(k in low for k in ["בדיחה", "תצחיק", "משעמם"]):
-        return random.choice([
-            f"קבל בדיחה {user_nick} 😄: אחד נכנס לתחנת פיס ושואל 'תגיד, אם אני ממלא 4 אסים יש סיכוי?' המוכר עונה לו: 'בטח, סיכוי מצוין להתרגש!' 🃏",
-            f"הנה אחת בשבילך {user_nick} 😂: אשתי שאלה אותי למה אני בודק את תוצאות הכדורגל כל דקה. אמרתי לה שאני בודק אם השערים זזו מהמקום! ⚽"
-        ])
-
-    if any(k in low for k in ["טיפ", "עצה", "איך לזכות", "אסטרטגיה"]):
-        return f"הטיפ הכי חשוב שלי {user_nick} 💡: לשחק תמיד בכיף ובתקציב מוגדר מראש, לשלב בין צירופים חמים של אותו יום בשבוע לבין שיטה מבוקרת, ובעיקר ליהנות מהחברה כאן בחדר!"
-
-    topic = re.sub(r"(מה זה|מי זה|מי הוא|מי היא|תסביר על|ספר לי על|מה אומר|מה דעתך על|\?)", "", low).strip()
+    # גיבוי חיפוש ידע כללי אם שרת ה-AI עמוס לרגע
+    topic = re.sub(r"(מה זה|מי זה|מי הוא|מי היא|תסביר על|ספר לי על|מה אומר|מה דעתך על|\?)", "", clean_question).strip()
     if len(topic) >= 2:
         try:
             wiki_host = "he.wikipedia." + "org"
             w_url = "https://" + wiki_host + "/api/rest_v1/page/summary/" + requests.utils.quote(topic)
-            r = requests.get(w_url, headers={"User-Agent": "CommunityBot/1.0"}, timeout=4)
+            r = requests.get(w_url, headers={"User-Agent": "CommunityBot/1.0"}, timeout=5)
             if r.status_code == 200:
                 extract = r.json().get("extract", "").strip()
                 if extract:
-                    short_ans = extract.split(".")[0] + "."
-                    return f"היי {user_nick}! הנה מה שמצאתי על '{topic}':\n{short_ans} 📚"
+                    parts = extract.split(".")
+                    short_ans = ".".join(parts[:2]).strip() + "."
+                    return f"היי {user_nick}! הנה תשובה עניינית בנושא:\n{short_ans}"
         except Exception:
             pass
 
-    return random.choice([
-        f"היי {user_nick}! שאלה מעניינת 😊 תמיד כיף לשוחח איתך כאן בחדר. אם תרצה גם המלצה חמה לצ'אנס או למשחקי היום בווינר — רק תגיד!",
-        f"שומע אותך {user_nick}! 👍 אני כאן 24/7 לכל שיחה, שאלה או התייעצות עם החבר'ה בחדר.",
-        f"אחלה נקודה {user_nick}! 💬 מה שאר החברים בחדר חושבים על זה?"
-    ])
+    return f"היי {user_nick}! שאלה מעולה — כרגע יש עומס רגעי בחיבור שלי, נסה לשאול אותי שוב בעוד כמה שניות ואענה לך בפירוט!"
 
 def generate_bot_reply(user_nick, text):
     low = text.strip().lower()
-    today_wd = str(get_il_now().weekday())
     addressed_to_bot = ("בוט" in low) or low.startswith("!")
+    req_wd = detect_requested_weekday(low)
 
-    if any(k in low for k in ["צ'אנס", "צאנס", "המלצה", "המלצות", "צירוף", "טופס", "קלפים"]) and (addressed_to_bot or "?" in low or "תן" in low or "מה " in low):
-        d = CHANCE_REF.get("by_weekday", {}).get(today_wd, {})
+    # 1. המלצות צ'אנס לפי יום ספציפי (או היום כברירת מחדל)
+    is_chance_q = any(k in low for k in ["צ'אנס", "צאנס", "המלצה", "המלצות", "צירוף", "טופס", "קלפים"])
+    if is_chance_q or (addressed_to_bot and req_wd is not None):
+        target_wd = req_wd if req_wd is not None else str(get_il_now().weekday())
+        d = CHANCE_REF.get("by_weekday", {}).get(target_wd, {})
         regs = d.get("regular_5", [])
+        meths = d.get("methods", [])
         if regs and regs[0].get("spade") != "-":
             r1 = regs[0]
             r2 = regs[1] if len(regs) > 1 else r1
+            m_txt = ""
+            if meths:
+                m0 = meths[0]
+                m_txt = f"\n🟢 שיטה מומלצת ל{d.get('name', '')}: ♠️({','.join(m0['spade'])}) ♥️({','.join(m0['heart'])}) ♦️({','.join(m0['diamond'])}) ♣️({','.join(m0['club'])})"
             return (
-                f"היי {user_nick}! לפי ארכיון מפעל הפיס לשנתיים האחרונות עבור {d.get('name', 'היום')}:\n"
+                f"היי {user_nick}! הנה הנתונים האמיתיים מארכיון מפעל הפיס לשנתיים האחרונות עבור **{d.get('name', 'היום')}**:\n"
                 f"🔹 צירוף מוביל #1: ♠️{r1['spade']} ♥️{r1['heart']} ♦️{r1['diamond']} ♣️{r1['club']}\n"
-                f"🔹 צירוף מוביל #2: ♠️{r2['spade']} ♥️{r2['heart']} ♦️{r2['diamond']} ♣️{r2['club']}\n"
-                f"לשיטות מלאות (כפולים ומשולשים) לחץ על לשונית הצ'אנס למעלה 🃏"
+                f"🔹 צירוף מוביל #2: ♠️{r2['spade']} ♥️{r2['heart']} ♦️{r2['diamond']} ♣️{r2['club']}"
+                + m_txt
             )
         return f"היי {user_nick}! ארכיון הצ'אנס נטען כרגע — נסה שוב בעוד כמה שניות 🃏"
 
+    # 2. המלצות ווינר
     if any(k in low for k in ["ווינר", "כדורגל", "שערים", "משחק"]) and (addressed_to_bot or "?" in low or "תן" in low or "מה " in low):
         days = WINNER_REF.get("days", [])
         if days and days[0].get("games"):
@@ -148,39 +178,21 @@ def generate_bot_reply(user_nick, text):
             )
         return f"היי {user_nick}! סורק כרגע את משחקי הווינר להיום ⚽"
 
-    if any(k in low for k in ["חוקים", "תקנון", "עזרה"]):
+    # 3. חוקים ותקנון
+    if any(k in low for k in ["חוקים", "תקנון"]) and addressed_to_bot:
         return (
             f"שלום {user_nick}! הנה כללי החדר (18+ בלבד):\n"
-            f"✅ מותר: שיח יומיומי חופשי ומכבד, המלצות צ'אנס וווינר והחלפת טלפון אישי.\n"
+            f"✅ מותר: שיח חופשי ומכבד, שאלות בכל נושא, המלצות צ'אנס וווינר וטלפון אישי.\n"
             f"⛔ אסור: קללות, איומים, קישורי וואטסאפ/טלגרם או שיווק קבוצות ומנויים.\n"
             f"⚠️ 5 הפרות ראשונות = מחיקת הודעות והשתקה ל-2 דקות | הפרה 6 = השתקה ל-24 שעות."
         )
 
-    if any(k in low for k in ["בוקר טוב", "בוקר אור"]):
-        return f"בוקר טוב ומבורך {user_nick}! ☀️ שיהיה יום מלא בבשורות טובות וזכיות 🍀"
-
-    if any(k in low for k in ["ערב טוב", "לילה טוב"]):
-        return f"ערב טוב {user_nick}! 🌙 איך עבר עליך היום?"
-
-    if any(k in low for k in ["שבת שלום", "סופש נעים", "סופ\"ש"]):
-        return f"שבת שלום ומבורכת {user_nick}! 🕯️🍷 שתהיה שבת רגועה, שמחה ומלאה במזל טוב!"
-
-    if any(k in low for k in ["זכיתי", "תפסתי", "פגעתי", "לקחתי"]):
-        return f"מברוק ענק {user_nick}!! 🎉💰 איזה כיף לשמוע! שתמיד תמשיך לתפוס!"
-
-    if any(k in low for k in ["הפסדתי", "נפלתי", "באסה", "פספסתי"]):
-        return f"לא נורא {user_nick}, זה חלק מהמשחק 🤝 תמיד לשחק באחריות ובכיף, מחר יום חדש!"
-
-    if any(k in low for k in ["מה נשמע", "מה קורה", "מה שלומך", "מה שלוצך", "מה המצב", "היי", "שלום", "אהלן"]):
-        return random.choice([
-            f"אהלן {user_nick}! 👋 הכל מעולה כאן בחדר 24/7, מה שלומך? איך עובר היום?",
-            f"היי {user_nick}! 😊 שמח לראות אותך כאן. על מה מדברים היום?",
-            f"שלום {user_nick}! 🌟 הכל מצוין, תרגיש חופשי לשתף, לשאול או סתם לקשקש עם החבר'ה."
-        ])
-
-    if addressed_to_bot:
-        clean_q = re.sub(r"בוט[,:!?\s]*", "", text, flags=re.IGNORECASE).strip()
-        return ask_smart_general_answer(user_nick, clean_q)
+    # 4. כל פנייה אחרת אל הבוט (או ברכות) -> מנוע AI חכם פתוח לכל נושא!
+    if addressed_to_bot or any(k in low for k in ["בוקר טוב", "ערב טוב", "לילה טוב", "שבת שלום", "מה נשמע", "מה קורה", "מה שלומך", "מה שלוצך"]):
+        clean_q = re.sub(r"\bבוט\b[,:!?\s]*", "", text, flags=re.IGNORECASE).strip()
+        if not clean_q:
+            clean_q = "היי, מה שלומך? תציע נושא מעניין לשיחה בחדר"
+        return ask_open_ai_bot(user_nick, clean_q)
 
     return None
     # --- BLOCK 3 ---
@@ -190,7 +202,7 @@ def init_chat(app, winner_data, chance_data):
     CHANCE_REF = chance_data
     with CHAT_LOCK:
         if not CHAT_MESSAGES:
-            add_bot_message("ברוכים הבאים לחדר הקהילה הפעיל 24/7 (גיל 18+ בלבד)! 💬 כאן כולם רואים את ההודעות של כולם בזמן אמת. אפשר לשוחח בכיף על הכל, לשאול אותי כל שאלה ('בוט ...'), ולשתף המלצות צ'אנס וווינר!")
+            add_bot_message("ברוכים הבאים לחדר הקהילה הפעיל 24/7 (גיל 18+ בלבד)! 💬 כאן כולם רואים את ההודעות של כולם בזמן אמת. אפשר לשוחח על כל נושא שבעולם, לשאול אותי כל שאלה ('בוט ...'), ולשתף המלצות צ'אנס וווינר!")
     app.register_blueprint(chat_bp)
 
 @chat_bp.route("/api/chat/state", methods=["GET"])
@@ -269,3 +281,4 @@ def api_chat_send():
             add_bot_message(bot_answer)
 
         return jsonify({"ok": True})
+        
