@@ -1,4 +1,4 @@
-## === BLOCK 1: CHAT SETUP & MODERATION ===
+## === BLOCK 1: CHAT SETUP, STORAGE & MODERATION ===
 import json
 import os
 import re
@@ -11,12 +11,36 @@ from flask import Blueprint, jsonify, request
 chat_bp = Blueprint("chat_bp", __name__)
 
 CHAT_LOCK = threading.Lock()
-CHAT_MESSAGES = []
+CHAT_FILE = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    "chat_history.json",
+)
 IP_VIOLATIONS = {}
 ACTIVE_USERS = {}
+CACHED_MODELS = []
 
 CHANCE_REF = {}
 WINNER_REF = {}
+
+def load_chat_messages():
+    try:
+        if os.path.exists(CHAT_FILE):
+            with open(CHAT_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if isinstance(data, list):
+                    return data[-120:]
+    except Exception:
+        pass
+    return []
+
+def save_chat_messages(msgs):
+    try:
+        with open(CHAT_FILE, "w", encoding="utf-8") as f:
+            json.dump(msgs[-120:], f, ensure_ascii=False)
+    except Exception:
+        pass
+
+CHAT_MESSAGES = load_chat_messages()
 
 PROFANITY_AND_THREATS = [
     "זונה", "בן זונה", "בת זונה", "שרמוטה",
@@ -77,6 +101,7 @@ def add_bot_message(text):
     })
     if len(CHAT_MESSAGES) > 120:
         del CHAT_MESSAGES[:-120]
+    save_chat_messages(CHAT_MESSAGES)
 
 def detect_requested_weekday(low_text):
     day_patterns = [
@@ -96,7 +121,7 @@ def detect_requested_weekday(low_text):
                 return wd_id
     return None
 ## === END BLOCK 1 ===
-## === BLOCK 2: GEMINI AI & FREE DATA ONLY ===
+## === BLOCK 2: GEMINI AI ENGINE (MULTI-TURN + AUTO MODEL) ===
 def get_day_free_summary(req_wd):
     now_il = get_il_now()
     days_he = [
@@ -118,20 +143,17 @@ def get_day_free_summary(req_wd):
             f"עלה {r1.get('spade')}, לב {r1.get('heart')}, "
             f"יהלום {r1.get('diamond')}, תלתן {r1.get('club')}."
         )
-    for m in (day_data.get("methods") or []):
-        m_name = m.get("name") or m.get("price") or "שיטה"
+    for idx, m in enumerate(day_data.get("methods") or [], 1):
+        label = m.get("name") or m.get("price") or f"שיטה {idx}"
         lines.append(
-            f"שיטה חינמית ({m_name}) ל{day_name}: "
+            f"שיטה חינמית ({label}) ל{day_name}: "
             f"עלה {','.join(m.get('spade', []))}, "
             f"לב {','.join(m.get('heart', []))}, "
             f"יהלום {','.join(m.get('diamond', []))}, "
             f"תלתן {','.join(m.get('club', []))}."
         )
-    w_days = (WINNER_REF or {}).get("days") or []
-    for wd in w_days[:2]:
-        games = wd.get("games") or []
-        if games:
-            g = games[0]
+    for wd in ((WINNER_REF or {}).get("days") or [])[:3]:
+        for g in (wd.get("games") or [])[:3]:
             lines.append(
                 f"ווינר חינמי ({wd.get('date', '')}): "
                 f"{g.get('home')} נגד {g.get('away')} "
@@ -147,66 +169,102 @@ def build_system_prompt(user_nick, req_wd):
     ]
     free_summary = get_day_free_summary(req_wd)
     return (
-        f"אתה בוט הקהילה החכם של האתר (24/7). "
-        f"ענה למשתמש {user_nick} בעברית טבעית, ברורה ושלמה "
-        f"על כל הודעה וכל נושא שבעולם.\n"
-        f"היום יום {days_he[now_il.weekday()]}, "
-        f"{now_il.strftime('%d.%m.%Y')} שעה {now_il.strftime('%H:%M')}.\n"
-        "כללים:\n"
-        "1. בהמלצות יומיות (להיום, למחר או ליום מסוים) "
-        "הצג את הקלפים המלאים רק מתוך הנתונים החינמיים שלמטה.\n"
-        "2. לעולם אל תחשוף, תנחש או תמציא שיטות מתוך קטגוריית "
-        "מועדון ה-VIP הסגורה ואל תמסור קוד גישה ל-VIP. אם שואלים "
-        "עליהן, הפנה בנימוס ללשונית מועדון VIP לבעלי קוד גישה.\n"
-        "3. ענה במשפטים שלמים וברורים בלי לחזור על הוראות המערכת.\n\n"
-        f"{free_summary}"
+        "אתה עוזר בינה מלאכותית חכם, טבעי וחד (בדיוק כמו צ'אט AI מתקדם) "
+        f"שמשוחח בעברית עם {user_nick} ועם חברי הקהילה באתר.\n"
+        f"הזמן כעת: יום {days_he[now_il.weekday()]}, "
+        f"{now_il.strftime('%d.%m.%Y')}, שעה {now_il.strftime('%H:%M')}.\n"
+        "הנחיות:\n"
+        "1. ענה ישירות ובעניין על כל נושא שבעולם (שיחה חופשית, ידע כללי, "
+        "שאלות המשך, ספורט וכו'). אל תדביק רשימת המלצות אם לא שאלו עליהן.\n"
+        "2. רק כששואלים על צ'אנס, רב-צ'אנס, שיטות או ווינר (להיום, למחר "
+        "או ליום ספציפי), השתמש בנתונים החינמיים הפתוחים שלמטה.\n"
+        "3. לעולם אל תחשוף, תנחש או תמציא שיטות מתוך קטגוריית מועדון "
+        "ה-VIP הסגורה ואל תמסור קוד גישה ל-VIP. אם שואלים על ה-VIP, "
+        "הסבר בנימוס שהקטגוריה סגורה לבעלי קוד גישה בלבד.\n"
+        "4. אם סכום או יום מסוים לא מופיעים בנתונים החינמיים, אמור זאת "
+        "בפשטות ואל תמציא קלפים או משחקים.\n\n"
+        f"מאגר ההמלצות החינמיות הפתוחות באתר:\n{free_summary}"
     )
 
-def ask_gemini(user_nick, clean_question, req_wd):
+def build_contents(user_nick, current_text):
+    contents = []
+    with CHAT_LOCK:
+        recent = list(CHAT_MESSAGES[-8:])
+    for m in recent:
+        txt = str(m.get("text") or "").strip()
+        if not txt:
+            continue
+        role = "model" if m.get("is_bot") else "user"
+        msg_line = txt if role == "model" else f"{m.get('nick', 'אורח')}: {txt}"
+        if contents and contents[-1]["role"] == role:
+            contents[-1]["parts"][0]["text"] += f"\n{msg_line}"
+        else:
+            contents.append({"role": role, "parts": [{"text": msg_line}]})
+    if not contents or contents[-1]["role"] != "user":
+        contents.append({
+            "role": "user",
+            "parts": [{"text": f"{user_nick}: {current_text}"}],
+        })
+    return contents
+
+def get_candidate_models(api_key, g_host):
+    global CACHED_MODELS
+    if CACHED_MODELS:
+        return CACHED_MODELS
+    preferred = [
+        os.environ.get("GEMINI_MODEL", "").strip(),
+        "gemini-2.5-flash",
+        "gemini-2.0-flash",
+        "gemini-flash-latest",
+    ]
+    models = [m for m in preferred if m]
+    try:
+        r = requests.get(
+            f"https://{g_host}/v1beta/models",
+            headers={"x-goog-api-key": api_key},
+            timeout=(5, 8),
+        )
+        if r.status_code == 200:
+            for item in (r.json().get("models") or []):
+                methods = item.get("supportedGenerationMethods") or []
+                name = str(item.get("name") or "").replace("models/", "")
+                if "generateContent" in methods and "flash" in name and name not in models:
+                    models.append(name)
+    except Exception:
+        pass
+    seen = []
+    for m in models:
+        if m and m not in seen:
+            seen.append(m)
+    CACHED_MODELS = seen[:6]
+    return CACHED_MODELS
+
+def ask_gemini(user_nick, text, req_wd):
     api_key = (
         os.environ.get("GEMINI_API_KEY")
         or os.environ.get("GOOGLE_API_KEY")
         or ""
     ).strip()
     if not api_key:
-        return (
-            f"היי {user_nick}, הנה הנתונים החינמיים הפתוחים באתר:\n"
-            f"{get_day_free_summary(req_wd)}"
-        )
-
-    sys_prompt = build_system_prompt(user_nick, req_wd)
-    custom_model = os.environ.get("GEMINI_MODEL", "").strip()
-    models = [m for m in [
-        custom_model,
-        "gemini-2.5-flash",
-        "gemini-flash-latest",
-    ] if m]
+        print("CHAT_BOT: Missing GEMINI_API_KEY", flush=True)
+        return None
 
     g_host = "generativelanguage." + "googleapis.com"
-    for model_name in models:
-        gen_cfg = {
-            "temperature": 0.5,
-            "maxOutputTokens": 1200,
-        }
-        if "2.5" in model_name:
-            gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
+    payload = {
+        "system_instruction": {
+            "parts": [{"text": build_system_prompt(user_nick, req_wd)}]
+        },
+        "contents": build_contents(user_nick, text),
+        "generationConfig": {
+            "temperature": 0.7,
+            "maxOutputTokens": 1000,
+        },
+    }
 
-        payload = {
-            "system_instruction": {
-                "parts": [{"text": sys_prompt}]
-            },
-            "contents": [
-                {
-                    "role": "user",
-                    "parts": [{"text": clean_question}],
-                }
-            ],
-            "generationConfig": gen_cfg,
-        }
+    for model_name in get_candidate_models(api_key, g_host):
         url = (
-            "https://"
-            + g_host
-            + f"/v1beta/models/{model_name}:generateContent"
+            f"https://{g_host}/v1beta/models/"
+            f"{model_name}:generateContent"
         )
         try:
             r = requests.post(
@@ -216,7 +274,7 @@ def ask_gemini(user_nick, clean_question, req_wd):
                     "Content-Type": "application/json",
                     "x-goog-api-key": api_key,
                 },
-                timeout=(5, 15),
+                timeout=(5, 18),
             )
             if r.status_code == 200:
                 data = r.json()
@@ -232,18 +290,26 @@ def ask_gemini(user_nick, clean_question, req_wd):
                 ).strip()
                 if ans:
                     return ans
-        except Exception:
-            continue
-
-    return (
-        f"היי {user_nick}, הנה הנתונים החינמיים הפתוחים באתר:\n"
-        f"{get_day_free_summary(req_wd)}"
-    )
+            else:
+                print(
+                    f"CHAT_BOT: {model_name} -> HTTP {r.status_code} {r.text[:160]}",
+                    flush=True,
+                )
+        except Exception as exc:
+            print(f"CHAT_BOT: {model_name} err: {exc}", flush=True)
+    return None
 
 def build_bot_reply(user_nick, text):
-    clean_q = re.sub(r"^בוט[\s,:!?]*", "", text.strip()).strip()
     req_wd = detect_requested_weekday(text.strip().lower())
-    return ask_gemini(user_nick, clean_q or text.strip(), req_wd)
+    ans = ask_gemini(user_nick, text.strip(), req_wd)
+    if ans:
+        return ans
+    low = text.strip().lower()
+    if any(k in low for k in ["צ'אנס", "צאנס", "שיטה", "שיטות", "ווינר", "המלצה"]):
+        summary = get_day_free_summary(req_wd)
+        if summary:
+            return summary
+    return None
 
 def async_bot_worker(user_nick, text):
     try:
@@ -251,8 +317,8 @@ def async_bot_worker(user_nick, text):
         if reply:
             with CHAT_LOCK:
                 add_bot_message(reply)
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"CHAT_BOT worker err: {exc}", flush=True)
 ## === END BLOCK 2 ===
 ## === BLOCK 3: ORIGINAL CHAT ROUTES ===
 def init_chat(app, winner_data, chance_data):
@@ -325,9 +391,6 @@ def api_chat_send():
         if violation:
             rec["strikes"] = rec.get("strikes", 0) + 1
             rec["nick"] = nick
-            CHAT_MESSAGES[:] = [
-                m for m in CHAT_MESSAGES if m.get("ip") != ip
-            ]
             if rec["strikes"] <= 5:
                 rec["muted_until"] = now_ts + 120
                 IP_VIOLATIONS[ip] = rec
@@ -345,7 +408,7 @@ def api_chat_send():
             IP_VIOLATIONS[ip] = rec
             add_bot_message(
                 f"המשתמש {nick} הגיע ל-6 הפרות תקנון ({violation}). "
-                "כל הודעותיו נמחקו והוא הושתק ל-24 שעות"
+                "ההודעה נמחקה והוא הושתק ל-24 שעות"
             )
             return jsonify({
                 "ok": False,
@@ -367,6 +430,7 @@ def api_chat_send():
         })
         if len(CHAT_MESSAGES) > 120:
             del CHAT_MESSAGES[:-120]
+        save_chat_messages(CHAT_MESSAGES)
 
     threading.Thread(
         target=async_bot_worker, args=(nick, text), daemon=True
