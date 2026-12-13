@@ -1135,5 +1135,107 @@ window.vipMoveTop();
   }
 </style>
 <!-- ## === END BLOCK: FORCE NEW BACKGROUND === -->   
+<!-- ## === BLOCK: 3D ALTERNATING WHITE & GOLD CATEGORIES === -->
+<style>
+  /* קובייה אי-זוגית (1, 3): לבן תלת-ממדי */
+  #ms-quick-grid > button:nth-child(odd),
+  body > div button:nth-child(odd) {
+    background: linear-gradient(180deg, #FFFFFF 0%, #F1F1F4 58%, #D4D4D8 100%) !important;
+    border: 1.5px solid #FFFFFF !important;
+    border-radius: 11px !important;
+    box-shadow:
+      0 4px 0 #9CA3AF,
+      0 9px 18px rgba(0, 0, 0, 0.7),
+      inset 0 2px 0 rgba(255, 255, 255, 0.95) !important;
+    color: #09090B !important;
+    font-family: 'Heebo', Arial, sans-serif !important;
+    font-weight: 900 !important;
+    font-size: 16px !important;
+    letter-spacing: 0.3px !important;
+    text-shadow:
+      0 1px 0 #FFFFFF,
+      0 2px 0 #D4D4D8,
+      0 3px 5px rgba(0, 0, 0, 0.32) !important;
+    transition: transform 0.12s ease !important;
+  }
+
+  /* קובייה זוגית (2, 4): זהב מטאלי תלת-ממדי */
+  #ms-quick-grid > button:nth-child(even),
+  body > div button:nth-child(even) {
+    background: linear-gradient(180deg, #FFF6CC 0%, #F5D061 36%, #D4AF37 68%, #9A720C 100%) !important;
+    border: 1.5px solid #FFF1B8 !important;
+    border-radius: 11px !important;
+    box-shadow:
+      0 4px 0 #5C4005,
+      0 9px 18px rgba(0, 0, 0, 0.75),
+      inset 0 2px 0 rgba(255, 250, 220, 0.85) !important;
+    color: #140D00 !important;
+    font-family: 'Heebo', Arial, sans-serif !important;
+    font-weight: 900 !important;
+    font-size: 16px !important;
+    letter-spacing: 0.3px !important;
+    text-shadow:
+      0 1px 0 rgba(255, 246, 204, 0.85),
+      0 2px 0 rgba(138, 98, 10, 0.45),
+      0 3px 6px rgba(0, 0, 0, 0.35) !important;
+    transition: transform 0.12s ease !important;
+  }
+
+  #ms-quick-grid > button:active {
+    transform: translateY(2px) !important;
+  }
+</style>
+
+<script>
+// ## === BLOCK: APPLY 3D WHITE/GOLD ORDER TO CATEGORY BAR ===
+(function () {
+  function styleCategoryRow() {
+    var vipBtn = document.getElementById("vip-top-nav-btn");
+    if (!vipBtn || !vipBtn.parentElement) return;
+    var items = Array.prototype.slice.call(
+      vipBtn.parentElement.querySelectorAll("button, a")
+    );
+    items.forEach(function (el, idx) {
+      var isWhite = idx % 2 === 0;
+      el.style.setProperty("background-image", "none", "important");
+      el.style.setProperty(
+        "background",
+        isWhite
+          ? "linear-gradient(180deg, #FFFFFF 0%, #F1F1F4 58%, #D4D4D8 100%)"
+          : "linear-gradient(180deg, #FFF6CC 0%, #F5D061 36%, #D4AF37 68%, #9A720C 100%)",
+        "important"
+      );
+      el.style.setProperty(
+        "border",
+        isWhite ? "1.5px solid #FFFFFF" : "1.5px solid #FFF1B8",
+        "important"
+      );
+      el.style.setProperty(
+        "box-shadow",
+        isWhite
+          ? "0 4px 0 #9CA3AF, 0 8px 16px rgba(0,0,0,0.68), inset 0 2px 0 rgba(255,255,255,0.95)"
+          : "0 4px 0 #5C4005, 0 8px 16px rgba(0,0,0,0.72), inset 0 2px 0 rgba(255,250,220,0.85)",
+        "important"
+      );
+      el.style.setProperty("color", isWhite ? "#09090B" : "#140D00", "important");
+      el.style.setProperty("font-family", "'Heebo', Arial, sans-serif", "important");
+      el.style.setProperty("font-weight", "900", "important");
+      el.style.setProperty(
+        "text-shadow",
+        isWhite
+          ? "0 1px 0 #FFFFFF, 0 2px 0 #D4D4D8, 0 3px 5px rgba(0,0,0,0.3)"
+          : "0 1px 0 rgba(255,246,204,0.85), 0 2px 0 rgba(138,98,10,0.45), 0 3px 5px rgba(0,0,0,0.35)",
+        "important"
+      );
+    });
+  }
+
+  styleCategoryRow();
+  setTimeout(styleCategoryRow, 500);
+  setTimeout(styleCategoryRow, 1500);
+})();
+// ## === END BLOCK: APPLY 3D WHITE/GOLD ORDER TO CATEGORY BAR ===
+</script>
+<!-- ## === END BLOCK: 3D ALTERNATING WHITE & GOLD CATEGORIES === -->
 </body>
 </html>
