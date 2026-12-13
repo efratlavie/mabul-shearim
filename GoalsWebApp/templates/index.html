@@ -1521,5 +1521,45 @@ window.vipMoveTop();
 // ## === END BLOCK: INIT SINGLE TOP ROW & CHANCE CORNER MENU ===
 </script>
 <!-- ## === END BLOCK: CLEAN SINGLE ROW & CHANCE CORNER SIDEBAR === -->
+    <!-- ## === BLOCK: SHOW WINNER DATES ONLY IN WINNER TAB === -->
+<style>
+  .ms-hide-winner-dates {
+    display: none !important;
+  }
+</style>
+<script>
+(function () {
+  function findDateRow() {
+    var els = Array.prototype.slice.call(document.querySelectorAll("button, a"));
+    var dateBtn = els.find(function (el) {
+      return /\b\d{2}\.\d{2}\.\d{4}\b/.test((el.textContent || "").trim());
+    });
+    return dateBtn && dateBtn.parentElement ? dateBtn.parentElement : null;
+  }
+
+  function setWinnerDatesVisible(show) {
+    var row = findDateRow();
+    if (row) {
+      row.classList.toggle("ms-hide-winner-dates", !show);
+    }
+  }
+
+  setWinnerDatesVisible(false);
+
+  document.addEventListener("click", function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest("button, a") : null;
+    if (!btn) return;
+    var row = findDateRow();
+    if (row && row.contains(btn)) return;
+    var txt = (btn.textContent || "").trim();
+    if (/ווינר/.test(txt)) {
+      setWinnerDatesVisible(true);
+    } else if (/צ'אנס|צאנס|VIP|קהילה|צ'אט|חדר/.test(txt)) {
+      setWinnerDatesVisible(false);
+    }
+  });
+})();
+</script>
+<!-- ## === END BLOCK: SHOW WINNER DATES ONLY IN WINNER TAB === -->
 </body>
 </html>
