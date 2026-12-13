@@ -751,48 +751,7 @@
 <!-- ## === END BLOCK 1 === -->
 
 <script>
-// ## === BLOCK 2: VIP JS LOADER ===
-(function () {
-  const VIP_CARDS = ["7", "8", "9", "10", "J", "Q", "K", "A"];
-  const VIP_SUITS = [
-    { key: "עלה", sym: "♠", col: "#0a0a0a" },
-    { key: "לב", sym: "♥", col: "#991b1b" },
-    { key: "יהלום", sym: "♦", col: "#991b1b" },
-    { key: "תלתן", sym: "♣", col: "#0a0a0a" }
-  ];
-
-  let state = {
-    type: "rav",
-    amount: "20",
-    amounts: [],
-    data: null
-  };
-
-  function buildLuxurySlip(m, isRav, dt) {
-    const suits = isRav ? VIP_SUITS : VIP_SUITS.filter(s => m.suits && m.suits[s.key]);
-    const rowsHtml = suits.map(s => {
-      const picked = String((m.suits && m.suits[s.key]) || "")
-        .split(",").map(x => x.trim()).filter(Boolean);
-      const badge = picked.length > 1
-        ? `<span style="background:#0a0a0a;color:#f5d061;border:1px solid #d4af37;font-size:10px;font-weight:bold;padding:1px 7px;border-radius:999px;">חיזוק ×${picked.length}</span>`
-        : `<span style="color:#52525b;font-size:10px;font-weight:bold;">בסיס</span>`;
-      const cells = VIP_CARDS.map(c => {
-        const on = picked.includes(c);
-        const bg = on ? "linear-gradient(180deg,#18181b,#09090b)" : "#ffffff";
-        const fg = on ? "#f5d061" : "#18181b";
-        const bd = on ? "#d4af37" : "#d4d4d8";
-        const bar = on ? "#d4af37" : "#a1a1aa";
-        const sh = on ? "0 3px 8px rgba(212,175,55,.45)" : "none";
-        return `<div style="flex:1;min-width:26px;background:${bg};color:${fg};border:1.5px solid ${bd};border-radius:7px;text-align:center;padding:5px 2px;font-weight:bold;font-size:13px;line-height:1.1;box-shadow:${sh};"><div>${c}</div><div style="width:14px;height:4px;background:${bar};border-radius:3px;margin:3px auto 0;"></div></div>`;
-      }).join("");
-      return `<div style="display:flex;align-items:center;gap:6px;border:1px solid #d4af37;background:#ffffff;border-radius:10px;padding:6px 8px;margin-bottom:7px;"><div style="min-width:102px;display:flex;flex-direction:column;gap:2px;"><div style="color:${s.col};font-weight:bold;font-size:13px;">${s.sym} ${s.key}</div><div>${badge}</div></div><div style="display:flex;flex:1;gap:4px;">${cells}</div></div>`;
-    }).join("");
-
-    const kind = isRav ? "רב-צ'אנס" : "צ'אנס 3";
-    const note = m.note ? ` • ${m.note}` : "";
-    return `<div style="padding:2px;border-radius:16px;margin-bottom:16px;background:linear-gradient(135deg,#f5d061,#78590e,#f5d061,#18181b);box-shadow:0 8px 22px rgba(0,0,0,.45);"><div style="border-radius:14px;overflow:hidden;background:#fafafa;"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:10px 14px;background:#0a0a0a;color:#f5d061;font-weight:bold;font-size:13px;border-bottom:1.5px solid #d4af37;"><span>👑 ${kind} VIP #${m.id} • ${m.direction}</span><span style="background:#ffffff;color:#0a0a0a;border:1px solid #d4af37;border-radius:999px;padding:2px 10px;font-size:11px;">פריסה ${m.layout}${note}</span></div><div style="padding:11px 12px;background:#f4f4f5;">${rowsHtml}</div><div style="display:flex;justify-content:space-between;align-items:center;padding:9px 14px;background:#0a0a0a;color:#ffffff;font-weight:bold;font-size:12px;border-top:1.5px solid #d4af37;"><span>תאריך: ${dt}</span><span>יחידה: 5 ₪</span><span style="background:linear-gradient(135deg,#f5d061,#b8860b);color:#0a0a0a;padding:3px 12px;border-radius:7px;font-size:13px;">מחיר שיטה: ${m.price} ₪</span></div></div></div>`;
-  }
-
+// ## === BLOCK 2: VIP JS LOADER (PART 2) ===
   function renderDashboard() {
     const out = document.getElementById("vip-methods-output");
     const isRav = state.type === "rav";
@@ -802,35 +761,46 @@
 
     const typeBtn = (key, label) => {
       const active = state.type === key;
-      const bg = active ? "linear-gradient(135deg,#f5d061,#b8860b)" : "#141414";
-      const fg = active ? "#0a0a0a" : "#ffffff";
-      return `<button type="button" data-vip-type="${key}" style="width:100%;padding:9px 10px;margin-bottom:6px;border-radius:9px;border:1.5px solid #d4af37;background:${bg};color:${fg};font-weight:bold;font-size:13px;cursor:pointer;text-align:center;">${label}</button>`;
+      const bg = active
+        ? "linear-gradient(135deg,#f5d061,#b8860b)"
+        : "#141414";
+      const fg = active ? "#0a0a0a" : "#fff";
+      return `<button type="button" data-vip-type="${key}" ` +
+        `style="width:100%;padding:9px 10px;margin-bottom:6px;` +
+        `border-radius:9px;border:1.5px solid #d4af37;` +
+        `background:${bg};color:${fg};font-weight:bold;` +
+        `font-size:13px;cursor:pointer;text-align:center;">` +
+        `${label}</button>`;
     };
 
     const amtBtns = state.amounts.map(a => {
       const k = String(a);
       const active = state.amount === k;
-      const bg = active ? "#ffffff" : "#141414";
+      const bg = active ? "#fff" : "#141414";
       const fg = active ? "#0a0a0a" : "#f5d061";
       const bd = active ? "2px solid #f5d061" : "1px solid #52525b";
-      return `<button type="button" data-vip-amt="${k}" style="padding:8px 6px;border-radius:8px;border:${bd};background:${bg};color:${fg};font-weight:bold;font-size:13px;cursor:pointer;">${a} ₪</button>`;
+      return `<button type="button" data-vip-amt="${k}" ` +
+        `style="padding:8px 6px;border-radius:8px;border:${bd};` +
+        `background:${bg};color:${fg};font-weight:bold;` +
+        `font-size:13px;cursor:pointer;">${a} ₪</button>`;
     }).join("");
 
-    out.innerHTML = `<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;">
-      <aside style="flex:0 0 215px;width:215px;background:#111111;border:1.5px solid #d4af37;border-radius:14px;padding:12px;">
-        <div style="color:#f5d061;font-weight:bold;font-size:12px;margin-bottom:6px;">1. סוג שיטה</div>
-        ${typeBtn("rav", "👑 שיטות רב-צ'אנס")}
-        ${typeBtn("c3", "שיטות צ'אנס 3")}
-        <div style="color:#f5d061;font-weight:bold;font-size:12px;margin:12px 0 6px;">2. מחיר שיטה</div>
-        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">${amtBtns}</div>
-      </aside>
-      <div style="flex:1;min-width:290px;">
-        <div style="color:#ffffff;font-weight:bold;font-size:15px;margin-bottom:10px;border-bottom:1px solid #d4af37;padding-bottom:6px;">
-          ${isRav ? "שיטות רב-צ'אנס" : "שיטות צ'אנס 3"} • ${state.amount} ₪ (4 כיוונים מהאוטומטים)
-        </div>
-        ${list.map(m => buildLuxurySlip(m, isRav, dt)).join("")}
-      </div>
-    </div>`;
+    const heading = isRav ? "שיטות רב-צ'אנס" : "שיטות צ'אנס 3";
+    const slips = list.map(m => buildLuxurySlip(m, isRav, dt)).join("");
+    out.innerHTML = `<div class="vip-layout">` +
+      `<aside class="vip-sidebar">` +
+      `<div style="color:#f5d061;font-weight:bold;font-size:12px;` +
+      `margin-bottom:6px;">1. סוג שיטה</div>` +
+      `${typeBtn("rav", "👑 שיטות רב-צ'אנס")}` +
+      `${typeBtn("c3", "שיטות צ'אנס 3")}` +
+      `<div style="color:#f5d061;font-weight:bold;font-size:12px;` +
+      `margin:10px 0 6px;">2. מחיר שיטה</div>` +
+      `<div class="vip-amt-grid">${amtBtns}</div></aside>` +
+      `<div class="vip-main">` +
+      `<div style="color:#fff;font-weight:bold;font-size:15px;` +
+      `margin-bottom:10px;border-bottom:1px solid #d4af37;` +
+      `padding-bottom:6px;">${heading} • ${state.amount} ₪ ` +
+      `(${list.length} שיטות מהאוטומטים)</div>${slips}</div></div>`;
 
     out.querySelectorAll("[data-vip-type]").forEach(el => {
       el.addEventListener("click", () => {
@@ -875,12 +845,16 @@
     }
   }
 
+  mountInTopBar();
   window.loadVipMethods = openVip;
   const btn = document.getElementById("vip-enter-btn");
   const fld = document.getElementById("vip-code-field");
   if (btn) btn.addEventListener("click", openVip);
   if (fld) fld.addEventListener("keydown", e => {
-    if (e.key === "Enter") { e.preventDefault(); openVip(); }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      openVip();
+    }
   });
 })();
 // ## === END BLOCK 2 ===
