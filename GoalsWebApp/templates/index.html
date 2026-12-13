@@ -793,6 +793,7 @@ window.vipState = { type: "rav", amount: "20", amounts: [], data: null };
 window.vipMoveTop = function () {
   var panel = document.getElementById("vip-tab-panel");
   if (!panel || document.getElementById("vip-top-nav-btn")) return;
+  panel.style.display = "none";
   var btns = Array.prototype.slice.call(document.querySelectorAll("button, a"));
   var anchor = btns.find(function (el) {
     return !panel.contains(el) && /צ'אנס|ווינר|שיטות/.test(el.textContent || "");
@@ -806,9 +807,16 @@ window.vipMoveTop = function () {
     panel.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   if (anchor && anchor.parentNode) {
-    anchor.parentNode.appendChild(navBtn);
     var box = anchor.parentNode;
+    box.appendChild(navBtn);
     if (box.parentNode) box.parentNode.insertBefore(panel, box.nextSibling);
+    Array.prototype.slice.call(box.querySelectorAll("button, a")).forEach(function (tab) {
+      if (tab.id !== "vip-top-nav-btn") {
+        tab.addEventListener("click", function () {
+          panel.style.display = "none";
+        });
+      }
+    });
   } else if (document.body.firstChild) {
     document.body.insertBefore(navBtn, document.body.firstChild);
     document.body.insertBefore(panel, navBtn.nextSibling);
