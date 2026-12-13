@@ -741,159 +741,72 @@
     <script>
 <script>
 // ## === BLOCK 2: VIP JS LOADER ===
-const VIP_CARDS = [
-  "7", "8", "9", "10", "J", "Q", "K", "A"
-];
+const VIP_CARDS = ["7", "8", "9", "10", "J", "Q", "K", "A"];
 const VIP_SUITS = [
-  { key: "עלה", sym: "♠", col: "#1e293b" },
-  { key: "לב", sym: "♥", col: "#e11d48" },
-  { key: "יהלום", sym: "♦", col: "#e11d48" },
-  { key: "תלתן", sym: "♣", col: "#1e293b" }
+  { key: "עלה", sym: "♠", col: "#1c1917" },
+  { key: "לב", sym: "♥", col: "#be123c" },
+  { key: "יהלום", sym: "♦", col: "#be123c" },
+  { key: "תלתן", sym: "♣", col: "#1c1917" }
 ];
 
-function buildGoldSlip(m, idx, isRav) {
-  const suits = isRav
-    ? VIP_SUITS
-    : VIP_SUITS.filter(s => m.suits[s.key]);
-
+function buildGoldSlip(m, idx, isRav, dt) {
+  const suits = isRav ? VIP_SUITS : VIP_SUITS.filter(s => m.suits[s.key]);
+  let boosts = 0;
   const rowsHtml = suits.map(s => {
-    const raw = String(m.suits[s.key] || "");
-    const picked = raw
-      .replace(/\(.*?\)/g, "")
-      .split(",")
-      .map(x => x.trim())
-      .filter(Boolean);
-    const badge = picked.length > 1
-      ? `<span style="background:#facc15;
-        color:#451a03;font-size:11px;
-        font-weight:bold;padding:1px 6px;
-        border-radius:999px;margin-right:4px;">
-        חיזוק ×${picked.length}</span>`
-      : "";
+    const picked = String(m.suits[s.key] || "")
+      .replace(/\(.*?\)/g, "").split(",").map(x => x.trim()).filter(Boolean);
+    if (picked.length > 1) boosts += 1;
+    const tag = picked.length > 1
+      ? `<span style="background:#78350f;color:#fef08a;font-size:10px;font-weight:bold;padding:1px 6px;border-radius:999px;">חיזוק ×${picked.length}</span>`
+      : `<span style="color:#78716c;font-size:10px;">בסיס</span>`;
     const cells = VIP_CARDS.map(c => {
       const on = picked.includes(c);
-      const bg = on
-        ? "linear-gradient(180deg,#f59e0b,#b45309)"
-        : "#fffdf7";
-      const fg = on ? "#fff" : "#1f2937";
-      const bd = on ? "#92400e" : "#d6b25e";
-      const bar = on ? "#fef08a" : "#94a3b8";
-      return `<div style="flex:1;min-width:28px;
-        background:${bg};color:${fg};
-        border:1.5px solid ${bd};
-        border-radius:7px;text-align:center;
-        padding:5px 2px;font-weight:bold;
-        font-size:13px;line-height:1.1;">
-        <div>${c}</div>
-        <div style="width:14px;height:4px;
-          background:${bar};border-radius:3px;
-          margin:3px auto 0;"></div>
-      </div>`;
+      const bg = on ? "linear-gradient(180deg,#fbbf24,#b45309)" : "#fffdf8";
+      const fg = on ? "#fff" : "#292524";
+      const bd = on ? "#78350f" : "#d6b25e";
+      const bar = on ? "#fef9c3" : "#a8a29e";
+      const sh = on ? "0 3px 8px rgba(180,83,9,.45)" : "none";
+      return `<div style="flex:1;min-width:27px;background:${bg};color:${fg};border:1.5px solid ${bd};border-radius:7px;text-align:center;padding:5px 2px;font-weight:bold;font-size:13px;line-height:1.1;box-shadow:${sh};"><div>${c}</div><div style="width:14px;height:4px;background:${bar};border-radius:3px;margin:3px auto 0;"></div></div>`;
     }).join("");
-    return `<div style="display:flex;
-      align-items:center;gap:5px;
-      border:1.5px solid #e7c873;
-      background:#fffaf0;border-radius:10px;
-      padding:6px 8px;margin-bottom:7px;">
-      <div style="min-width:96px;display:flex;
-        align-items:center;gap:4px;
-        color:${s.col};font-weight:bold;
-        font-size:13px;">
-        <span>${s.sym}</span>
-        <span>${s.key}</span>${badge}
-      </div>
-      <div style="display:flex;flex:1;gap:4px;">
-        ${cells}
-      </div>
-    </div>`;
+    return `<div style="display:flex;align-items:center;gap:6px;border:1.5px solid #d4af37;background:#fffaf0;border-radius:10px;padding:6px 8px;margin-bottom:7px;"><div style="min-width:104px;display:flex;flex-direction:column;gap:2px;"><div style="color:${s.col};font-weight:bold;font-size:13px;">${s.sym} ${s.key}</div><div>${tag}</div></div><div style="display:flex;flex:1;gap:4px;">${cells}</div></div>`;
   }).join("");
-
   const unit = 5;
   const combos = Math.round(m.price / unit);
-  const title = isRav
-    ? "טופס זהב VIP — רב-צ'אנס שיטה"
-    : "טופס זהב VIP — צ'אנס 3 שיטה";
-
-  return `<div style="background:
-    linear-gradient(180deg,#fffbeb,#fef3c7);
-    border:2px solid #d4af37;border-radius:16px;
-    overflow:hidden;margin-bottom:16px;
-    box-shadow:0 8px 22px rgba(212,175,55,.25);">
-    <div style="display:flex;
-      justify-content:space-between;
-      align-items:center;padding:10px 14px;
-      border-bottom:1.5px solid #e5c158;
-      color:#78350f;font-weight:bold;">
-      <span>👑 ${title} #${idx + 1} (${m.layout})</span>
-      <span style="background:#fef9c3;
-        border:1px solid #ca8a04;
-        border-radius:999px;padding:2px 10px;
-        font-size:12px;">שיטת VIP</span>
-    </div>
-    <div style="padding:10px 12px;">${rowsHtml}</div>
-    <div style="display:flex;
-      justify-content:space-between;
-      background:#1c1917;color:#fde68a;
-      padding:9px 14px;font-weight:bold;
-      font-size:13px;">
-      <span>צירופים: ${combos}</span>
-      <span>מחיר לצירוף: ${unit} ₪</span>
-      <span style="background:#d97706;
-        color:#fff;padding:2px 10px;
-        border-radius:6px;">
-        סה"כ: ${m.price} ₪</span>
-    </div>
-  </div>`;
+  const kind = isRav ? "רב-צ'אנס VIP משודרג" : "צ'אנס 3 VIP משודרג";
+  return `<div style="padding:3px;border-radius:18px;margin-bottom:18px;background:linear-gradient(135deg,#fef08a,#b45309,#facc15,#78350f);box-shadow:0 10px 26px rgba(212,175,55,.3);"><div style="border-radius:15px;overflow:hidden;background:linear-gradient(180deg,#fffdf5,#fef3c7);"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;background:linear-gradient(90deg,#1c1917,#451a03,#1c1917);color:#fde68a;font-weight:bold;font-size:13px;"><span>👑 ${kind} #${idx + 1}</span><span>פריסה ${m.layout} • ${boosts} חיזוקים</span><span style="background:#eab308;color:#1c1917;border-radius:999px;padding:2px 10px;font-size:11px;">אוטומטים בלבד${dt ? " • " + dt : ""}</span></div><div style="padding:11px 12px;">${rowsHtml}</div><div style="display:flex;justify-content:space-between;align-items:center;padding:9px 14px;background:#1c1917;color:#fde68a;font-weight:bold;font-size:13px;"><span>צירופים: ${combos}</span><span>מחיר לצירוף: ${unit} ₪</span><span style="background:linear-gradient(180deg,#f59e0b,#b45309);color:#fff;padding:3px 11px;border-radius:7px;">סה"כ: ${m.price} ₪</span></div></div></div>`;
 }
 
 async function loadVipMethods() {
-  const code = document
-    .getElementById("vip-code-field")
-    .value.trim();
-  const msg = document
-    .getElementById("vip-auth-msg");
-  const out = document
-    .getElementById("vip-methods-output");
+  const code = document.getElementById("vip-code-field").value.trim();
+  const msg = document.getElementById("vip-auth-msg");
+  const out = document.getElementById("vip-methods-output");
   msg.textContent = "";
-
   const res = await fetch("/api/vip-methods", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ code })
   });
   const json = await res.json();
-
   if (!res.ok || !json.ok) {
     out.style.display = "none";
-    msg.textContent =
-      json.error || "קוד גישה שגוי";
+    msg.textContent = json.error || "קוד גישה שגוי";
     return;
   }
-
+  const dt = json.data.updated_at || "";
   const rav = json.data.rav_chance || [];
   const c3 = json.data.chance_3 || [];
-  document.getElementById("vip-auth-box")
-    .style.display = "none";
+  document.getElementById("vip-auth-box").style.display = "none";
   out.style.display = "block";
-
   if (!rav.length && !c3.length) {
-    out.innerHTML = `<div style="background:#fffbeb;
-      border:2px solid #d4af37;color:#78350f;
-      padding:18px;border-radius:14px;
-      text-align:center;font-weight:bold;">
-      👑 קטגוריית שיטת VIP פתוחה — טרם הועלו
-      טפסים אוטומטיים להיום.
-    </div>`;
+    out.innerHTML = `<div style="background:#fffbeb;border:2px solid #d4af37;color:#78350f;padding:18px;border-radius:14px;text-align:center;font-weight:bold;">👑 קטגוריית שיטת VIP פתוחה — טרם הועלו טפסים אוטומטיים להיום.</div>`;
     return;
   }
-
+  const hdr = t => `<div style="color:#facc15;font-weight:bold;font-size:15px;margin:12px 0 8px;border-bottom:1px solid #854d0e;padding-bottom:4px;">${t}</div>`;
   out.innerHTML =
-    rav.map((m, i) => buildGoldSlip(m, i, true))
-      .join("") +
-    c3.map((m, i) => buildGoldSlip(m, i, false))
-      .join("");
+    hdr("👑 טפסי זהב — רב-צ'אנס (4 שיטות)") +
+    rav.map((m, i) => buildGoldSlip(m, i, true, dt)).join("") +
+    hdr("👑 טפסי זהב — צ'אנס 3 (4 שיטות)") +
+    c3.map((m, i) => buildGoldSlip(m, i, false, dt)).join("");
 }
 // ## === END BLOCK 2 ===
 </script>
