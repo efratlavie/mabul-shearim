@@ -1237,5 +1237,150 @@ window.vipMoveTop();
 // ## === END BLOCK: APPLY 3D WHITE/GOLD ORDER TO CATEGORY BAR ===
 </script>
 <!-- ## === END BLOCK: 3D ALTERNATING WHITE & GOLD CATEGORIES === -->
+<!-- ## === BLOCK: SAFE 3D BRUSHED GOLD & SINGLE CATEGORY === -->
+<style>
+  /* כיתוב זהב בוהק מחוספס ותלת-ממדי לכותרות */
+  #ms-hero-title,
+  h1, h2, h3 {
+    background-image:
+      repeating-linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.08) 0px,
+        rgba(255, 255, 255, 0.08) 1px,
+        rgba(0, 0, 0, 0.08) 1px,
+        rgba(0, 0, 0, 0.08) 2px
+      ),
+      linear-gradient(
+        180deg,
+        #FFF9DB 0%,
+        #FFE066 28%,
+        #D4AF37 56%,
+        #9A6E08 84%,
+        #5E4103 100%
+      );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter:
+      drop-shadow(0 2px 0 #4A3203)
+      drop-shadow(0 4px 8px rgba(0, 0, 0, 0.78));
+  }
+
+  /* שדרוג תלת-ממד עדין לטפסים ולכרטיסים הקיימים בלי לשנות מבנה */
+  section,
+  .card,
+  .panel,
+  #vip-tab-panel {
+    border: 1.5px solid rgba(245, 208, 97, 0.78) !important;
+    border-radius: 16px !important;
+    box-shadow:
+      0 5px 0 rgba(74, 50, 4, 0.85),
+      0 12px 24px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 246, 204, 0.35) !important;
+  }
+
+  /* סרגל בחירת קטגוריה יחידה מותאם לנייד */
+  #ms-single-cat-bar {
+    width: calc(100% - 16px);
+    max-width: 720px;
+    margin: 10px auto 12px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    direction: rtl;
+  }
+  .ms-cat-pill {
+    padding: 10px 4px;
+    border-radius: 10px;
+    border: 1.5px solid #D4AF37;
+    background: linear-gradient(180deg, #1E1B14 0%, #09090B 100%);
+    color: #FFF1B8;
+    font-weight: 900;
+    font-size: 13px;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #3E2A03, 0 6px 12px rgba(0, 0, 0, 0.55);
+  }
+  .ms-cat-pill.ms-on {
+    background: linear-gradient(180deg, #FFF6CC 0%, #F5D061 42%, #B8860B 100%);
+    color: #140D00;
+    border-color: #FFF9DB;
+  }
+  .ms-cat-hidden {
+    display: none !important;
+  }
+
+  @media (max-width: 480px) {
+    #ms-single-cat-bar {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .ms-cat-pill {
+      font-size: 14px;
+      padding: 11px 6px;
+    }
+  }
+</style>
+
+<script>
+// ## === BLOCK: SAFE SINGLE CATEGORY SWITCHER ===
+(function () {
+  if (document.getElementById("ms-single-cat-bar")) return;
+
+  var bar = document.createElement("div");
+  bar.id = "ms-single-cat-bar";
+  bar.innerHTML =
+    '<button type="button" class="ms-cat-pill ms-on" data-cat="winner">⚽ ווינר</button>' +
+    '<button type="button" class="ms-cat-pill" data-cat="chance">🃏 צ\'אנס</button>' +
+    '<button type="button" class="ms-cat-pill" data-cat="vip">👑 VIP</button>' +
+    '<button type="button" class="ms-cat-pill" data-cat="chat">💬 קהילה</button>';
+
+  var hero = document.getElementById("ms-luxury-hero");
+  if (hero && hero.parentNode) {
+    hero.parentNode.insertBefore(bar, hero.nextSibling);
+  } else if (document.body.firstChild) {
+    document.body.insertBefore(bar, document.body.firstChild);
+  }
+
+  function clickNativeTab(rx) {
+    var btns = Array.prototype.slice.call(document.querySelectorAll("button, a"));
+    var match = btns.find(function (el) {
+      if (el.closest("#ms-single-cat-bar") || el.closest("#ms-luxury-hero")) return false;
+      return rx.test((el.textContent || "").trim());
+    });
+    if (match) match.click();
+  }
+
+  function selectCat(cat) {
+    bar.querySelectorAll(".ms-cat-pill").forEach(function (b) {
+      b.classList.toggle("ms-on", b.getAttribute("data-cat") === cat);
+    });
+    var vipPanel = document.getElementById("vip-tab-panel");
+    if (vipPanel) {
+      vipPanel.classList.toggle("ms-cat-hidden", cat !== "vip");
+    }
+    if (cat === "vip") {
+      var vipBtn = document.getElementById("vip-top-nav-btn");
+      if (vipBtn) vipBtn.click();
+      return;
+    }
+    var map = {
+      winner: /ווינר/,
+      chance: /צ'אנס|צאנס/,
+      chat: /קהילה|צ'אט|חדר/
+    };
+    if (map[cat]) clickNativeTab(map[cat]);
+  }
+
+  bar.querySelectorAll(".ms-cat-pill").forEach(function (b) {
+    b.addEventListener("click", function () {
+      selectCat(b.getAttribute("data-cat"));
+    });
+  });
+
+  selectCat("winner");
+})();
+// ## === END BLOCK: SAFE SINGLE CATEGORY SWITCHER ===
+</script>
+<!-- ## === END BLOCK: SAFE 3D BRUSHED GOLD & SINGLE CATEGORY === -->
 </body>
 </html>
