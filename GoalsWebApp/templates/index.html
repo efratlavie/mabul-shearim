@@ -1237,150 +1237,289 @@ window.vipMoveTop();
 // ## === END BLOCK: APPLY 3D WHITE/GOLD ORDER TO CATEGORY BAR ===
 </script>
 <!-- ## === END BLOCK: 3D ALTERNATING WHITE & GOLD CATEGORIES === -->
-<!-- ## === BLOCK: SAFE 3D BRUSHED GOLD & SINGLE CATEGORY === -->
+<!-- ## === BLOCK: CLEAN SINGLE ROW & CHANCE CORNER SIDEBAR === -->
 <style>
-  /* כיתוב זהב בוהק מחוספס ותלת-ממדי לכותרות */
-  #ms-hero-title,
-  h1, h2, h3 {
-    background-image:
-      repeating-linear-gradient(
-        90deg,
-        rgba(255, 255, 255, 0.08) 0px,
-        rgba(255, 255, 255, 0.08) 1px,
-        rgba(0, 0, 0, 0.08) 1px,
-        rgba(0, 0, 0, 0.08) 2px
-      ),
-      linear-gradient(
-        180deg,
-        #FFF9DB 0%,
-        #FFE066 28%,
-        #D4AF37 56%,
-        #9A6E08 84%,
-        #5E4103 100%
-      );
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    filter:
-      drop-shadow(0 2px 0 #4A3203)
-      drop-shadow(0 4px 8px rgba(0, 0, 0, 0.78));
+  #ms-quick-grid,
+  #ms-single-cat-bar,
+  #ms-bottom-nav {
+    display: none !important;
   }
 
-  /* שדרוג תלת-ממד עדין לטפסים ולכרטיסים הקיימים בלי לשנות מבנה */
-  section,
-  .card,
-  .panel,
-  #vip-tab-panel {
-    border: 1.5px solid rgba(245, 208, 97, 0.78) !important;
-    border-radius: 16px !important;
-    box-shadow:
-      0 5px 0 rgba(74, 50, 4, 0.85),
-      0 12px 24px rgba(0, 0, 0, 0.65),
-      inset 0 1px 0 rgba(255, 246, 204, 0.35) !important;
+  .ms-top-one-row {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: calc(100% - 16px) !important;
+    max-width: 920px !important;
+    margin: 10px auto 12px !important;
+    direction: rtl !important;
+  }
+  .ms-top-one-row > button,
+  .ms-top-one-row > a {
+    width: 100% !important;
+    padding: 10px 6px !important;
+    border-radius: 10px !important;
+    border: 1.5px solid #D4AF37 !important;
+    font-weight: 900 !important;
+    font-size: 13px !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .ms-top-one-row > :nth-child(odd) {
+    background: linear-gradient(180deg, #FFFFFF 0%, #EFEFF2 62%, #D4D4D8 100%) !important;
+    color: #09090B !important;
+  }
+  .ms-top-one-row > :nth-child(even) {
+    background: linear-gradient(180deg, #FFF6CC 0%, #F5D061 40%, #B8860B 100%) !important;
+    color: #140D00 !important;
   }
 
-  /* סרגל בחירת קטגוריה יחידה מותאם לנייד */
-  #ms-single-cat-bar {
+  #ms-chance-corner-bar {
     width: calc(100% - 16px);
-    max-width: 720px;
-    margin: 10px auto 12px;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-    direction: rtl;
-  }
-  .ms-cat-pill {
-    padding: 10px 4px;
-    border-radius: 10px;
+    max-width: 980px;
+    margin: 8px auto 12px;
+    padding: 10px;
+    border-radius: 14px;
     border: 1.5px solid #D4AF37;
-    background: linear-gradient(180deg, #1E1B14 0%, #09090B 100%);
-    color: #FFF1B8;
+    background: #0C0C10;
+    direction: rtl;
+    box-sizing: border-box;
+    display: none;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  #ms-chance-corner-bar.ms-show {
+    display: flex;
+  }
+  .ms-chance-side-nav {
+    flex: 0 0 235px;
+    width: 235px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-left: 1px solid rgba(212, 175, 55, 0.35);
+    padding-left: 10px;
+  }
+  .ms-chance-side-title {
+    color: #F5D061;
     font-weight: 900;
     font-size: 13px;
-    cursor: pointer;
-    box-shadow: 0 3px 0 #3E2A03, 0 6px 12px rgba(0, 0, 0, 0.55);
+    margin-bottom: 2px;
   }
-  .ms-cat-pill.ms-on {
+  .ms-chance-side-btn {
+    width: 100%;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(212, 175, 55, 0.55);
+    background: #16161C;
+    color: #F5F5F5;
+    font-weight: 800;
+    font-size: 13px;
+    line-height: 1.3;
+    text-align: right;
+    cursor: pointer;
+  }
+  .ms-chance-side-btn.ms-active {
     background: linear-gradient(180deg, #FFF6CC 0%, #F5D061 42%, #B8860B 100%);
     color: #140D00;
     border-color: #FFF9DB;
   }
-  .ms-cat-hidden {
-    display: none !important;
+  .ms-chance-side-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ms-chance-side-info {
+    color: #E4E4E7;
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 2px;
+  }
+  #ms-auto-day-picker {
+    display: none;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+  }
+  #ms-auto-day-picker.ms-open {
+    display: grid;
+  }
+  .ms-auto-day-btn {
+    padding: 8px 2px;
+    border-radius: 8px;
+    border: 1px solid rgba(212, 175, 55, 0.6);
+    background: #16161C;
+    color: #FFF1B8;
+    font-weight: 800;
+    font-size: 12px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .ms-auto-day-btn.ms-on {
+    background: #FFFFFF;
+    color: #09090B;
+    border-color: #F5D061;
   }
 
-  @media (max-width: 480px) {
-    #ms-single-cat-bar {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 7px;
+  @media (max-width: 720px) {
+    .ms-top-one-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 7px !important;
     }
-    .ms-cat-pill {
-      font-size: 14px;
-      padding: 11px 6px;
+    #ms-chance-corner-bar {
+      flex-direction: column;
+      padding: 9px;
+      gap: 8px;
+    }
+    .ms-chance-side-nav {
+      flex: none;
+      width: 100%;
+      border-left: none;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.35);
+      padding-left: 0;
+      padding-bottom: 8px;
+    }
+    .ms-chance-side-btn {
+      font-size: 13px;
+      padding: 10px 9px;
+    }
+    #ms-auto-day-picker {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
     }
   }
 </style>
 
 <script>
-// ## === BLOCK: SAFE SINGLE CATEGORY SWITCHER ===
+// ## === BLOCK: INIT SINGLE TOP ROW & CHANCE CORNER MENU ===
 (function () {
-  if (document.getElementById("ms-single-cat-bar")) return;
+  if (document.getElementById("ms-chance-corner-bar")) return;
 
-  var bar = document.createElement("div");
-  bar.id = "ms-single-cat-bar";
-  bar.innerHTML =
-    '<button type="button" class="ms-cat-pill ms-on" data-cat="winner">⚽ ווינר</button>' +
-    '<button type="button" class="ms-cat-pill" data-cat="chance">🃏 צ\'אנס</button>' +
-    '<button type="button" class="ms-cat-pill" data-cat="vip">👑 VIP</button>' +
-    '<button type="button" class="ms-cat-pill" data-cat="chat">💬 קהילה</button>';
+  var vipBtn = document.getElementById("vip-top-nav-btn");
+  var topBar = vipBtn && vipBtn.parentElement ? vipBtn.parentElement : null;
+  if (topBar) {
+    topBar.classList.add("ms-top-one-row");
+  }
 
-  var hero = document.getElementById("ms-luxury-hero");
-  if (hero && hero.parentNode) {
-    hero.parentNode.insertBefore(bar, hero.nextSibling);
+  var DAYS = [
+    { id: "sun", short: "א'", label: "יום ראשון", rx: /^א['׳]?$|ראשון/ },
+    { id: "mon", short: "ב'", label: "יום שני", rx: /^ב['׳]?$|שני/ },
+    { id: "tue", short: "ג'", label: "יום שלישי", rx: /^ג['׳]?$|שלישי/ },
+    { id: "wed", short: "ד'", label: "יום רביעי", rx: /^ד['׳]?$|רביעי/ },
+    { id: "thu", short: "ה'", label: "יום חמישי", rx: /^ה['׳]?$|חמישי/ },
+    { id: "fri", short: "ו'", label: "יום שישי", rx: /^ו['׳]?$|שישי/ },
+    { id: "sat", short: "שבת", label: "שבת", rx: /^שבת$/ }
+  ];
+
+  var selectedDay = DAYS[0];
+
+  function findNativeBtn(regex) {
+    var list = Array.prototype.slice.call(document.querySelectorAll("button, a"));
+    return list.find(function (el) {
+      if (el.closest("#ms-chance-corner-bar")) return false;
+      return regex.test((el.textContent || "").trim());
+    });
+  }
+
+  var side = document.createElement("aside");
+  side.id = "ms-chance-corner-bar";
+  var dayButtonsHtml = DAYS.map(function (d, idx) {
+    return '<button type="button" class="ms-auto-day-btn' + (idx === 0 ? " ms-on" : "") +
+      '" data-day-id="' + d.id + '">' + d.short + '</button>';
+  }).join("");
+
+  side.innerHTML =
+    '<div class="ms-chance-side-nav">' +
+      '<div class="ms-chance-side-title">תפריט צ\'אנס</div>' +
+      '<button type="button" class="ms-chance-side-btn ms-active" data-cview="daily">' +
+        'המלצות יומיות רב-צ\'אנס' +
+      '</button>' +
+      '<button type="button" class="ms-chance-side-btn" data-cview="methods">' +
+        'שיטות תואמות לפי ימים וסכומים לבחירה' +
+      '</button>' +
+      '<button type="button" class="ms-chance-side-btn" data-cview="day_auto">' +
+        'טופס אוטומט מתאים לצירופים לפי יום' +
+      '</button>' +
+    '</div>' +
+    '<div class="ms-chance-side-body">' +
+      '<div id="ms-chance-side-note" class="ms-chance-side-info">' +
+        'מוצג חלון המלצות יומיות רב-צ\'אנס (טופס רגיל 5 או 10 ₪).' +
+      '</div>' +
+      '<div id="ms-auto-day-picker">' + dayButtonsHtml + '</div>' +
+    '</div>';
+
+  if (topBar && topBar.parentNode) {
+    topBar.parentNode.insertBefore(side, topBar.nextSibling);
   } else if (document.body.firstChild) {
-    document.body.insertBefore(bar, document.body.firstChild);
+    document.body.insertBefore(side, document.body.firstChild);
   }
 
-  function clickNativeTab(rx) {
-    var btns = Array.prototype.slice.call(document.querySelectorAll("button, a"));
-    var match = btns.find(function (el) {
-      if (el.closest("#ms-single-cat-bar") || el.closest("#ms-luxury-hero")) return false;
-      return rx.test((el.textContent || "").trim());
+  function applyAutoForDay(dayObj) {
+    selectedDay = dayObj;
+    side.querySelectorAll(".ms-auto-day-btn").forEach(function (b) {
+      b.classList.toggle("ms-on", b.getAttribute("data-day-id") === dayObj.id);
     });
-    if (match) match.click();
+    var noteEl = document.getElementById("ms-chance-side-note");
+    if (noteEl) {
+      noteEl.textContent = "מוצג טופס אוטומט המותאם לצירופים של " + dayObj.label + ".";
+    }
+    var nativeDay = findNativeBtn(dayObj.rx);
+    if (nativeDay) nativeDay.click();
+    var nativeAuto = findNativeBtn(/אוטומטי אקראי|בניית טופס אוטומטי/);
+    if (nativeAuto) nativeAuto.click();
   }
 
-  function selectCat(cat) {
-    bar.querySelectorAll(".ms-cat-pill").forEach(function (b) {
-      b.classList.toggle("ms-on", b.getAttribute("data-cat") === cat);
+  function openChanceView(view) {
+    side.querySelectorAll(".ms-chance-side-btn").forEach(function (b) {
+      b.classList.toggle("ms-active", b.getAttribute("data-cview") === view);
     });
-    var vipPanel = document.getElementById("vip-tab-panel");
-    if (vipPanel) {
-      vipPanel.classList.toggle("ms-cat-hidden", cat !== "vip");
+    var picker = document.getElementById("ms-auto-day-picker");
+    var noteEl = document.getElementById("ms-chance-side-note");
+    if (picker) picker.classList.toggle("ms-open", view === "day_auto");
+
+    if (view === "daily") {
+      if (noteEl) noteEl.textContent = "מוצג חלון המלצות יומיות רב-צ'אנס (טופס רגיל 5 או 10 ₪).";
+      var bDaily = findNativeBtn(/רב-צ'אנס רגיל|טופס כחול/);
+      if (bDaily) bDaily.click();
+    } else if (view === "methods") {
+      if (noteEl) noteEl.textContent = "מוצג חלון שיטות תואמות לפי ימים וסכומים לבחירה (10–120 ₪).";
+      var bMeth = findNativeBtn(/צ'אנס שיטות|טופס ירוק/);
+      if (bMeth) bMeth.click();
+    } else if (view === "day_auto") {
+      applyAutoForDay(selectedDay);
     }
-    if (cat === "vip") {
-      var vipBtn = document.getElementById("vip-top-nav-btn");
-      if (vipBtn) vipBtn.click();
-      return;
-    }
-    var map = {
-      winner: /ווינר/,
-      chance: /צ'אנס|צאנס/,
-      chat: /קהילה|צ'אט|חדר/
-    };
-    if (map[cat]) clickNativeTab(map[cat]);
   }
 
-  bar.querySelectorAll(".ms-cat-pill").forEach(function (b) {
-    b.addEventListener("click", function () {
-      selectCat(b.getAttribute("data-cat"));
+  side.querySelectorAll(".ms-chance-side-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      openChanceView(btn.getAttribute("data-cview"));
     });
   });
 
-  selectCat("winner");
+  side.querySelectorAll(".ms-auto-day-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var id = btn.getAttribute("data-day-id");
+      var found = DAYS.find(function (d) { return d.id === id; });
+      if (found) applyAutoForDay(found);
+    });
+  });
+
+  if (topBar) {
+    Array.prototype.slice.call(topBar.children).forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        var txt = (tab.textContent || "").trim();
+        var isChance = /צ'אנס|צאנס/.test(txt) && tab.id !== "vip-top-nav-btn";
+        side.classList.toggle("ms-show", isChance);
+        if (isChance) openChanceView("daily");
+      });
+    });
+  }
 })();
-// ## === END BLOCK: SAFE SINGLE CATEGORY SWITCHER ===
+// ## === END BLOCK: INIT SINGLE TOP ROW & CHANCE CORNER MENU ===
 </script>
-<!-- ## === END BLOCK: SAFE 3D BRUSHED GOLD & SINGLE CATEGORY === -->
+<!-- ## === END BLOCK: CLEAN SINGLE ROW & CHANCE CORNER SIDEBAR === -->
 </body>
 </html>
