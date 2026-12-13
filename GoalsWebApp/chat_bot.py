@@ -97,7 +97,7 @@ def detect_requested_weekday(low_text):
     return None
 ## === END BLOCK 1 ===
 ## === BLOCK 2: GEMINI AI & FREE DATA ONLY ===
-def build_system_prompt(user_nick, req_wd):
+def get_day_free_summary(req_wd):
     now_il = get_il_now()
     days_he = [
         "שני", "שלישי", "רביעי",
@@ -105,36 +105,80 @@ def build_system_prompt(user_nick, req_wd):
     ]
     today_wd = str(now_il.weekday())
     target_wd = req_wd if req_wd is not None else today_wd
-
     by_wd = (CHANCE_REF or {}).get("by_weekday", {})
-    day_chance = by_wd.get(target_wd) or by_wd.get(today_wd) or {}
-    free_chance = json.dumps(
-        day_chance, ensure_ascii=False, default=str
-    )[:3000]
-    free_winner = json.dumps(
-        (WINNER_REF or {}).get("days", [])[:4],
-        ensure_ascii=False,
-        default=str,
-    )[:3000]
+    day_data = by_wd.get(target_wd) or by_wd.get(today_wd) or {}
 
+    lines = []
+    day_name = day_data.get("name") or days_he[int(target_wd)]
+    regs = day_data.get("regular_5") or []
+    if regs and regs[0].get("spade") != "-":
+        r1 = regs[0]
+        lines.append(
+            f"צ'אנס חינמי ל{day_name}: "
+            f"עלה {r1.get('spade')}, לב {r1.get('heart')}, "
+            f"יהלום {r1.get('diamond')}, תלתן {r1.get('club')}."
+        )
+    meths = day_data.get("methods") or []
+    if meths:
+        m0 = meths[0]
+        lines.append(
+            f"שיטה חינמית פתוחה ל{day_name}: "
+            f"עלה {','.join(m0.get('spade', []))}, "
+            f"לב {','.join(m0.get('heart', []))}, "
+            f"יהלום {','.join(m0.get('diamond', []))}, "
+            f"תלתן {','.join(m0.get('club', []))}."
+        )
+    w_days = (WINNER_REF or {}).get("days") or []
+    if w_days and w_days[0].get("games"):
+        g = w_days[0]["games"][0]
+        lines.append(
+            f"ווינר חינמי פתוח ({w_days[0].get('date', '')}): "
+            f"{g.get('home')} נגד {g.get('away')} "
+            f"(שעה {g.get('time')}, ממוצע {g.get('avg')})."
+        )
+    return "\n".join(lines)
+
+def build_system_prompt(user_nick, req_wd):
+    now_il = get_il_now()
+    days_he = [
+        "שני", "שלישי", "רביעי",
+        "חמישי", "שישי", "שבת", "ראשון",
+    ]
+    free_summary = get_day_free_summary(req_wd)
     return (
         f"אתה בוט הקהילה החכם של האתר (24/7). "
-        f"ענה למשתמש {user_nick} בעברית ברורה, טבעית וידידותית "
+        f"ענה למשתמש {user_nick} בעברית טבעית, חדה וידידותית "
         f"על כל הודעה וכל נושא שבעולם.\n"
         f"היום יום {days_he[now_il.weekday()]}, "
         f"{now_il.strftime('%d.%m.%Y')} שעה {now_il.strftime('%H:%M')}.\n"
-        "כללים מחייבים:\n"
-        "1. כששואלים על צ'אנס, רב-צ'אנס, שיטות או ווינר "
-        "(להיום, למחר או ליום מסוים), התבסס אך ורק על הנתונים "
-        "החינמיים הפתוחים באתר שמופיעים כאן למטה.\n"
-        "2. אסור בהחלט לחשוף, לנחש או להמציא שיטות מתוך "
-        "קטגוריית מועדון ה-VIP הסגורה או למסור קוד גישה ל-VIP. "
-        "אם שואלים על שיטות VIP או קוד גישה, הסבר בנימוס שהן "
-        "פתוחות רק בלשונית מועדון VIP לבעלי קוד גישה.\n"
+        "כללים:\n"
+        "1. בהמלצות יומיות (להיום, למחר או לפי יום) הסתמך רק על "
+        "הנתונים החינמיים הפתוחים באתר שלמטה.\n"
+        "2. לעולם אל תחשוף, תנחש או תמציא שיטות מתוך קטגוריית "
+        "מועדון ה-VIP הסגורה ואל תמסור קוד גישה ל-VIP. אם שואלים "
+        "עליהן, הפנה בנימוס ללשונית מועדון VIP לבעלי קוד גישה.\n"
         "3. אם מידע ליום מסוים חסר בנתונים החינמיים, אמור זאת "
-        "בכנות ואל תמציא משחקים או קלפים.\n\n"
-        f"צ'אנס ושיטות חינמיות ליום המבוקש:\n{free_chance}\n\n"
-        f"משחקי ווינר חינמיים פתוחים באתר:\n{free_winner}"
+        "בכנות בלי להמציא משחקים או קלפים.\n\n"
+        f"{free_summary}"
+    )
+
+def local_fallback_reply(user_nick, clean_question, req_wd):
+    low = clean_question.lower()
+    if "vip" in low or "ויאיפי" in low or "וי איי פי" in low:
+        return (
+            f"היי {user_nick}, שיטות מועדון ה-VIP סגורות וזמינות "
+            "רק בלשונית מועדון VIP לבעלי קוד גישה. כאן בחדר אשמח "
+            "לעזור עם ההמלצות החינמיות הפתוחות באתר או בכל נושא אחר."
+        )
+    summary = get_day_free_summary(req_wd)
+    if summary and any(
+        k in low for k in ["צ'אנס", "צאנס", "שיטה", "שיטות", "ווינר", "המלצה"]
+    ):
+        return f"היי {user_nick}, הנה הנתונים החינמיים הפתוחים באתר:\n{summary}"
+    return (
+        f"היי {user_nick}, אני כאן איתך בחדר 24/7. "
+        "אפשר לדבר על כל נושא שבעולם או לשאול על ההמלצות החינמיות "
+        "הפתוחות באתר לפי יום."
     )
 
 def ask_gemini(user_nick, clean_question, req_wd):
@@ -144,36 +188,37 @@ def ask_gemini(user_nick, clean_question, req_wd):
         or ""
     ).strip()
     if not api_key:
-        return f"היי {user_nick}, חסר מפתח GEMINI_API_KEY בשרת."
+        return local_fallback_reply(user_nick, clean_question, req_wd)
 
     sys_prompt = build_system_prompt(user_nick, req_wd)
-    payload = {
-        "system_instruction": {
-            "parts": [{"text": sys_prompt}]
-        },
-        "contents": [
-            {
-                "role": "user",
-                "parts": [{"text": clean_question}],
-            }
-        ],
-        "generationConfig": {
-            "temperature": 0.6,
-            "maxOutputTokens": 700,
-        },
-    }
-
     custom_model = os.environ.get("GEMINI_MODEL", "").strip()
     models = [m for m in [
         custom_model,
         "gemini-2.5-flash",
-        "gemini-2.0-flash",
         "gemini-flash-latest",
     ] if m]
 
     g_host = "generativelanguage." + "googleapis.com"
-    last_err = ""
     for model_name in models:
+        gen_cfg = {
+            "temperature": 0.65,
+            "maxOutputTokens": 500,
+        }
+        if "2.5" in model_name:
+            gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
+
+        payload = {
+            "system_instruction": {
+                "parts": [{"text": sys_prompt}]
+            },
+            "contents": [
+                {
+                    "role": "user",
+                    "parts": [{"text": clean_question}],
+                }
+            ],
+            "generationConfig": gen_cfg,
+        }
         url = (
             "https://"
             + g_host
@@ -187,7 +232,7 @@ def ask_gemini(user_nick, clean_question, req_wd):
                     "Content-Type": "application/json",
                     "x-goog-api-key": api_key,
                 },
-                timeout=20,
+                timeout=(5, 12),
             )
             if r.status_code == 200:
                 data = r.json()
@@ -199,11 +244,10 @@ def ask_gemini(user_nick, clean_question, req_wd):
                 ans = "".join(p.get("text", "") for p in parts).strip()
                 if ans:
                     return ans[:900]
-            last_err = f"HTTP {r.status_code}"
-        except Exception as exc:
-            last_err = str(exc)
+        except Exception:
+            continue
 
-    return f"היי {user_nick}, הייתה תקלה זמנית בחיבור ל-Gemini ({last_err})."
+    return local_fallback_reply(user_nick, clean_question, req_wd)
 
 def build_bot_reply(user_nick, text):
     clean_q = re.sub(r"^בוט[\s,:!?]*", "", text.strip()).strip()
