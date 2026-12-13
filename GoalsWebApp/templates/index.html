@@ -904,19 +904,19 @@ window.openVipNow = async function () {
 window.vipMoveTop();
 // ## === END BLOCK 2 ===
 </script>
-    <!-- ## === BLOCK: LUXURY SPORTS THEME (BLACK / RED / GOLD) === -->
+<!-- ## === BLOCK: LUXURY SPORTS THEME (3D METALLIC GOLD) === -->
 <link rel="preconnect" href="https://googleapis.com">
 <link rel="preconnect" href="https://gstatic.com" crossorigin>
 <link href="https://googleapis.com" rel="stylesheet">
 
 <style>
   :root {
-    --ms-bg: #09090B;
-    --ms-card: #151519;
-    --ms-red: #B50920;
+    --ms-bg: #070709;
+    --ms-card: #111115;
     --ms-gold: #D4AF37;
+    --ms-gold-hi: #FFF1B8;
+    --ms-gold-lo: #8B6508;
     --ms-text: #F5F5F5;
-    --ms-muted: #A1A1AA;
   }
 
   html, body {
@@ -925,7 +925,7 @@ window.vipMoveTop();
     color: var(--ms-text) !important;
     overflow-x: hidden !important;
     max-width: 100vw !important;
-    padding-bottom: 74px !important;
+    padding-bottom: 72px !important;
   }
 
   body::before {
@@ -935,101 +935,83 @@ window.vipMoveTop();
     z-index: -1;
     pointer-events: none;
     background:
-      linear-gradient(rgba(9, 9, 11, 0.78), rgba(9, 9, 11, 0.88)),
-      linear-gradient(
-        132deg,
-        #0d0d10 0%,
-        #0d0d10 26%,
-        #D4AF37 26.3%,
-        #5e0612 27%,
-        #B50920 50%,
-        #4a040d 66%,
-        #D4AF37 66.4%,
-        #111115 67%,
-        #09090B 100%
-      );
-  }
-
-  section, article, .card, .match-card, .game-card, .panel {
-    background-color: var(--ms-card) !important;
-    border: 1px solid rgba(212, 175, 55, 0.48) !important;
-    border-radius: 10px !important;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45) !important;
-  }
-
-  button, a.btn, [role="tab"] {
-    font-family: 'Heebo', Arial, sans-serif !important;
-    border-radius: 9px !important;
-  }
-
-  #vip-support-fab {
-    bottom: 74px !important;
-  }
-  #vip-support-modal {
-    bottom: 126px !important;
+      radial-gradient(circle at 50% 8%, rgba(212, 175, 55, 0.20), transparent 52%),
+      linear-gradient(180deg, rgba(7, 7, 9, 0.72), rgba(7, 7, 9, 0.90)),
+      url('/static/bg.jpg') center / cover no-repeat;
   }
 
   #ms-luxury-hero {
-    max-width: 980px;
-    width: calc(100% - 16px);
-    margin: 10px auto 12px;
-    padding: 16px 14px;
-    border-radius: 12px;
-    border: 1px solid var(--ms-gold);
+    max-width: 920px;
+    width: calc(100% - 20px);
+    margin: 14px auto 16px;
+    padding: 24px 16px 20px;
+    border-radius: 14px;
+    border: 1px solid rgba(212, 175, 55, 0.55);
     background:
-      linear-gradient(180deg, rgba(9, 9, 11, 0.55), rgba(9, 9, 11, 0.92)),
-      linear-gradient(130deg, #16161a 0%, #680513 52%, #111114 100%);
+      radial-gradient(ellipse at 50% 0%, rgba(212, 175, 55, 0.22), transparent 62%),
+      linear-gradient(180deg, #121216 0%, #070709 100%);
+    box-shadow:
+      0 14px 36px rgba(0, 0, 0, 0.75),
+      inset 0 1px 0 rgba(255, 241, 184, 0.25);
     text-align: center;
   }
-  #ms-hero-lion {
-    width: 66px;
-    height: 66px;
-    margin: 0 auto 8px;
-    border-radius: 12px;
-    border: 1px solid var(--ms-gold);
-    background: #0d0d10;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 0 18px rgba(212, 175, 55, 0.28);
-  }
+
   #ms-hero-title {
-    margin: 0;
-    font-size: 26px;
+    margin: 0 0 18px;
+    direction: ltr;
+    font-family: 'Montserrat', 'Heebo', sans-serif !important;
+    font-size: clamp(27px, 6.2vw, 48px);
     font-weight: 900;
-    color: var(--ms-gold);
-    letter-spacing: 0.3px;
-  }
-  #ms-hero-sub {
-    margin: 3px 0 12px;
-    font-size: 13px;
-    color: #d4d4d8;
+    letter-spacing: 1.4px;
+    line-height: 1.08;
+    background: linear-gradient(
+      180deg,
+      #FFF6CC 0%,
+      #F5D061 28%,
+      #D4AF37 56%,
+      #8A620A 86%,
+      #593D04 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter:
+      drop-shadow(0 2px 0 #5c4005)
+      drop-shadow(0 4px 0 #2e1f02)
+      drop-shadow(0 8px 14px rgba(0, 0, 0, 0.9))
+      drop-shadow(0 0 18px rgba(212, 175, 55, 0.28));
   }
 
   #ms-quick-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 12px;
+    max-width: 520px;
+    margin: 0 auto;
   }
+
   .ms-grid-btn {
-    padding: 11px 10px;
-    border-radius: 9px !important;
-    border: 1px solid rgba(212, 175, 55, 0.45);
-    background: #151519;
-    color: var(--ms-text);
-    font-weight: 700;
-    font-size: 14px;
+    padding: 13px 12px;
+    border-radius: 10px !important;
+    border: 1px solid rgba(212, 175, 55, 0.65);
+    background: linear-gradient(180deg, #1b1b21 0%, #0d0d11 100%);
+    color: #FFF1B8;
+    font-family: 'Heebo', Arial, sans-serif !important;
+    font-weight: 900;
+    font-size: 16px;
+    letter-spacing: 0.3px;
     cursor: pointer;
-    text-align: center;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+    box-shadow:
+      0 4px 12px rgba(0, 0, 0, 0.6),
+      inset 0 1px 0 rgba(255, 241, 184, 0.22);
   }
-  .ms-grid-btn.ms-red {
-    background: var(--ms-red);
-    border-color: #d91e36;
-    color: #fff;
-  }
-  .ms-grid-btn.ms-vip {
-    border-color: var(--ms-gold);
-    color: var(--ms-gold);
+
+  .ms-grid-btn.ms-primary {
+    background: linear-gradient(180deg, #F5D061 0%, #C59B27 55%, #8F6B10 100%);
+    color: #09090B;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+    border-color: #FFF1B8;
   }
 
   #ms-bottom-nav {
@@ -1038,18 +1020,19 @@ window.vipMoveTop();
     left: 0;
     right: 0;
     z-index: 9990;
-    height: 60px;
-    background: rgba(9, 9, 11, 0.96);
+    height: 58px;
+    background: rgba(7, 7, 9, 0.96);
     border-top: 1px solid rgba(212, 175, 55, 0.45);
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     direction: rtl;
   }
+
   #ms-bottom-nav button {
     background: transparent !important;
     border: none !important;
-    border-radius: 0 !important;
-    color: var(--ms-muted);
+    color: #A1A1AA;
+    font-family: 'Heebo', Arial, sans-serif !important;
     font-size: 12px;
     font-weight: 700;
     display: flex;
@@ -1058,68 +1041,43 @@ window.vipMoveTop();
     justify-content: center;
     gap: 2px;
     cursor: pointer;
-    padding: 4px;
-  }
-  #ms-bottom-nav button.ms-active {
-    color: var(--ms-gold);
   }
 
-  @media (min-width: 900px) {
-    body {
-      padding-bottom: 18px !important;
-    }
-    #ms-bottom-nav {
-      display: none;
-    }
-    #vip-support-fab {
-      bottom: 18px !important;
-    }
-    #vip-support-modal {
-      bottom: 70px !important;
-    }
-    #ms-quick-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
+  #ms-bottom-nav button.ms-active {
+    color: #F5D061;
+  }
+
+  #vip-support-fab {
+    bottom: 70px !important;
+  }
+  #vip-support-modal {
+    bottom: 122px !important;
   }
 </style>
 
 <script>
-// ## === BLOCK: LUXURY HERO & BOTTOM NAV INIT ===
+// ## === BLOCK: 3D HERO & SINGLE PAIR NAV ===
 (function () {
-  function clickByPattern(regex) {
+  function clickTab(regex) {
     var items = Array.prototype.slice.call(document.querySelectorAll("button, a"));
     var target = items.find(function (el) {
       if (el.closest("#ms-luxury-hero") || el.closest("#ms-bottom-nav")) return false;
       return regex.test((el.textContent || "").trim());
     });
-    if (target) {
-      target.click();
-      return true;
-    }
-    return false;
+    if (target) target.click();
   }
 
-  function initLuxuryTheme() {
+  function initHero3D() {
     if (document.getElementById("ms-luxury-hero")) return;
 
     var hero = document.createElement("div");
     hero.id = "ms-luxury-hero";
     hero.setAttribute("dir", "rtl");
     hero.innerHTML =
-      '<div id="ms-hero-lion" aria-hidden="true">' +
-        '<svg width="42" height="42" viewBox="0 0 64 64" fill="none">' +
-          '<path d="M32 6L46 14L54 28L48 46L32 58L16 46L10 28L18 14L32 6Z" stroke="#D4AF37" stroke-width="2.5"/>' +
-          '<circle cx="32" cy="32" r="11" stroke="#D4AF37" stroke-width="2.2"/>' +
-          '<path d="M32 21L38 28L35 37H29L26 28L32 21Z" fill="#D4AF37"/>' +
-        '</svg>' +
-      '</div>' +
-      '<h1 id="ms-hero-title">מבול שערים</h1>' +
-      '<p id="ms-hero-sub">ניתוח משחקים • סטטיסטיקות כדורגל • שיטות צ\'אנס</p>' +
+      '<h1 id="ms-hero-title">WINNER &amp; CHANCE</h1>' +
       '<div id="ms-quick-grid">' +
-        '<button type="button" class="ms-grid-btn ms-red" data-ms-go="winner">ווינר</button>' +
+        '<button type="button" class="ms-grid-btn ms-primary" data-ms-go="winner">ווינר</button>' +
         '<button type="button" class="ms-grid-btn" data-ms-go="chance">צ\'אנס</button>' +
-        '<button type="button" class="ms-grid-btn ms-vip" data-ms-go="vip">👑 מועדון VIP</button>' +
-        '<button type="button" class="ms-grid-btn" data-ms-go="chat">קהילה</button>' +
       '</div>';
 
     document.body.insertBefore(hero, document.body.firstChild);
@@ -1151,79 +1109,20 @@ window.vipMoveTop();
           if (vipBtn) vipBtn.click();
           return;
         }
-        clickByPattern(map[key]);
+        clickTab(map[key]);
       });
     });
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initLuxuryTheme);
+    document.addEventListener("DOMContentLoaded", initHero3D);
   } else {
-    initLuxuryTheme();
+    initHero3D();
   }
 })();
-// ## === END BLOCK: LUXURY HERO & BOTTOM NAV INIT ===
+// ## === END BLOCK: 3D HERO & SINGLE PAIR NAV ===
 </script>
-<!-- ## === END BLOCK: LUXURY SPORTS THEME (BLACK / RED / GOLD) === -->
-    <!-- ## === BLOCK: BLACK & GOLD CHAT THEME === -->
-<style>
-  [id*="chat" i],
-  [class*="chat" i] {
-    background-color: #0b0b0e !important;
-    background-image: none !important;
-    border-color: rgba(212, 175, 55, 0.52) !important;
-    color: #f5f5f5 !important;
-    box-shadow: none !important;
-  }
-
-  [id*="chat" i][id*="box" i],
-  [id*="chat" i][id*="panel" i],
-  [id*="chat" i][id*="wrap" i],
-  [class*="chat" i][class*="box" i],
-  [class*="chat" i][class*="panel" i],
-  [class*="chat" i][class*="container" i] {
-    background: linear-gradient(180deg, #111115 0%, #09090b 100%) !important;
-    border: 1.5px solid #d4af37 !important;
-    border-radius: 14px !important;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65) !important;
-  }
-
-  [id*="chat" i][id*="msg" i],
-  [id*="chat" i][id*="list" i],
-  [class*="chat" i][class*="messages" i] {
-    background: #09090b !important;
-    border: 1px solid rgba(212, 175, 55, 0.28) !important;
-    border-radius: 10px !important;
-  }
-
-  [id*="chat" i] input,
-  [id*="chat" i] textarea,
-  [id*="chat" i] select,
-  [class*="chat" i] input,
-  [class*="chat" i] textarea,
-  [class*="chat" i] select {
-    background: #141418 !important;
-    color: #f5f5f5 !important;
-    border: 1px solid rgba(212, 175, 55, 0.55) !important;
-    border-radius: 9px !important;
-  }
-
-  [id*="chat" i] input::placeholder,
-  [id*="chat" i] textarea::placeholder,
-  [class*="chat" i] input::placeholder,
-  [class*="chat" i] textarea::placeholder {
-    color: #a1a1aa !important;
-  }
-
-  [id*="chat" i] button,
-  [class*="chat" i] button {
-    background: linear-gradient(135deg, #f5d061 0%, #b8860b 100%) !important;
-    color: #09090b !important;
-    border: 1px solid #d4af37 !important;
-    border-radius: 9px !important;
-    font-weight: 800 !important;
-  }
-</style>
-<!-- ## === END BLOCK: BLACK & GOLD CHAT THEME === -->
+<!-- ## === END BLOCK: LUXURY SPORTS THEME (3D METALLIC GOLD) === -->
+    
 </body>
 </html>
