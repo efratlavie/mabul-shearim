@@ -465,6 +465,39 @@ init_chat(app, WINNER_DATA, CHANCE_DATA)
 from vip_methods import vip_bp
 app.register_blueprint(vip_bp)
 ## === END BLOCK 1 ===
+## === BLOCK: DIRECT CHANCE ARCHIVE API ===
+@app.route("/api/chance-archive", methods=["GET"])
+def api_chance_archive():
+    import csv
+    import os
+
+    data = globals().get("CHANCE_DATA")
+    if isinstance(data, dict) and data.get("by_weekday"):
+        return jsonify({
+            "ok": True,
+            "source": "chance_archive.csv (CHANCE_DATA)",
+            "data": data,
+        })
+
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    csv_path = os.path.join(base_dir, "chance_archive.csv")
+    if os.path.isfile(csv_path):
+        rows = []
+        with open(csv_path, "r", encoding="utf-8-sig") as fh:
+            for row in csv.DictReader(fh):
+                rows.append(row)
+        return jsonify({
+            "ok": True,
+            "source": "chance_archive.csv",
+            "data": {"rows": rows},
+        })
+
+    return jsonify({
+        "ok": True,
+        "source": "none",
+        "data": data or {},
+    })
+## === END BLOCK: DIRECT CHANCE ARCHIVE API ===
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port, threaded=True)
