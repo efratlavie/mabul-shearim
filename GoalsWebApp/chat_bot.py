@@ -1,8 +1,6 @@
-# --- BLOCK 1 ---
 import os
 import re
 import time
-import random
 import threading
 import requests
 from datetime import datetime, timedelta, timezone
@@ -14,303 +12,184 @@ CHAT_LOCK = threading.Lock()
 CHAT_MESSAGES = []
 IP_VIOLATIONS = {}
 ACTIVE_USERS = {}
-
 CHANCE_REF = {}
 WINNER_REF = {}
 
-PROFANITY_AND_THREATS = [
+BAD_WORDS = [
     "זונה", "בן זונה", "בת זונה", "מניאק", "שרמוטה", "כוס אמק", "כוסאמק",
     "לך תזדיין", "מזדיין", "חרא", "זבל", "מטומטם", "אידיוט", "מפגר",
-    "אהרוג אותך", "ארצח אותך", "אשבור לך", "תמות", "אפוצץ אותך", "אאיים",
-    "נאצי", "היטלר", "סרטן בראש"
+    "אהרוג אותך", "ארצח אותך", "אשבור לך", "תמות", "אפוצץ אותך"
 ]
 
 SPAM_PATTERNS = [
-    r"chat\.whatsapp\.com",
-    r"wa\.me/",
-    r"t\.me/",
-    r"telegram\.me/",
-    r"קבוצת\s*צ['׳]?אנס",
-    r"קבוצת\s*וואט?סאפ",
-    r"קבוצה\s*בוואט?סאפ",
-    r"להצטרפות\s*לקבוצה",
-    r"מנויי\s*צ['׳]?אנס",
-    r"מנוי\s*צ['׳]?אנס",
-    r"מנוי\s*vip",
-    r"קבוצת\s*vip",
-    r"המלצות\s*בתשלום",
-    r"רווח\s*מובטח",
-    r"ערוץ\s*טלגרם"
+    r"chat\.whatsapp\.com", r"wa\.me/", r"t\.me/", r"telegram\.me/",
+    r"קבוצת\s*צ['׳]?אנס", r"קבוצת\s*וואט?סאפ", r"קבוצה\s*בוואט?סאפ",
+    r"להצטרפות\s*לקבוצה", r"מנויי\s*צ['׳]?אנס", r"מנוי\s*צ['׳]?אנס",
+    r"מנוי\s*vip", r"קבוצת\s*vip", r"המלצות\s*בתשלום", r"ערוץ\s*טלגרם"
 ]
 
-def get_il_now():
+def now_il():
     return datetime.now(timezone.utc) + timedelta(hours=2)
 
-def get_client_ip():
+def client_ip():
     xff = request.headers.get("X-Forwarded-For", "")
-    if xff:
-        return xff.split(",")[0].strip()
-    return request.remote_addr or "unknown_ip"
+    return xff.split(",")[0].strip() if xff else (request.remote_addr or "unknown")
 
-def check_message_violation(text):
-    low = text.lower().strip()
-    for bad in PROFANITY_AND_THREATS:
-        if bad in low:
-            return "שפה פוגענית, קללות או איומים"
-    for pat in SPAM_PATTERNS:
-        if re.search(pat, low):
-            return "פרסום קבוצות וואטסאפ/טלגרם או שיווק מנויים"
+def find_violation(text):
+    low = text.lower()
+    if any(w in low for w in BAD_WORDS):
+        return "קללות או איומים"
+    if any(re.search(p, low) for p in SPAM_PATTERNS):
+        return "פרסום קבוצות או מנויים"
     return None
 
-def add_bot_message(text):
-    now_str = get_il_now().strftime("%H:%M")
+def add_bot(text):
     CHAT_MESSAGES.append({
         "id": int(time.time() * 1000) + len(CHAT_MESSAGES),
-        "ip": "BOT_SYSTEM",
+        "ip": "BOT",
         "nick": "🤖 בוט הקהילה (24/7)",
         "color": "#ffd166",
         "font": "modern",
         "text": text,
-        "time": now_str,
+        "time": now_il().strftime("%H:%M"),
         "is_bot": True
     })
     if len(CHAT_MESSAGES) > 120:
         del CHAT_MESSAGES[:-120]
 
-def detect_requested_weekday(low_text):
-    day_patterns = [
-        ("6", [r"ראשון", r"יום\s*א['׳]?\b"]),
-        ("0", [r"שני", r"יום\s*ב['׳]?\b"]),
-        ("1", [r"שלישי", r"יום\s*ג['׳]?\b"]),
-        ("2", [r"רביעי", r"יום\s*ד['׳]?\b"]),
-        ("3", [r"חמישי", r"יום\s*ה['׳]?\b"]),
-        ("4", [r"שישי", r"יום\s*ו['׳]?\b"]),
-        ("5", [r"שבת"])
+def find_weekday(low):
+    if "מחר" in low:
+        return str((now_il() + timedelta(days=1)).weekday())
+    days = [
+        ("6", r"ראשון|יום\s*א['׳]?\b"),
+        ("0", r"שני|יום\s*ב['׳]?\b"),
+        ("1", r"שלישי|יום\s*ג['׳]?\b"),
+        ("2", r"רביעי|יום\s*ד['׳]?\b"),
+        ("3", r"חמישי|יום\s*ה['׳]?\b"),
+        ("4", r"שישי|יום\s*ו['׳]?\b"),
+        ("5", r"שבת"),
     ]
-    if "מחר" in low_text:
-        return str((get_il_now() + timedelta(days=1)).weekday())
-    for wd_id, pats in day_patterns:
-        for p in pats:
-            if re.search(p, low_text):
-                return wd_id
-    return None
-    # --- BLOCK 2 ---
-def get_live_weather_israel(query):
-    cities = {
-        "דרום": ("Beersheba", "בדרום (באר שבע והסביבה)"),
-        "באר שבע": ("Beersheba", "בבאר שבע"),
-        "אילת": ("Eilat", "באילת"),
-        "תל אביב": ("Tel+Aviv", "בתל אביב והמרכז"),
-        "מרכז": ("Tel+Aviv", "במרכז"),
-        "ירושלים": ("Jerusalem", "בירושלים"),
-        "חיפה": ("Haifa", "בחיפה"),
-        "צפון": ("Haifa", "בצפון")
-    }
-    target_city, label = "Tel+Aviv", "בישראל"
-    for k, (en_c, he_lbl) in cities.items():
-        if k in query:
-            target_city, label = en_c, he_lbl
-            break
-    try:
-        wttr_host = "wttr." + "in"
-        r = requests.get("https://" + wttr_host + "/" + target_city + "?format=j1", headers={"User-Agent": "Mozilla/5.0"}, timeout=5)
-        if r.status_code == 200:
-            curr = r.json()["current_condition"][0]
-            return f"מזג האוויר {label} כרגע 🌤️: {curr['temp_C']}°C (מרגיש כמו {curr['FeelsLikeC']}°C), לחות {curr['humidity']}%, רוח {curr['windspeedKmph']} קמ\"ש."
-    except Exception:
-        pass
+    for wd, pat in days:
+        if re.search(pat, low):
+            return wd
     return None
 
-def fetch_ai_response_fast(user_nick, clean_question):
-    low = clean_question.lower()
-
-    if any(k in low for k in ["מזג אוויר", "מזג האוויר", "מעלות", "חם היום", "קר היום", "גשם", "תחזית"]):
-        w_ans = get_live_weather_israel(low)
-        if w_ans:
-            return f"היי {user_nick}! {w_ans}"
-
-    if any(k in low for k in ["מה השעה", "תאריך", "איזה יום היום"]):
-        now_il = get_il_now()
-        days_he = ["שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון"]
-        return f"היי {user_nick}! עכשיו יום {days_he[now_il.weekday()]}, תאריך {now_il.strftime('%d.%m.%Y')} והשעה {now_il.strftime('%H:%M')} 🕒"
-
-    math_m = re.search(r"(\d+\s*[\+\-\*\/]\s*\d+)", clean_question)
-    if math_m:
+def ask_gemini(nick, question):
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not key:
+        return "חסר המשתנה GEMINI_API_KEY בהגדרות Environment ב-Render."
+    prompt = (
+        f"ענה בעברית טבעית, ברורה ועניינית למשתמש בשם {nick}. "
+        f"בנושאי פוליטיקה שמור על איזון וניטרליות.\nשאלה: {question}"
+    )
+    body = {"contents": [{"parts": [{"text": prompt}]}]}
+    last_err = ""
+    for model in ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"]:
+        url = f"https://googleapis.com{model}:generateContent"
         try:
-            expr = math_m.group(1)
-            res = eval(expr, {"__builtins__": None}, {})
-            return f"היי {user_nick}! התוצאה של {expr} היא **{res}** 🧮"
-        except Exception:
-            pass
+            r = requests.post(url, headers={"x-goog-api-key": key}, json=body, timeout=12)
+            if r.status_code == 200:
+                return r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()[:800]
+            last_err = f"{model}: HTTP {r.status_code}"
+        except Exception as e:
+            last_err = str(e)[:60]
+    return f"שגיאה בחיבור ל-Gemini ({last_err})"
 
-    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if gemini_key:
-        g_host = "generativelanguage.googleapis." + "com"
-        sys_txt = (
-            f"אתה עוזר AI חכם, רהוט, חברותי, חד ומאוזן בעברית בתוך חדר קהילה פעיל. "
-            f"ענה למשתמש {user_nick} תשובה עניינית, ברורה, טבעית ומועילה על כל שאלה או שיחה בכל נושא בעולם. "
-            f"בנושאי פוליטיקה שמור על ניטרליות וממלכתיות. אל תתחמק ותענה ישר לעניין."
-        )
-        payload = {
-            "contents": [{"parts": [{"text": sys_txt + "\n\nהודעת המשתמש: " + clean_question}]}]
-        }
-        for model_name in ["gemini-flash-latest", "gemini-2.0-flash-lite", "gemini-2.5-flash"]:
-            try:
-                g_url = "https://" + g_host + "/v1beta/models/" + model_name + ":generateContent?key=" + gemini_key
-                r = requests.post(g_url, json=payload, headers={"Content-Type": "application/json"}, timeout=10)
-                if r.status_code == 200:
-                    ans = r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
-                    if ans:
-                        return ans[:800]
-            except Exception:
-                continue
-
-    return random.choice([
-        f"היי {user_nick}! אני כאן איתך בחדר 😊 איך עובר עליך היום?",
-        f"אהלן {user_nick}! 👋 כאן 24/7 בשיא האנרגיה, על מה בא לך לדבר?",
-        f"שלום {user_nick}! 🌟 שמח לראות אותך כאן בחדר, במה אוכל לעזור?"
-    ])
-
-def build_bot_reply(user_nick, text):
+def make_reply(nick, text):
     low = text.strip().lower()
-    addressed_to_bot = ("בוט" in low) or low.startswith("!")
-    req_wd = detect_requested_weekday(low)
+    to_bot = ("בוט" in low) or low.startswith("!")
+    wd = find_weekday(low)
 
-    if any(k in low for k in ["לקלל", "קללה", "קללות", "איומים", "לאיים", "מותר לפרסם", "פרסום", "וואטסאפ", "טלגרם", "מותר כאן", "אסור כאן", "חוקים", "תקנון", "השתקה", "חסימה"]):
-        return (
-            f"היי {user_nick}! אסור בתכלית האיסור לקלל, לאיים, או לפרסם קבוצות וואטסאפ/טלגרם ומנויים בתשלום 🚫. "
-            f"על 5 הפרות ראשונות ההודעה נמחקת מיד ויש השתקה ל-2 דקות, ובהפרה השישית הכתובת נחסמת ל-24 שעות. "
-            f"מותר בכיף לשוחח על הכל, לשתף המלצות ולהעביר טלפון אישי!"
-        )
-
-    is_chance_q = any(k in low for k in ["צ'אנס", "צאנס", "המלצה", "המלצות", "צירוף", "טופס", "קלפים"])
-    if is_chance_q or (addressed_to_bot and req_wd is not None):
-        target_wd = req_wd if req_wd is not None else str(get_il_now().weekday())
-        d = CHANCE_REF.get("by_weekday", {}).get(target_wd, {})
+    if any(k in low for k in ["צ'אנס", "צאנס", "צירוף", "טופס"]) or (to_bot and wd is not None):
+        target = wd if wd is not None else str(now_il().weekday())
+        d = CHANCE_REF.get("by_weekday", {}).get(target, {})
         regs = d.get("regular_5", [])
-        meths = d.get("methods", [])
         if regs and regs[0].get("spade") != "-":
             r1 = regs[0]
             r2 = regs[1] if len(regs) > 1 else r1
-            m_txt = ""
-            if meths:
-                m0 = meths[0]
-                m_txt = f"\n🟢 שיטה מומלצת ל{d.get('name', '')}: ♠️({','.join(m0['spade'])}) ♥️({','.join(m0['heart'])}) ♦️({','.join(m0['diamond'])}) ♣️({','.join(m0['club'])})"
             return (
-                f"היי {user_nick}! הנה הנתונים האמיתיים מארכיון מפעל הפיס לשנתיים האחרונות עבור **{d.get('name', 'היום')}**:\n"
-                f"🔹 צירוף מוביל #1: ♠️{r1['spade']} ♥️{r1['heart']} ♦️{r1['diamond']} ♣️{r1['club']}\n"
-                f"🔹 צירוף מוביל #2: ♠️{r2['spade']} ♥️{r2['heart']} ♦️{r2['diamond']} ♣️{r2['club']}"
-                + m_txt
+                f"היי {nick}, נתוני הארכיון עבור {d.get('name', 'היום')}:\n"
+                f"1. ♠️{r1['spade']} ♥️{r1['heart']} ♦️{r1['diamond']} ♣️{r1['club']}\n"
+                f"2. ♠️{r2['spade']} ♥️{r2['heart']} ♦️{r2['diamond']} ♣️{r2['club']}"
             )
-        return f"היי {user_nick}! ארכיון הצ'אנס נטען כרגע — נסה שוב בעוד כמה שניות 🃏"
+        return f"היי {nick}, ארכיון הצ'אנס עדיין נטען."
 
-    if any(k in low for k in ["ווינר", "כדורגל", "שערים", "משחק"]) and (addressed_to_bot or "?" in low or "תן" in low or "מה " in low):
-        days = WINNER_REF.get("days", [])
-        if days and days[0].get("games"):
-            g = days[0]["games"][0]
-            return (
-                f"היי {user_nick}! המשחק החם ביותר בתוכניית הווינר להיום ({days[0]['date']}):\n"
-                f"⚽ {g['home']} נגד {g['away']} (שעה {g['time']}) • ממוצע {g['avg']} שערים למשחק!"
-            )
-        return f"היי {user_nick}! סורק כרגע את משחקי הווינר להיום ⚽"
-
-    if addressed_to_bot or "?" in low or any(k in low for k in ["בוקר טוב", "ערב טוב", "לילה טוב", "שבת שלום", "מה נשמע", "מה קורה", "מה שלומך"]):
-        clean_q = re.sub(r"\bבוט\b[,:!?\s]*", "", text, flags=re.IGNORECASE).strip()
-        if not clean_q:
-            clean_q = "מה נשמע"
-        return fetch_ai_response_fast(user_nick, clean_q)
-
+    if to_bot or "?" in low:
+        clean = re.sub(r"בוט[,:!?\s]*", "", text).strip() or text
+        return ask_gemini(nick, clean)
     return None
 
-def async_bot_worker(user_nick, text):
-    try:
-        reply = build_bot_reply(user_nick, text)
-        if reply:
-            with CHAT_LOCK:
-                add_bot_message(reply)
-    except Exception:
-        pass
-        # --- BLOCK 3 ---
+def bot_worker(nick, text):
+    reply = make_reply(nick, text)
+    if reply:
+        with CHAT_LOCK:
+            add_bot(reply)
+
 def init_chat(app, winner_data, chance_data):
     global WINNER_REF, CHANCE_REF
     WINNER_REF = winner_data
     CHANCE_REF = chance_data
     with CHAT_LOCK:
         if not CHAT_MESSAGES:
-            add_bot_message("ברוכים הבאים לחדר הקהילה הפעיל 24/7 (גיל 18+ בלבד)! 💬 כאן כולם רואים את ההודעות של כולם בזמן אמת. אפשר לשוחח על כל נושא שבעולם, לשאול אותי כל שאלה ('בוט ...'), ולשתף המלצות צ'אנס וווינר!")
+            add_bot("ברוכים הבאים לחדר הקהילה 24/7 (18+). כתבו 'בוט' לפני כל שאלה.")
     app.register_blueprint(chat_bp)
 
 @chat_bp.route("/api/chat/state", methods=["GET"])
-def api_chat_state():
-    ip = get_client_ip()
-    now_ts = time.time()
-    nick_q = request.args.get("nick", "").strip()[:20]
+def chat_state():
+    ip = client_ip()
+    now = time.time()
+    nick = request.args.get("nick", "").strip()[:20]
     with CHAT_LOCK:
-        if nick_q:
-            ACTIVE_USERS[ip] = {"nick": nick_q, "last_seen": now_ts}
-        online_cnt = sum(1 for u in ACTIVE_USERS.values() if now_ts - u["last_seen"] < 90)
+        if nick:
+            ACTIVE_USERS[ip] = {"nick": nick, "last_seen": now}
+        online = sum(1 for u in ACTIVE_USERS.values() if now - u["last_seen"] < 90)
         rec = IP_VIOLATIONS.get(ip, {"strikes": 0, "muted_until": 0})
-        mute_rem = max(0, int(rec["muted_until"] - now_ts))
-        public_msgs = [{k: v for k, v in m.items() if k != "ip"} for m in CHAT_MESSAGES[-80:]]
+        msgs = [{k: v for k, v in m.items() if k != "ip"} for m in CHAT_MESSAGES[-80:]]
         return jsonify({
-            "messages": public_msgs,
-            "online": max(1, online_cnt),
-            "mute_seconds": mute_rem,
+            "messages": msgs,
+            "online": max(1, online),
+            "mute_seconds": max(0, int(rec["muted_until"] - now)),
             "strikes": rec.get("strikes", 0)
         })
 
 @chat_bp.route("/api/chat/send", methods=["POST"])
-def api_chat_send():
-    ip = get_client_ip()
-    now_ts = time.time()
-    payload = request.get_json(silent=True) or {}
-    nick = str(payload.get("nick", "")).strip()[:20] or "אורח"
-    text = str(payload.get("text", "")).strip()[:400]
-    color = str(payload.get("color", "#4cc9f0")).strip()[:15]
-    font = str(payload.get("font", "modern")).strip()[:15]
-
+def chat_send():
+    ip = client_ip()
+    now = time.time()
+    data = request.get_json(silent=True) or {}
+    nick = str(data.get("nick", "")).strip()[:20] or "אורח"
+    text = str(data.get("text", "")).strip()[:400]
     if not text:
-        return jsonify({"ok": False, "error": "הודעה ריקה"}), 400
+        return jsonify({"ok": False}), 400
 
     with CHAT_LOCK:
-        ACTIVE_USERS[ip] = {"nick": nick, "last_seen": now_ts}
-        rec = IP_VIOLATIONS.get(ip, {"strikes": 0, "muted_until": 0, "nick": nick})
+        ACTIVE_USERS[ip] = {"nick": nick, "last_seen": now}
+        rec = IP_VIOLATIONS.get(ip, {"strikes": 0, "muted_until": 0})
+        if rec["muted_until"] > now:
+            return jsonify({"ok": False, "muted": True, "mute_seconds": int(rec["muted_until"] - now)})
 
-        if rec["muted_until"] > now_ts:
-            rem = int(rec["muted_until"] - now_ts)
-            return jsonify({"ok": False, "muted": True, "mute_seconds": rem, "strikes": rec["strikes"]})
-
-        violation = check_message_violation(text)
-        if violation:
-            rec["strikes"] = rec.get("strikes", 0) + 1
-            rec["nick"] = nick
+        bad = find_violation(text)
+        if bad:
+            rec["strikes"] += 1
             CHAT_MESSAGES[:] = [m for m in CHAT_MESSAGES if m.get("ip") != ip]
+            wait = 120 if rec["strikes"] <= 5 else 86400
+            rec["muted_until"] = now + wait
+            IP_VIOLATIONS[ip] = rec
+            add_bot(f"⚠️ {nick}: ההודעה נמחקה ({bad}). אזהרה {rec['strikes']}/5.")
+            return jsonify({"ok": False, "muted": True, "mute_seconds": wait})
 
-            if rec["strikes"] <= 5:
-                rec["muted_until"] = now_ts + 120
-                IP_VIOLATIONS[ip] = rec
-                add_bot_message(f"⚠️ אזהרה {rec['strikes']} מתוך 5 למשתמש {nick}: ההודעה נמחקה עקב {violation}. הושתקת ל-2 דקות! (בהפרה ה-6 תיחסם ל-24 שעות).")
-                return jsonify({"ok": False, "muted": True, "mute_seconds": 120, "strikes": rec["strikes"]})
-            else:
-                rec["muted_until"] = now_ts + 86400
-                IP_VIOLATIONS[ip] = rec
-                add_bot_message(f"🚫 המשתמש {nick} הגיע ל-6 הפרות תקנון ({violation}). כל הודעותיו נמחקו והוא הושתק ל-24 שעות!")
-                return jsonify({"ok": False, "muted": True, "mute_seconds": 86400, "strikes": rec["strikes"]})
-
-        now_str = get_il_now().strftime("%H:%M")
         CHAT_MESSAGES.append({
-            "id": int(now_ts * 1000) + len(CHAT_MESSAGES),
+            "id": int(now * 1000) + len(CHAT_MESSAGES),
             "ip": ip,
             "nick": nick,
-            "color": color,
-            "font": font,
+            "color": str(data.get("color", "#4cc9f0"))[:15],
+            "font": str(data.get("font", "modern"))[:15],
             "text": text,
-            "time": now_str,
+            "time": now_il().strftime("%H:%M"),
             "is_bot": False
         })
         if len(CHAT_MESSAGES) > 120:
             del CHAT_MESSAGES[:-120]
 
-    threading.Thread(target=async_bot_worker, args=(nick, text), daemon=True).start()
+    threading.Thread(target=bot_worker, args=(nick, text), daemon=True).start()
     return jsonify({"ok": True})
-    
