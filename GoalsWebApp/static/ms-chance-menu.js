@@ -19,9 +19,8 @@
     ".ms-gold-3d-txt {",
     "  display: inline-block; font-family: 'Heebo', Arial, sans-serif;",
     "  font-weight: 900; letter-spacing: 0.4px;",
-    "  background: linear-gradient(180deg, #FFF8D6 0%, #F5D061 36%, #D4AF37 68%, #8A620A 100%);",
-    "  -webkit-background-clip: text; background-clip: text; color: transparent;",
-    "  filter: drop-shadow(0 2px 0 #4A3203) drop-shadow(0 4px 0 #1F1401) drop-shadow(0 6px 10px rgba(0,0,0,0.9));",
+    "  color: #F5D061;",
+    "  text-shadow: 0 2px 0 #4A3203, 0 4px 10px rgba(0,0,0,0.9);",
     "}",
     ".ms-side-head {",
     "  text-align: center; font-size: 22px; padding-bottom: 6px;",
@@ -60,15 +59,16 @@
     "  font-family: Arial, sans-serif; font-size: 19px; font-weight: 900;",
     "  line-height: 1.45; letter-spacing: 0.4px;",
     "}",
+    ".ms-combo-ltr { direction: ltr; text-align: left; }",
     ".ms-slip-grid {",
     "  display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px;",
-    "  margin-top: 8px;",
+    "  margin-top: 8px; direction: ltr;",
     "}",
     ".ms-slip-cell {",
     "  background: #FFFFFF; color: #09090B; border: 1.5px solid #D4AF37;",
     "  border-radius: 10px; padding: 10px 6px; text-align: center;",
     "  font-family: Arial, sans-serif; font-weight: 900; font-size: 21px;",
-    "  line-height: 1.35;",
+    "  line-height: 1.35; direction: rtl;",
     "}",
     "@media (min-width: 980px) { body.ms-chance-mode { padding-right: 292px !important; } }",
     "@media (max-width: 979px) {",
@@ -79,8 +79,7 @@
     "}"
   ].join("\n");
   document.head.appendChild(style);
-
-  var DAYS = new Array(
+    var DAYS = new Array(
     { wd: 6, short: "א'", label: "יום ראשון" },
     { wd: 0, short: "ב'", label: "יום שני" },
     { wd: 1, short: "ג'", label: "יום שלישי" },
@@ -115,11 +114,13 @@
   var st = {
     opt: "",
     amount: 20,
+    dailyDay: todayObj,
     autoDay: todayObj,
     autoGame: "rav",
     archive: null
   };
-    var bar = document.createElement("aside");
+
+  var bar = document.createElement("aside");
   bar.id = "ms-chance-corner-bar";
   bar.innerHTML =
     '<div class="ms-side-head"><span class="ms-gold-3d-txt">תפריט צ\'אנס</span></div>' +
@@ -226,8 +227,7 @@
       methods: new Array(method)
     };
   }
-
-  function extractPools(dayData) {
+    function extractPools(dayData) {
     var pools = {
       spade: new Array(),
       heart: new Array(),
@@ -258,22 +258,30 @@
     });
     return pools;
   }
+
   function renderDaily() {
     loadArchive().then(function (arch) {
-      var dayData = normalizeDayData(arch, todayObj);
+      var curDay = st.dailyDay;
+      var dayData = normalizeDayData(arch, curDay);
       var regs = dayData.regular_5 || new Array();
       var pools = extractPools(dayData);
       var sh = SHAPES[st.amount] || new Array(2, 2, 1, 1);
 
+      var dayBtns = DAYS.map(function (d) {
+        var cls = "ms-chip" + (curDay.wd === d.wd ? " ms-on" : "");
+        return '<button type="button" class="' + cls + '" data-dday="' + d.wd + '">' +
+          d.short + "</button>";
+      }).join("");
+
       var listHtml = regs.length
         ? regs.map(function (r, idx) {
-            return '<div class="ms-card-box">#' + (idx + 1) +
-              "  ♠ " + (r.spade || "-") +
-              "  •  ♥ " + (r.heart || "-") +
-              "  •  ♦ " + (r.diamond || "-") +
-              "  •  ♣ " + (r.club || "-") + "</div>";
+            return '<div class="ms-card-box ms-combo-ltr">#' + (idx + 1) +
+              " &nbsp; ♠ " + (r.spade || "-") +
+              " &nbsp;•&nbsp; ♥ " + (r.heart || "-") +
+              " &nbsp;•&nbsp; ♦ " + (r.diamond || "-") +
+              " &nbsp;•&nbsp; ♣ " + (r.club || "-") + "</div>";
           }).join("")
-        : '<div class="ms-card-box">אין עדיין צירופים טעונים עבור ' + todayObj.label + ".</div>";
+        : '<div class="ms-card-box">אין עדיין צירופים טעונים עבור ' + curDay.label + ".</div>";
 
       var methodsHtml = new Array(0, 1).map(function (mIdx) {
         var cells = SUITS.map(function (s, sIdx) {
@@ -286,7 +294,7 @@
             s.label + "<br>" + picked.join(", ") + "</div>";
         }).join("");
         return '<div class="ms-card-box"><strong>שיטה #' + (mIdx + 1) +
-          " (" + st.amount + " ₪ • " + todayObj.label + ")</strong>" +
+          " (" + st.amount + " ₪ • " + curDay.label + ")</strong>" +
           '<div class="ms-slip-grid">' + cells + "</div></div>";
       }).join("");
 
@@ -297,11 +305,20 @@
       }).join("");
 
       stage.innerHTML =
-        '<div class="ms-st-title">המלצות יומיות רב צ\'אנס — ' + todayObj.label + "</div>" +
+        '<div class="ms-st-title">המלצות יומיות רב צ\'אנס — ' + curDay.label + "</div>" +
+        '<div class="ms-st-row">' + dayBtns + "</div>" +
         listHtml +
         '<div class="ms-st-title" style="margin-top:12px;">2 שיטות לבחירה מאותה סטטיסטיקה לפי סכום</div>' +
         '<div class="ms-st-row">' + amtBtns + "</div>" +
         methodsHtml;
+
+      stage.querySelectorAll("[data-dday]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var wd = Number(btn.getAttribute("data-dday"));
+          st.dailyDay = DAYS.find(function (d) { return d.wd === wd; }) || DAYS[0];
+          renderDaily();
+        });
+      });
 
       stage.querySelectorAll("[data-amt]").forEach(function (btn) {
         btn.addEventListener("click", function () {
@@ -386,6 +403,7 @@
       tab.classList.contains("ms-chip") ||
       tab.hasAttribute("data-agame") ||
       tab.hasAttribute("data-aday") ||
+      tab.hasAttribute("data-dday") ||
       tab.hasAttribute("data-reroll") ||
       tab.hasAttribute("data-amt")
     ) {
