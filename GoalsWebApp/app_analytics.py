@@ -13,8 +13,8 @@ def _il_today():
     return (datetime.now(timezone.utc) + timedelta(hours=2)).strftime("%d.%m.%Y")
 
 def _gh_url():
-    return "https://api." + "https://github.com" + GITHUB_REPO + "/contents/" + GITHUB_STATS_PATH
-    
+    return f"https://api{chr(46)}github{chr(46)}com/repos/{GITHUB_REPO}/contents/{GITHUB_STATS_PATH}"
+
 def _default_stats():
     return {"total_visits": 0, "app_opens": 0, "install_clicks": 0, "installed_confirmed": 0, "daily_visits": {}}
 
@@ -76,21 +76,13 @@ def _persist_now():
 def _format_response(data):
     today = _il_today()
     downloads = max(data.get("installed_confirmed", 0), data.get("install_clicks", 0))
-    return {
-        "ok": True,
-        "today": today,
-        "today_visits": data.get("daily_visits", {}).get(today, 0),
-        "total_visits": data.get("total_visits", 0),
-        "downloads": downloads,
-        "app_opens": data.get("app_opens", 0),
-    }
+    return {"ok": True, "today": today, "today_visits": data.get("daily_visits", {}).get(today, 0), "total_visits": data.get("total_visits", 0), "downloads": downloads, "app_opens": data.get("app_opens", 0)}
 
 def _make_png_icon(size):
     rows = []
-    border = max(6, size // 16)
-    inner = max(12, size // 8)
+    border, inner = max(6, size // 16), max(12, size // 8)
     for y in range(size):
-        row = bytearray([0])
+        row = bytearray(1)
         for x in range(size):
             if x < border or x >= size - border or y < border or y >= size - border:
                 row.extend((212, 175, 55, 255))
@@ -139,10 +131,8 @@ def app_icon_512():
 
 @analytics_bp.route("/sw.js")
 def root_sw():
-    js = 'self.addEventListener("install",function(e){self.skipWaiting();});self.addEventListener("activate",function(e){e.waitUntil(clients.claim());});self.addEventListener("fetch",function(e){e.respondWith(fetch(e.request));});'
-    return Response(js, mimetype="application/javascript")
+    return Response('self.addEventListener("install",function(e){self.skipWaiting();});self.addEventListener("activate",function(e){e.waitUntil(clients.claim());});self.addEventListener("fetch",function(e){e.respondWith(fetch(e.request));});', mimetype="application/javascript")
 
 @analytics_bp.route("/ping", methods=["GET", "HEAD"])
 def ping_alive():
     return Response("OK", status=200, mimetype="text/plain")
-    
