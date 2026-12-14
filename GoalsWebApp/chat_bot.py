@@ -25,7 +25,7 @@ CHANCE_REF = {}
 WINNER_REF = {}
 
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "").strip()
-GITHUB_REPO = os.environ.get("GITHUB_REPO", "maor12321/mabul-shearim").strip()
+GITHUB_REPO = os.environ.get("GITHUB_REPO", "efratlavie/mabul-shearim").strip()
 GITHUB_CHAT_PATH = os.environ.get("GITHUB_CHAT_PATH", "GoalsWebApp/chat_history.json").strip()
 
 def _prune_24h(msgs):
