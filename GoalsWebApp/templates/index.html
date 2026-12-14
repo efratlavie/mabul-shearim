@@ -1,4 +1,3 @@
-<!-- BLOCK 1 -->
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
@@ -45,8 +44,7 @@
         .card-bottom { border-top: 1px solid #331318; padding-top: 10px; margin-top: 10px; display: flex; justify-content: space-between; font-size: 14px; font-weight: bold; }
         .stat-highlight { color: #ff4d67; }
         .empty-msg { text-align: center; background: rgba(29, 12, 15, 0.93); border: 2px solid #3a151b; padding: 28px; border-radius: 16px; color: #d4b8bc; font-size: 16px; }
-        <!-- BLOCK 2 -->
-        .chance-wrapper { display: none; width: 100%; max-width: 1180px; gap: 18px; align-items: flex-start; }
+                .chance-wrapper { display: none; width: 100%; max-width: 1180px; gap: 18px; align-items: flex-start; }
         .chance-wrapper.active { display: flex; flex-wrap: wrap; }
         .chance-sidebar { flex: 1 1 340px; width: 100%; background: rgba(255, 255, 255, 0.96); color: #111111; border: 4px solid #0077b6; border-radius: 18px; padding: 14px; }
         .sidebar-title { font-size: 19px; font-weight: 900; color: #023e8a; margin: 0 0 10px 0; border-bottom: 3px solid #90e0ef; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
@@ -93,8 +91,7 @@
         .card-cell.marked-green { background: #007f5f; color: #ffffff; border-color: #004b23; }
         .card-cell.marked-green .oval { background: #ffffff; border-color: #ffffff; }
         .summary-bar { background: #111111; color: #ffffff; border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 16px; font-weight: 900; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-        <!-- BLOCK 3 -->
-        .chat-wrapper { display: none; width: 100%; max-width: 960px; background: linear-gradient(160deg, rgba(22, 18, 36, 0.96), rgba(14, 11, 24, 0.97)); border: 3px solid #7209b7; border-radius: 24px; overflow: hidden; box-shadow: 0 15px 40px rgba(0, 0, 0, 0.75); }
+                .chat-wrapper { display: none; width: 100%; max-width: 960px; background: linear-gradient(160deg, rgba(22, 18, 36, 0.96), rgba(14, 11, 24, 0.97)); border: 3px solid #7209b7; border-radius: 24px; overflow: hidden; box-shadow: 0 15px 40px rgba(0, 0, 0, 0.75); }
         .chat-wrapper.active { display: flex; flex-direction: column; }
         .chat-header { background: linear-gradient(90deg, #3a0ca3, #7209b7); padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
         .chat-title-area h2 { margin: 0; font-size: 20px; font-weight: 900; color: #ffffff; display: flex; align-items: center; gap: 8px; }
@@ -141,15 +138,14 @@
         }
     </style>
 </head>
-<!-- BLOCK 4 -->
 <body>
     <div class="main-nav">
-        <button class="balloon-tab active-soccer" id="nav-soccer" onclick="switchMainTab('soccer')">⚽ מבול שערים – ווינר</button>
+        <button class="balloon-tab" id="nav-soccer" onclick="switchMainTab('soccer')">⚽ מבול שערים – ווינר</button>
         <button class="balloon-tab" id="nav-chance" onclick="switchMainTab('chance')">🃏 צ'אנס ורב-צ'אנס • המלצות ושיטות</button>
         <button class="balloon-tab" id="nav-chat" onclick="switchMainTab('chat')">💬 חדר קהילה פעיל 24/7 (18+)</button>
     </div>
 
-    <div id="section-soccer" style="width: 100%;">
+    <div id="section-soccer" style="width: 100%; display: none;">
         <div class="tabs" id="tabs">
             {% for day in data.days %}
             <button class="tab-btn {% if loop.first %}active{% endif %}" onclick="showDay({{ loop.index0 }}, this)">{{ day.date }} 📅</button>
@@ -208,8 +204,7 @@
             <div id="ticket-container"></div>
         </main>
     </div>
-    <!-- BLOCK 5 -->
-    <div id="section-chat" class="chat-wrapper">
+      <div id="section-chat" class="chat-wrapper">
         <div id="age-gate-box" style="padding: 36px 20px; text-align: center; background: radial-gradient(circle, #2b1947, #120d21);">
             <div style="font-size: 46px; margin-bottom: 10px;">🔞</div>
             <h2 style="margin: 0 0 10px 0; font-size: 24px; font-weight: 900; color: #ffd166;">הכניסה לחדר הקהילה מותרת לגילאי 18+ בלבד</h2>
@@ -266,8 +261,7 @@
     </div>
 
     <div class="footer-note">עודכן לאחרונה: {{ data.last_updated or 'טוען נתונים...' }}</div>
-    <!-- BLOCK 6 -->
-    <script>
+        <script>
         const CHANCE_DATA = {{ chance.by_weekday | tojson | safe }} || {};
         let currentWd = "{{ today_wd }}";
         let formMode = "regular";
@@ -300,6 +294,8 @@
         }
 
         function switchMainTab(tab) {
+            var vipPanel = document.getElementById("vip-tab-panel");
+            if (vipPanel) vipPanel.style.display = "none";
             document.getElementById("section-soccer").style.display = tab === "soccer" ? "block" : "none";
             document.getElementById("section-chance").classList.toggle("active", tab === "chance");
             document.getElementById("section-chat").classList.toggle("active", tab === "chat");
@@ -321,7 +317,7 @@
             const box = btn.closest('.card').querySelector('.info-box');
             box.style.display = box.style.display === 'block' ? 'none' : 'block';
         }
-        // --- BLOCK 7 ---
+
         function selectWeekday(wd) {
             currentWd = wd;
             const d = CHANCE_DATA[currentWd];
@@ -399,8 +395,7 @@
             }
             renderTicket();
         }
-        // --- BLOCK 8 ---
-        function renderChanceUI() {
+                    function renderChanceUI() {
             const wdBox = document.getElementById("wd-buttons");
             wdBox.innerHTML = "";
             for (let d of WD_ORDER) {
@@ -463,7 +458,7 @@
             }
             renderTicket();
         }
-        // --- BLOCK 9 ---
+
         function renderTicket() {
             const isGreen = formMode === "system";
             const mark = isGreen ? "marked-green" : "marked-blue";
@@ -582,10 +577,7 @@
             ticket.appendChild(bar);
             container.appendChild(ticket);
         }
-השתמשי בקוד בזהירות.
-
-    <!-- BLOCK 10 -->
-        let chatColor = "#4cc9f0";
+                    let chatColor = "#4cc9f0";
         let lastChatCount = 0;
         const EMOJIS = Array.of("😀", "😂", "🔥", "🍀", "💰", "🎯", "♠️", "♥️", "♦️", "♣️", "⚽", "🏆", "👏", "🙏", "🤝", "💯", "👍", "🎉");
 
@@ -713,7 +705,7 @@
             }
         }, 4000);
     </script>
-    <!-- BLOCK 11A -->
+    <!-- BLOCK 9A -->
 <style>
   #vip-tab-panel, #vip-tab-panel * { box-sizing: border-box; }
   #vip-tab-panel {
@@ -785,7 +777,7 @@
   </div>
   <div id="vip-methods-output" style="display:none;margin-top:8px;"></div>
 </section>
-<!-- BLOCK 11B -->
+<!-- BLOCK 9B -->
 <script>
 window.vipState = { type: "rav", amount: "20", amounts: [], data: null };
 
@@ -802,6 +794,12 @@ window.vipMoveTop = function () {
   navBtn.type = "button";
   navBtn.textContent = "👑 מועדון VIP";
   navBtn.onclick = function () {
+    document.getElementById("section-soccer").style.display = "none";
+    document.getElementById("section-chance").classList.remove("active");
+    document.getElementById("section-chat").classList.remove("active");
+    document.getElementById("nav-soccer").className = "balloon-tab";
+    document.getElementById("nav-chance").className = "balloon-tab";
+    document.getElementById("nav-chat").className = "balloon-tab";
     panel.style.display = "block";
     panel.scrollIntoView({ behavior: "smooth", block: "start" });
   };
@@ -925,10 +923,10 @@ window.vipRender = function () {
   [["rav", "👑 שיטות רב-צ'אנס"], ["c3", "שיטות צ'אנס 3"]].forEach(function (pair) {
     var b = document.createElement("button");
     b.type = "button";
-    var act = st.type === pair[0];
+    var act = st.type === pair.at(0);
     b.style.cssText = "width:100%;padding:9px 10px;margin-bottom:6px;border-radius:9px;border:1.5px solid #d4af37;background:" + (act ? "linear-gradient(135deg,#f5d061,#b8860b)" : "#141414") + ";color:" + (act ? "#0a0a0a" : "#fff") + ";font-weight:bold;font-size:13px;cursor:pointer;";
-    b.textContent = pair[1];
-    b.onclick = function () { window.vipState.type = pair[0]; window.vipRender(); };
+    b.textContent = pair.at(1);
+    b.onclick = function () { window.vipState.type = pair.at(0); window.vipRender(); };
     aside.appendChild(b);
   });
 
@@ -996,7 +994,7 @@ window.openVipNow = async function () {
 
 window.vipMoveTop();
 </script>
-<!-- BLOCK 12 -->
+<!-- BLOCK 10 -->
 <link href="https://googleapis.com" rel="stylesheet">
 <style>
   :root { --ms-bg: #070709; --ms-gold: #D4AF37; --ms-text: #F5F5F5; }
@@ -1079,6 +1077,19 @@ window.vipMoveTop();
     if (target) target.click();
   }
 
+  function findDateRow() {
+    var els = Array.prototype.slice.call(document.querySelectorAll("button, a"));
+    var dateBtn = els.find(function (el) {
+      return /\b\d{2}\.\d{2}\.\d{4}\b/.test((el.textContent || "").trim());
+    });
+    return dateBtn && dateBtn.parentElement ? dateBtn.parentElement : null;
+  }
+
+  function setWinnerDatesVisible(show) {
+    var row = findDateRow();
+    if (row) row.classList.toggle("ms-hide-winner-dates", !show);
+  }
+
   function styleCategoryRow() {
     var vipBtn = document.getElementById("vip-top-nav-btn");
     if (!vipBtn || !vipBtn.parentElement) return;
@@ -1096,21 +1107,32 @@ window.vipMoveTop();
   }
 
   function fixChanceOrderInDom() {
-    var container = document.getElementById("section-chance");
-    if (!container) return;
-    var nodes = container.querySelectorAll("div, span, button");
+    var nodes = document.querySelectorAll("div, span, button");
     nodes.forEach(function (el) {
       if (el.children.length > 0) return;
       var txt = (el.textContent || "").trim();
       var m = txt.match(/^(#\d+)\s*.*?♠️?\s*([0-9JQKA]+)\s*.*?♥️?\s*([0-9JQKA]+)\s*.*?♦️?\s*([0-9JQKA]+)\s*.*?♣️?\s*([0-9JQKA]+)$/);
       if (m) {
         el.style.direction = "ltr";
-        el.textContent = "♣️" + m[5] + "  ♦️" + m[4] + "  ♥️" + m[3] + "  ♠️" + m[2] + "  " + m[1];
+        el.textContent = "♣️" + m.at(5) + "  ♦️" + m.at(4) + "  ♥️" + m.at(3) + "  ♠️" + m.at(2) + "  " + m.at(1);
+      }
+    });
+  }
+
+  function toggleChanceSideDrawer(show) {
+    var all = Array.prototype.slice.call(document.body.children);
+    all.forEach(function (el) {
+      var t = (el.textContent || "");
+      if (t.indexOf("תפריט צ'אנס") !== -1 && el.id !== "ms-luxury-hero" && el.id !== "section-chance") {
+        el.style.display = show ? "" : "none";
       }
     });
   }
 
   function initHero3D() {
+    setWinnerDatesVisible(false);
+    toggleChanceSideDrawer(false);
+
     if (!document.getElementById("ms-luxury-hero")) {
       var hero = document.createElement("div");
       hero.id = "ms-luxury-hero";
@@ -1124,8 +1146,8 @@ window.vipMoveTop();
         var b = document.createElement("button");
         b.type = "button";
         b.className = "ms-grid-btn";
-        b.setAttribute("data-ms-go", pair[0]);
-        b.textContent = pair[1];
+        b.setAttribute("data-ms-go", pair.at(0));
+        b.textContent = pair.at(1);
         qGrid.appendChild(b);
       });
       hero.appendChild(h1);
@@ -1134,13 +1156,12 @@ window.vipMoveTop();
 
       var bnav = document.createElement("nav");
       bnav.id = "ms-bottom-nav";
-      [["winner", "⚽", "ווינר", true], ["chance", "🃏", "צ'אנס", false], ["vip", "👑", "VIP", false], ["chat", "💬", "קהילה", false]].forEach(function (it) {
+      [["winner", "⚽", "ווינר"], ["chance", "🃏", "צ'אנס"], ["vip", "👑", "VIP"], ["chat", "💬", "קהילה"]].forEach(function (it) {
         var b = document.createElement("button");
         b.type = "button";
-        if (it[3]) b.className = "ms-active";
-        b.setAttribute("data-ms-go", it[0]);
-        var s1 = document.createElement("span"); s1.textContent = it[1];
-        var s2 = document.createElement("span"); s2.textContent = it[2];
+        b.setAttribute("data-ms-go", it.at(0));
+        var s1 = document.createElement("span"); s1.textContent = it.at(1);
+        var s2 = document.createElement("span"); s2.textContent = it.at(2);
         b.appendChild(s1); b.appendChild(s2);
         bnav.appendChild(b);
       });
@@ -1153,6 +1174,8 @@ window.vipMoveTop();
           bnav.querySelectorAll("button").forEach(function (b) {
             b.classList.toggle("ms-active", b.getAttribute("data-ms-go") === key);
           });
+          setWinnerDatesVisible(key === "winner");
+          toggleChanceSideDrawer(key === "chance");
           if (key === "vip") {
             var vipBtn = document.getElementById("vip-top-nav-btn");
             if (vipBtn) vipBtn.click();
@@ -1162,6 +1185,25 @@ window.vipMoveTop();
         });
       });
     }
+
+    document.addEventListener("click", function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest("button, a") : null;
+      if (!btn) return;
+      var row = findDateRow();
+      if (row && row.contains(btn)) return;
+      var txt = (btn.textContent || "").trim();
+      if (/ווינר/.test(txt)) {
+        setWinnerDatesVisible(true);
+        toggleChanceSideDrawer(false);
+      } else if (/צ'אנס|צאנס/.test(txt)) {
+        setWinnerDatesVisible(false);
+        toggleChanceSideDrawer(true);
+      } else if (/VIP|קהילה|צ'אט|חדר/.test(txt)) {
+        setWinnerDatesVisible(false);
+        toggleChanceSideDrawer(false);
+      }
+    });
+
     styleCategoryRow();
     fixChanceOrderInDom();
   }
