@@ -1,3 +1,4 @@
+<!-- BLOCK 1 -->
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
@@ -27,7 +28,7 @@
         .balloon-tab.active-soccer { background: linear-gradient(135deg, #e51937, #b30e26); border-color: #ff7a8e; box-shadow: 0 0 20px rgba(229, 25, 55, 0.6); }
         .balloon-tab.active-chance { background: linear-gradient(135deg, #0077b6, #0096c7); border-color: #90e0ef; box-shadow: 0 0 20px rgba(0, 150, 199, 0.6); }
         .balloon-tab.active-chat { background: linear-gradient(135deg, #6a00f4, #8900f2); border-color: #d8bbff; box-shadow: 0 0 20px rgba(137, 0, 242, 0.6); }
-                .tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; }
         .tab-btn { background: rgba(36, 16, 19, 0.92); color: #ffffff; border: 2px solid #4a1c22; padding: 10px 20px; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; }
         .tab-btn.active { background: #e51937; border-color: #ff4d67; }
         .container { width: 100%; max-width: 760px; margin: 0 auto; }
@@ -44,7 +45,8 @@
         .card-bottom { border-top: 1px solid #331318; padding-top: 10px; margin-top: 10px; display: flex; justify-content: space-between; font-size: 14px; font-weight: bold; }
         .stat-highlight { color: #ff4d67; }
         .empty-msg { text-align: center; background: rgba(29, 12, 15, 0.93); border: 2px solid #3a151b; padding: 28px; border-radius: 16px; color: #d4b8bc; font-size: 16px; }
-                .chance-wrapper { display: none; width: 100%; max-width: 1180px; gap: 18px; align-items: flex-start; }
+        <!-- BLOCK 2 -->
+        .chance-wrapper { display: none; width: 100%; max-width: 1180px; gap: 18px; align-items: flex-start; }
         .chance-wrapper.active { display: flex; flex-wrap: wrap; }
         .chance-sidebar { flex: 1 1 340px; width: 100%; background: rgba(255, 255, 255, 0.96); color: #111111; border: 4px solid #0077b6; border-radius: 18px; padding: 14px; }
         .sidebar-title { font-size: 19px; font-weight: 900; color: #023e8a; margin: 0 0 10px 0; border-bottom: 3px solid #90e0ef; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
@@ -91,7 +93,8 @@
         .card-cell.marked-green { background: #007f5f; color: #ffffff; border-color: #004b23; }
         .card-cell.marked-green .oval { background: #ffffff; border-color: #ffffff; }
         .summary-bar { background: #111111; color: #ffffff; border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 16px; font-weight: 900; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-                .chat-wrapper { display: none; width: 100%; max-width: 960px; background: linear-gradient(160deg, rgba(22, 18, 36, 0.96), rgba(14, 11, 24, 0.97)); border: 3px solid #7209b7; border-radius: 24px; overflow: hidden; box-shadow: 0 15px 40px rgba(0, 0, 0, 0.75); }
+        <!-- BLOCK 3 -->
+        .chat-wrapper { display: none; width: 100%; max-width: 960px; background: linear-gradient(160deg, rgba(22, 18, 36, 0.96), rgba(14, 11, 24, 0.97)); border: 3px solid #7209b7; border-radius: 24px; overflow: hidden; box-shadow: 0 15px 40px rgba(0, 0, 0, 0.75); }
         .chat-wrapper.active { display: flex; flex-direction: column; }
         .chat-header { background: linear-gradient(90deg, #3a0ca3, #7209b7); padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
         .chat-title-area h2 { margin: 0; font-size: 20px; font-weight: 900; color: #ffffff; display: flex; align-items: center; gap: 8px; }
@@ -138,6 +141,7 @@
         }
     </style>
 </head>
+<!-- BLOCK 4 -->
 <body>
     <div class="main-nav">
         <button class="balloon-tab active-soccer" id="nav-soccer" onclick="switchMainTab('soccer')">⚽ מבול שערים – ווינר</button>
@@ -204,7 +208,8 @@
             <div id="ticket-container"></div>
         </main>
     </div>
-      <div id="section-chat" class="chat-wrapper">
+    <!-- BLOCK 5 -->
+    <div id="section-chat" class="chat-wrapper">
         <div id="age-gate-box" style="padding: 36px 20px; text-align: center; background: radial-gradient(circle, #2b1947, #120d21);">
             <div style="font-size: 46px; margin-bottom: 10px;">🔞</div>
             <h2 style="margin: 0 0 10px 0; font-size: 24px; font-weight: 900; color: #ffd166;">הכניסה לחדר הקהילה מותרת לגילאי 18+ בלבד</h2>
@@ -261,7 +266,8 @@
     </div>
 
     <div class="footer-note">עודכן לאחרונה: {{ data.last_updated or 'טוען נתונים...' }}</div>
-        <script>
+    <!-- BLOCK 6 -->
+    <script>
         const CHANCE_DATA = {{ chance.by_weekday | tojson | safe }} || {};
         let currentWd = "{{ today_wd }}";
         let formMode = "regular";
@@ -272,10 +278,10 @@
         let selectedCards = { spade: Array.of("A"), heart: Array.of("K"), diamond: Array.of("10"), club: Array.of("7") };
         const ALL_CARDS = Array.of("7", "8", "9", "10", "J", "Q", "K", "A");
         const SUITS = Array.of(
-            { key: "spade", name: "עלה", symbol: "♠️", color: "suit-black" },
-            { key: "heart", name: "לב", symbol: "♥️", color: "suit-red" },
+            { key: "club", name: "תלתן", symbol: "♣️", color: "suit-black" },
             { key: "diamond", name: "יהלום", symbol: "♦️", color: "suit-red" },
-            { key: "club", name: "תלתן", symbol: "♣️", color: "suit-black" }
+            { key: "heart", name: "לב", symbol: "♥️", color: "suit-red" },
+            { key: "spade", name: "עלה", symbol: "♠️", color: "suit-black" }
         );
         const WD_ORDER = Array.of(
             { id: "6", label: "א'" }, { id: "0", label: "ב'" }, { id: "1", label: "ג'" },
@@ -315,7 +321,8 @@
             const box = btn.closest('.card').querySelector('.info-box');
             box.style.display = box.style.display === 'block' ? 'none' : 'block';
         }
-                    function selectWeekday(wd) {
+        // --- BLOCK 7 ---
+        function selectWeekday(wd) {
             currentWd = wd;
             const d = CHANCE_DATA[currentWd];
             if (d && d.regular_5 && d.regular_5.length && d.regular_5.at(0).spade !== "-") {
@@ -392,7 +399,8 @@
             }
             renderTicket();
         }
-                    function renderChanceUI() {
+        // --- BLOCK 8 ---
+        function renderChanceUI() {
             const wdBox = document.getElementById("wd-buttons");
             wdBox.innerHTML = "";
             for (let d of WD_ORDER) {
@@ -418,7 +426,7 @@
                 item.onclick = () => applyRegularRec(i);
                 const top = document.createElement("div");
                 top.className = "cards-ltr";
-                top.textContent = "#" + r.rank + "   ♠️" + r.spade + "   ♥️" + r.heart + "   ♦️" + r.diamond + "   ♣️" + r.club;
+                top.textContent = "♣️" + r.club + "   ♦️" + r.diamond + "   ♥️" + r.heart + "   ♠️" + r.spade + "   #" + r.rank;
                 const sub = document.createElement("div");
                 sub.className = "rec-sub";
                 sub.textContent = r.freq;
@@ -443,7 +451,7 @@
                     const c = document.createElement("div");
                     c.className = "cards-ltr";
                     c.style.cssText = "font-size:16px; margin-top:4px;";
-                    c.textContent = "♠️(" + m.spade.join(",") + ") ♥️(" + m.heart.join(",") + ") ♦️(" + m.diamond.join(",") + ") ♣️(" + m.club.join(",") + ")";
+                    c.textContent = "♣️(" + m.club.join(",") + ") ♦️(" + m.diamond.join(",") + ") ♥️(" + m.heart.join(",") + ") ♠️(" + m.spade.join(",") + ")";
                     const sub = document.createElement("div");
                     sub.className = "rec-sub";
                     sub.textContent = m.desc;
@@ -455,7 +463,8 @@
             }
             renderTicket();
         }
-                    function renderTicket() {
+        // --- BLOCK 9 ---
+        function renderTicket() {
             const isGreen = formMode === "system";
             const mark = isGreen ? "marked-green" : "marked-blue";
             const sel = isGreen ? "selected-green" : "selected-blue";
@@ -573,7 +582,10 @@
             ticket.appendChild(bar);
             container.appendChild(ticket);
         }
-                    let chatColor = "#4cc9f0";
+השתמשי בקוד בזהירות.
+
+    <!-- BLOCK 10 -->
+        let chatColor = "#4cc9f0";
         let lastChatCount = 0;
         const EMOJIS = Array.of("😀", "😂", "🔥", "🍀", "💰", "🎯", "♠️", "♥️", "♦️", "♣️", "⚽", "🏆", "👏", "🙏", "🤝", "💯", "👍", "🎉");
 
@@ -701,7 +713,7 @@
             }
         }, 4000);
     </script>
-<!-- ## === BLOCK 1: VIP HTML PANEL === -->
+    <!-- BLOCK 11A -->
 <style>
   #vip-tab-panel, #vip-tab-panel * { box-sizing: border-box; }
   #vip-tab-panel {
@@ -754,40 +766,27 @@
 </style>
 
 <section id="vip-tab-panel" dir="rtl">
-  <div style="display:flex;justify-content:space-between;align-items:center;
-    flex-wrap:wrap;gap:6px;border-bottom:1px solid #3f3f46;
-    padding-bottom:10px;margin-bottom:12px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;border-bottom:1px solid #3f3f46;padding-bottom:10px;margin-bottom:12px;">
     <div>
-      <h3 style="margin:0 0 3px;color:#f5d061;font-size:18px;">
-        👑 מועדון VIP — שיטות מאוטומטים יומיים
-      </h3>
-      <p style="margin:0;color:#d4d4d8;font-size:13px;">
-        רק מי שמקבל את קוד הגישה לקטגוריית ה-VIP יורשה לצפות בהמלצות.
-      </p>
+      <h3 style="margin:0 0 3px;color:#f5d061;font-size:18px;">👑 מועדון VIP — שיטות מאוטומטים יומיים</h3>
+      <p style="margin:0;color:#d4d4d8;font-size:13px;">רק מי שמקבל את קוד הגישה לקטגוריית ה-VIP יורשה לצפות בהמלצות.</p>
     </div>
-    <span style="background:#18181b;border:1px solid #d4af37;color:#f5d061;
-      padding:3px 10px;border-radius:999px;font-size:11px;font-weight:bold;">
-      GOLD • BLACK • WHITE
-    </span>
+    <span style="background:#18181b;border:1px solid #d4af37;color:#f5d061;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:bold;">GOLD • BLACK • WHITE</span>
   </div>
   <div id="vip-auth-box" style="display:flex;gap:8px;flex-wrap:wrap;">
     <input id="vip-code-field" type="password" placeholder="קוד גישה ל-VIP"
       onkeydown="if(event.key==='Enter'){event.preventDefault();window.openVipNow();}"
-      style="padding:10px 14px;border-radius:9px;border:1px solid #d4af37;
-      background:#141414;color:#fff;font-size:14px;">
+      style="padding:10px 14px;border-radius:9px;border:1px solid #d4af37;background:#141414;color:#fff;font-size:14px;">
     <button id="vip-enter-btn" type="button" onclick="window.openVipNow()"
-      style="padding:10px 20px;border-radius:9px;border:none;
-      background:linear-gradient(135deg,#f5d061,#b8860b);
-      color:#0a0a0a;font-weight:bold;font-size:14px;cursor:pointer;">
+      style="padding:10px 20px;border-radius:9px;border:none;background:linear-gradient(135deg,#f5d061,#b8860b);color:#0a0a0a;font-weight:bold;font-size:14px;cursor:pointer;">
       כניסה לשיטת VIP
     </button>
     <span id="vip-auth-msg" style="color:#f87171;align-self:center;font-size:13px;"></span>
   </div>
   <div id="vip-methods-output" style="display:none;margin-top:8px;"></div>
 </section>
-<!-- ## === END BLOCK 1 === -->
+<!-- BLOCK 11B -->
 <script>
-// ## === BLOCK 2: VIP JS LOADER ===
 window.vipState = { type: "rav", amount: "20", amounts: [], data: null };
 
 window.vipMoveTop = function () {
@@ -812,9 +811,7 @@ window.vipMoveTop = function () {
     if (box.parentNode) box.parentNode.insertBefore(panel, box.nextSibling);
     Array.prototype.slice.call(box.querySelectorAll("button, a")).forEach(function (tab) {
       if (tab.id !== "vip-top-nav-btn") {
-        tab.addEventListener("click", function () {
-          panel.style.display = "none";
-        });
+        tab.addEventListener("click", function () { panel.style.display = "none"; });
       }
     });
   } else if (document.body.firstChild) {
@@ -823,54 +820,150 @@ window.vipMoveTop = function () {
   }
 };
 
-window.vipBuildSlip = function (m, isRav, dt) {
+window.vipBuildSlipNode = function (m, isRav, dt) {
   var cards = ["7", "8", "9", "10", "J", "Q", "K", "A"];
   var suits = [
-    { key: "עלה", sym: "♠", col: "#0a0a0a" },
-    { key: "לב", sym: "♥", col: "#991b1b" },
+    { key: "תלתן", sym: "♣", col: "#0a0a0a" },
     { key: "יהלום", sym: "♦", col: "#991b1b" },
-    { key: "תלתן", sym: "♣", col: "#0a0a0a" }
+    { key: "לב", sym: "♥", col: "#991b1b" },
+    { key: "עלה", sym: "♠", col: "#0a0a0a" }
   ];
   if (!isRav) suits = suits.filter(function (s) { return m.suits && m.suits[s.key]; });
-  var rows = suits.map(function (s) {
+
+  var wrap = document.createElement("div");
+  wrap.style.cssText = "padding:2px;border-radius:15px;margin-bottom:14px;background:linear-gradient(135deg,#f5d061,#78590e,#f5d061,#18181b);";
+  var inner = document.createElement("div");
+  inner.style.cssText = "border-radius:13px;overflow:hidden;background:#fafafa;";
+
+  var hdr = document.createElement("div");
+  hdr.style.cssText = "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:9px 12px;background:#0a0a0a;color:#f5d061;font-weight:bold;font-size:13px;border-bottom:1.5px solid #d4af37;";
+  var hLeft = document.createElement("span");
+  hLeft.textContent = "👑 " + (isRav ? "רב-צ'אנס" : "צ'אנס 3") + " VIP #" + m.id + " • " + m.direction;
+  var hRight = document.createElement("span");
+  hRight.style.cssText = "background:#fff;color:#0a0a0a;border:1px solid #d4af37;border-radius:999px;padding:2px 9px;font-size:11px;";
+  hRight.textContent = "פריסה " + m.layout + (m.note ? " • " + m.note : "");
+  hdr.appendChild(hLeft);
+  hdr.appendChild(hRight);
+  inner.appendChild(hdr);
+
+  var bodyBox = document.createElement("div");
+  bodyBox.style.cssText = "padding:9px 10px;background:#f4f4f5;";
+  suits.forEach(function (s) {
     var raw = (m.suits && m.suits[s.key]) ? String(m.suits[s.key]) : "";
     var picked = raw.split(",").map(function (x) { return x.trim(); }).filter(Boolean);
-    var badge = picked.length > 1
-      ? '<span style="background:#0a0a0a;color:#f5d061;border:1px solid #d4af37;font-size:10px;font-weight:bold;padding:1px 7px;border-radius:999px;">חיזוק ×' + picked.length + '</span>'
-      : '<span style="color:#52525b;font-size:10px;font-weight:bold;">בסיס</span>';
-    var cells = cards.map(function (c) {
+    var row = document.createElement("div");
+    row.className = "vip-suit-row";
+    var lbl = document.createElement("div");
+    lbl.className = "vip-suit-label";
+    var sName = document.createElement("div");
+    sName.style.cssText = "color:" + s.col + ";font-weight:bold;font-size:13px;";
+    sName.textContent = s.sym + " " + s.key;
+    var badge = document.createElement("span");
+    if (picked.length > 1) {
+      badge.style.cssText = "background:#0a0a0a;color:#f5d061;border:1px solid #d4af37;font-size:10px;font-weight:bold;padding:1px 7px;border-radius:999px;";
+      badge.textContent = "חיזוק ×" + picked.length;
+    } else {
+      badge.style.cssText = "color:#52525b;font-size:10px;font-weight:bold;";
+      badge.textContent = "בסיס";
+    }
+    lbl.appendChild(sName);
+    lbl.appendChild(badge);
+    row.appendChild(lbl);
+
+    var cWrap = document.createElement("div");
+    cWrap.className = "vip-cards-wrap";
+    cards.forEach(function (c) {
       var on = picked.indexOf(c) !== -1;
-      var bg = on ? "linear-gradient(180deg,#18181b,#09090b)" : "#fff";
-      var fg = on ? "#f5d061" : "#18181b";
-      var bd = on ? "#d4af37" : "#d4d4d8";
-      var bar = on ? "#d4af37" : "#a1a1aa";
-      return '<div class="vip-card-cell" style="background:' + bg + ';color:' + fg + ';border:1.5px solid ' + bd + ';"><div>' + c + '</div><div style="width:12px;height:4px;background:' + bar + ';border-radius:3px;margin:3px auto 0;"></div></div>';
-    }).join("");
-    return '<div class="vip-suit-row"><div class="vip-suit-label"><div style="color:' + s.col + ';font-weight:bold;font-size:13px;">' + s.sym + ' ' + s.key + '</div><div>' + badge + '</div></div><div class="vip-cards-wrap">' + cells + '</div></div>';
-  }).join("");
-  var kind = isRav ? "רב-צ'אנס" : "צ'אנס 3";
-  var note = m.note ? " • " + m.note : "";
-  return '<div style="padding:2px;border-radius:15px;margin-bottom:14px;background:linear-gradient(135deg,#f5d061,#78590e,#f5d061,#18181b);"><div style="border-radius:13px;overflow:hidden;background:#fafafa;"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:9px 12px;background:#0a0a0a;color:#f5d061;font-weight:bold;font-size:13px;border-bottom:1.5px solid #d4af37;"><span>👑 ' + kind + ' VIP #' + m.id + ' • ' + m.direction + '</span><span style="background:#fff;color:#0a0a0a;border:1px solid #d4af37;border-radius:999px;padding:2px 9px;font-size:11px;">פריסה ' + m.layout + note + '</span></div><div style="padding:9px 10px;background:#f4f4f5;">' + rows + '</div><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 12px;background:#0a0a0a;color:#fff;font-weight:bold;font-size:12px;border-top:1.5px solid #d4af37;"><span>תאריך: ' + dt + '</span><span>יחידה: 5 ₪</span><span style="background:linear-gradient(135deg,#f5d061,#b8860b);color:#0a0a0a;padding:3px 11px;border-radius:7px;font-size:13px;">מחיר שיטה: ' + m.price + ' ₪</span></div></div></div>';
+      var cell = document.createElement("div");
+      cell.className = "vip-card-cell";
+      cell.style.cssText = "background:" + (on ? "linear-gradient(180deg,#18181b,#09090b)" : "#fff") + ";color:" + (on ? "#f5d061" : "#18181b") + ";border:1.5px solid " + (on ? "#d4af37" : "#d4d4d8") + ";";
+      var topC = document.createElement("div");
+      topC.textContent = c;
+      var bar = document.createElement("div");
+      bar.style.cssText = "width:12px;height:4px;background:" + (on ? "#d4af37" : "#a1a1aa") + ";border-radius:3px;margin:3px auto 0;";
+      cell.appendChild(topC);
+      cell.appendChild(bar);
+      cWrap.appendChild(cell);
+    });
+    row.appendChild(cWrap);
+    bodyBox.appendChild(row);
+  });
+  inner.appendChild(bodyBox);
+
+  var ftr = document.createElement("div");
+  ftr.style.cssText = "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 12px;background:#0a0a0a;color:#fff;font-weight:bold;font-size:12px;border-top:1.5px solid #d4af37;";
+  var f1 = document.createElement("span"); f1.textContent = "תאריך: " + dt;
+  var f2 = document.createElement("span"); f2.textContent = "יחידה: 5 ₪";
+  var f3 = document.createElement("span");
+  f3.style.cssText = "background:linear-gradient(135deg,#f5d061,#b8860b);color:#0a0a0a;padding:3px 11px;border-radius:7px;font-size:13px;";
+  f3.textContent = "מחיר שיטה: " + m.price + " ₪";
+  ftr.appendChild(f1); ftr.appendChild(f2); ftr.appendChild(f3);
+  inner.appendChild(ftr);
+  wrap.appendChild(inner);
+  return wrap;
 };
 
 window.vipRender = function () {
   var st = window.vipState;
   var out = document.getElementById("vip-methods-output");
+  out.innerHTML = "";
   var isRav = st.type === "rav";
   var map = isRav ? st.data.rav_by_amount : st.data.c3_by_amount;
   var list = map[st.amount] || [];
   var dt = st.data.updated_at || "";
-  function tBtn(k, lbl) {
-    var act = st.type === k;
-    return '<button type="button" onclick="window.vipState.type=\'' + k + '\';window.vipRender();" style="width:100%;padding:9px 10px;margin-bottom:6px;border-radius:9px;border:1.5px solid #d4af37;background:' + (act ? "linear-gradient(135deg,#f5d061,#b8860b)" : "#141414") + ';color:' + (act ? "#0a0a0a" : "#fff") + ';font-weight:bold;font-size:13px;cursor:pointer;">' + lbl + '</button>';
-  }
-  var aBtns = st.amounts.map(function (a) {
+
+  var layout = document.createElement("div");
+  layout.className = "vip-layout";
+  var aside = document.createElement("aside");
+  aside.className = "vip-sidebar";
+
+  var tTitle = document.createElement("div");
+  tTitle.style.cssText = "color:#f5d061;font-weight:bold;font-size:12px;margin-bottom:6px;";
+  tTitle.textContent = "1. סוג שיטה";
+  aside.appendChild(tTitle);
+
+  [["rav", "👑 שיטות רב-צ'אנס"], ["c3", "שיטות צ'אנס 3"]].forEach(function (pair) {
+    var b = document.createElement("button");
+    b.type = "button";
+    var act = st.type === pair[0];
+    b.style.cssText = "width:100%;padding:9px 10px;margin-bottom:6px;border-radius:9px;border:1.5px solid #d4af37;background:" + (act ? "linear-gradient(135deg,#f5d061,#b8860b)" : "#141414") + ";color:" + (act ? "#0a0a0a" : "#fff") + ";font-weight:bold;font-size:13px;cursor:pointer;";
+    b.textContent = pair[1];
+    b.onclick = function () { window.vipState.type = pair[0]; window.vipRender(); };
+    aside.appendChild(b);
+  });
+
+  var aTitle = document.createElement("div");
+  aTitle.style.cssText = "color:#f5d061;font-weight:bold;font-size:12px;margin:10px 0 6px;";
+  aTitle.textContent = "2. מחיר שיטה";
+  aside.appendChild(aTitle);
+
+  var grid = document.createElement("div");
+  grid.className = "vip-amt-grid";
+  st.amounts.forEach(function (a) {
     var k = String(a);
     var act = st.amount === k;
-    return '<button type="button" onclick="window.vipState.amount=\'' + k + '\';window.vipRender();" style="padding:8px 6px;border-radius:8px;border:' + (act ? "2px solid #f5d061" : "1px solid #52525b") + ';background:' + (act ? "#fff" : "#141414") + ';color:' + (act ? "#0a0a0a" : "#f5d061") + ';font-weight:bold;font-size:13px;cursor:pointer;">' + a + ' ₪</button>';
-  }).join("");
-  var slips = list.map(function (m) { return window.vipBuildSlip(m, isRav, dt); }).join("");
-  out.innerHTML = '<div class="vip-layout"><aside class="vip-sidebar"><div style="color:#f5d061;font-weight:bold;font-size:12px;margin-bottom:6px;">1. סוג שיטה</div>' + tBtn("rav", "👑 שיטות רב-צ'אנס") + tBtn("c3", "שיטות צ'אנס 3") + '<div style="color:#f5d061;font-weight:bold;font-size:12px;margin:10px 0 6px;">2. מחיר שיטה</div><div class="vip-amt-grid">' + aBtns + '</div></aside><div class="vip-main"><div style="color:#fff;font-weight:bold;font-size:15px;margin-bottom:10px;border-bottom:1px solid #d4af37;padding-bottom:6px;">' + (isRav ? "שיטות רב-צ'אנס" : "שיטות צ'אנס 3") + ' • ' + st.amount + ' ₪ (' + list.length + ' שיטות מהאוטומטים)</div>' + slips + '</div></div>';
+    var b = document.createElement("button");
+    b.type = "button";
+    b.style.cssText = "padding:8px 6px;border-radius:8px;border:" + (act ? "2px solid #f5d061" : "1px solid #52525b") + ";background:" + (act ? "#fff" : "#141414") + ";color:" + (act ? "#0a0a0a" : "#f5d061") + ";font-weight:bold;font-size:13px;cursor:pointer;";
+    b.textContent = a + " ₪";
+    b.onclick = function () { window.vipState.amount = k; window.vipRender(); };
+    grid.appendChild(b);
+  });
+  aside.appendChild(grid);
+  layout.appendChild(aside);
+
+  var main = document.createElement("div");
+  main.className = "vip-main";
+  var mHdr = document.createElement("div");
+  mHdr.style.cssText = "color:#fff;font-weight:bold;font-size:15px;margin-bottom:10px;border-bottom:1px solid #d4af37;padding-bottom:6px;";
+  mHdr.textContent = (isRav ? "שיטות רב-צ'אנס" : "שיטות צ'אנס 3") + " • " + st.amount + " ₪ (" + list.length + " שיטות מהאוטומטים)";
+  main.appendChild(mHdr);
+
+  list.forEach(function (m) {
+    main.appendChild(window.vipBuildSlipNode(m, isRav, dt));
+  });
+  layout.appendChild(main);
+  out.appendChild(layout);
 };
 
 window.openVipNow = async function () {
@@ -902,161 +995,80 @@ window.openVipNow = async function () {
 };
 
 window.vipMoveTop();
-// ## === END BLOCK 2 ===
 </script>
-<!-- ## === BLOCK: LUXURY SPORTS THEME (3D METALLIC GOLD) === -->
-<link rel="preconnect" href="https://googleapis.com">
-<link rel="preconnect" href="https://gstatic.com" crossorigin>
+<!-- BLOCK 12 -->
 <link href="https://googleapis.com" rel="stylesheet">
-
 <style>
-  :root {
-    --ms-bg: #070709;
-    --ms-card: #111115;
-    --ms-gold: #D4AF37;
-    --ms-gold-hi: #FFF1B8;
-    --ms-gold-lo: #8B6508;
-    --ms-text: #F5F5F5;
-  }
-
+  :root { --ms-bg: #070709; --ms-gold: #D4AF37; --ms-text: #F5F5F5; }
   html, body {
     font-family: 'Heebo', Arial, sans-serif !important;
-    background-color: var(--ms-bg) !important;
+    background: #070709 url('/static/Screenshot_20261213_161954_ChatGPT.jpg') center / cover no-repeat fixed !important;
     color: var(--ms-text) !important;
     overflow-x: hidden !important;
     max-width: 100vw !important;
     padding-bottom: 72px !important;
   }
-
   body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background:
-      radial-gradient(circle at 50% 8%, rgba(212, 175, 55, 0.20), transparent 52%),
-      linear-gradient(180deg, rgba(7, 7, 9, 0.72), rgba(7, 7, 9, 0.90)),
-      url('/static/bg.jpg') center / cover no-repeat;
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(rgba(7, 7, 9, 0.58), rgba(7, 7, 9, 0.78)),
+                url('/static/Screenshot_20261213_161954_ChatGPT.jpg') center / cover no-repeat !important;
   }
-
   #ms-luxury-hero {
-    max-width: 920px;
-    width: calc(100% - 20px);
-    margin: 14px auto 16px;
-    padding: 24px 16px 20px;
-    border-radius: 14px;
-    border: 1px solid rgba(212, 175, 55, 0.55);
-    background:
-      radial-gradient(ellipse at 50% 0%, rgba(212, 175, 55, 0.22), transparent 62%),
-      linear-gradient(180deg, #121216 0%, #070709 100%);
-    box-shadow:
-      0 14px 36px rgba(0, 0, 0, 0.75),
-      inset 0 1px 0 rgba(255, 241, 184, 0.25);
-    text-align: center;
+    max-width: 920px; width: calc(100% - 20px); margin: 14px auto 16px; padding: 20px 14px 18px;
+    border-radius: 14px; border: 1.5px solid rgba(212, 175, 55, 0.65);
+    background: linear-gradient(180deg, #141418 0%, #070709 100%);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.8); text-align: center;
   }
-
   #ms-hero-title {
-    margin: 0 0 18px;
-    direction: ltr;
+    margin: 0 0 16px; direction: ltr;
     font-family: 'Montserrat', 'Heebo', sans-serif !important;
-    font-size: clamp(27px, 6.2vw, 48px);
-    font-weight: 900;
-    letter-spacing: 1.4px;
-    line-height: 1.08;
-    background: linear-gradient(
-      180deg,
-      #FFF6CC 0%,
-      #F5D061 28%,
-      #D4AF37 56%,
-      #8A620A 86%,
-      #593D04 100%
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    filter:
-      drop-shadow(0 2px 0 #5c4005)
-      drop-shadow(0 4px 0 #2e1f02)
-      drop-shadow(0 8px 14px rgba(0, 0, 0, 0.9))
-      drop-shadow(0 0 18px rgba(212, 175, 55, 0.28));
+    font-size: clamp(24px, 6.2vw, 44px) !important; font-weight: 900; letter-spacing: 1px; line-height: 1.1;
+    color: #F5D061 !important;
+    text-shadow: 0 2px 0 #785306, 0 4px 10px rgba(0, 0, 0, 0.95) !important;
+    -webkit-font-smoothing: antialiased !important;
   }
-
-  #ms-quick-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    max-width: 520px;
-    margin: 0 auto;
-  }
-
+  #ms-quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 520px; margin: 0 auto; }
   .ms-grid-btn {
-    padding: 13px 12px;
-    border-radius: 10px !important;
-    border: 1px solid rgba(212, 175, 55, 0.65);
-    background: linear-gradient(180deg, #1b1b21 0%, #0d0d11 100%);
-    color: #FFF1B8;
-    font-family: 'Heebo', Arial, sans-serif !important;
-    font-weight: 900;
-    font-size: 16px;
-    letter-spacing: 0.3px;
-    cursor: pointer;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
-    box-shadow:
-      0 4px 12px rgba(0, 0, 0, 0.6),
-      inset 0 1px 0 rgba(255, 241, 184, 0.22);
+    padding: 12px 10px; border-radius: 11px !important; font-family: 'Heebo', Arial, sans-serif !important;
+    font-weight: 900; font-size: 16px; cursor: pointer; -webkit-font-smoothing: antialiased !important;
   }
-
-  .ms-grid-btn.ms-primary {
-    background: linear-gradient(180deg, #F5D061 0%, #C59B27 55%, #8F6B10 100%);
-    color: #09090B;
-    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
-    border-color: #FFF1B8;
+  #ms-quick-grid > button:nth-child(odd) {
+    background: linear-gradient(180deg, #FFFFFF 0%, #E4E4E7 100%) !important;
+    border: 1.5px solid #FFFFFF !important; color: #09090B !important;
+    box-shadow: 0 3px 0 #9CA3AF, 0 6px 14px rgba(0, 0, 0, 0.7) !important;
   }
-
+  #ms-quick-grid > button:nth-child(even) {
+    background: linear-gradient(180deg, #FFF6CC 0%, #F5D061 45%, #B8860B 100%) !important;
+    border: 1.5px solid #FFF1B8 !important; color: #140D00 !important;
+    box-shadow: 0 3px 0 #5C4005, 0 6px 14px rgba(0, 0, 0, 0.75) !important;
+  }
   #ms-bottom-nav {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    z-index: 9990;
-    height: 58px;
-    background: rgba(7, 7, 9, 0.96);
-    border-top: 1px solid rgba(212, 175, 55, 0.45);
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    direction: rtl;
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 9990; height: 58px;
+    background: rgba(7, 7, 9, 0.97); border-top: 1px solid rgba(212, 175, 55, 0.5);
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); direction: rtl;
   }
-
   #ms-bottom-nav button {
-    background: transparent !important;
-    border: none !important;
-    color: #A1A1AA;
-    font-family: 'Heebo', Arial, sans-serif !important;
-    font-size: 12px;
-    font-weight: 700;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    cursor: pointer;
+    background: transparent !important; border: none !important; color: #A1A1AA;
+    font-family: 'Heebo', Arial, sans-serif !important; font-size: 12px; font-weight: 800;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer;
   }
-
-  #ms-bottom-nav button.ms-active {
-    color: #F5D061;
-  }
-
-  #vip-support-fab {
-    bottom: 70px !important;
-  }
-  #vip-support-modal {
-    bottom: 122px !important;
+  #ms-bottom-nav button.ms-active { color: #F5D061; }
+  .ms-hide-winner-dates { display: none !important; }
+  @media (max-width: 720px) {
+    .main-nav {
+      display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important; width: 100% !important; padding: 0 4px !important;
+    }
+    .main-nav > button, .main-nav > a, #vip-top-nav-btn {
+      width: 100% !important; font-size: 13.5px !important; padding: 10px 6px !important;
+      line-height: 1.25 !important; white-space: normal !important;
+      text-shadow: none !important; -webkit-font-smoothing: antialiased !important;
+    }
   }
 </style>
 
+<script src="/static/ms-chance-menu.js"></script>
 <script>
-// ## === BLOCK: 3D HERO & SINGLE PAIR NAV ===
 (function () {
   function clickTab(regex) {
     var items = Array.prototype.slice.call(document.querySelectorAll("button, a"));
@@ -1067,51 +1079,91 @@ window.vipMoveTop();
     if (target) target.click();
   }
 
-  function initHero3D() {
-    if (document.getElementById("ms-luxury-hero")) return;
-
-    var hero = document.createElement("div");
-    hero.id = "ms-luxury-hero";
-    hero.setAttribute("dir", "rtl");
-    hero.innerHTML =
-      '<h1 id="ms-hero-title">WINNER &amp; CHANCE</h1>' +
-      '<div id="ms-quick-grid">' +
-        '<button type="button" class="ms-grid-btn ms-primary" data-ms-go="winner">ווינר</button>' +
-        '<button type="button" class="ms-grid-btn" data-ms-go="chance">צ\'אנס</button>' +
-      '</div>';
-
-    document.body.insertBefore(hero, document.body.firstChild);
-
-    var bnav = document.createElement("nav");
-    bnav.id = "ms-bottom-nav";
-    bnav.innerHTML =
-      '<button type="button" class="ms-active" data-ms-go="winner"><span>⚽</span><span>ווינר</span></button>' +
-      '<button type="button" data-ms-go="chance"><span>🃏</span><span>צ\'אנס</span></button>' +
-      '<button type="button" data-ms-go="vip"><span>👑</span><span>VIP</span></button>' +
-      '<button type="button" data-ms-go="chat"><span>💬</span><span>קהילה</span></button>';
-    document.body.appendChild(bnav);
-
-    var map = {
-      winner: /ווינר/,
-      chance: /צ'אנס|צאנס/,
-      vip: /מועדון VIP/,
-      chat: /קהילה|צ'אט|חדר/
-    };
-
-    document.querySelectorAll("[data-ms-go]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var key = btn.getAttribute("data-ms-go");
-        bnav.querySelectorAll("button").forEach(function (b) {
-          b.classList.toggle("ms-active", b.getAttribute("data-ms-go") === key);
-        });
-        if (key === "vip") {
-          var vipBtn = document.getElementById("vip-top-nav-btn");
-          if (vipBtn) vipBtn.click();
-          return;
-        }
-        clickTab(map[key]);
-      });
+  function styleCategoryRow() {
+    var vipBtn = document.getElementById("vip-top-nav-btn");
+    if (!vipBtn || !vipBtn.parentElement) return;
+    var items = Array.prototype.slice.call(vipBtn.parentElement.querySelectorAll("button, a"));
+    items.forEach(function (el, idx) {
+      var isWhite = idx % 2 === 0;
+      el.style.setProperty("background", isWhite
+        ? "linear-gradient(180deg, #FFFFFF 0%, #E4E4E7 100%)"
+        : "linear-gradient(180deg, #FFF6CC 0%, #F5D061 45%, #B8860B 100%)", "important");
+      el.style.setProperty("border", isWhite ? "1.5px solid #FFFFFF" : "1.5px solid #FFF1B8", "important");
+      el.style.setProperty("color", isWhite ? "#09090B" : "#140D00", "important");
+      el.style.setProperty("font-weight", "900", "important");
+      el.style.setProperty("text-shadow", "none", "important");
     });
+  }
+
+  function fixChanceOrderInDom() {
+    var container = document.getElementById("section-chance");
+    if (!container) return;
+    var nodes = container.querySelectorAll("div, span, button");
+    nodes.forEach(function (el) {
+      if (el.children.length > 0) return;
+      var txt = (el.textContent || "").trim();
+      var m = txt.match(/^(#\d+)\s*.*?♠️?\s*([0-9JQKA]+)\s*.*?♥️?\s*([0-9JQKA]+)\s*.*?♦️?\s*([0-9JQKA]+)\s*.*?♣️?\s*([0-9JQKA]+)$/);
+      if (m) {
+        el.style.direction = "ltr";
+        el.textContent = "♣️" + m[5] + "  ♦️" + m[4] + "  ♥️" + m[3] + "  ♠️" + m[2] + "  " + m[1];
+      }
+    });
+  }
+
+  function initHero3D() {
+    if (!document.getElementById("ms-luxury-hero")) {
+      var hero = document.createElement("div");
+      hero.id = "ms-luxury-hero";
+      hero.setAttribute("dir", "rtl");
+      var h1 = document.createElement("h1");
+      h1.id = "ms-hero-title";
+      h1.textContent = "WINNER & CHANCE";
+      var qGrid = document.createElement("div");
+      qGrid.id = "ms-quick-grid";
+      [["winner", "ווינר"], ["chance", "צ'אנס"]].forEach(function (pair) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "ms-grid-btn";
+        b.setAttribute("data-ms-go", pair[0]);
+        b.textContent = pair[1];
+        qGrid.appendChild(b);
+      });
+      hero.appendChild(h1);
+      hero.appendChild(qGrid);
+      document.body.insertBefore(hero, document.body.firstChild);
+
+      var bnav = document.createElement("nav");
+      bnav.id = "ms-bottom-nav";
+      [["winner", "⚽", "ווינר", true], ["chance", "🃏", "צ'אנס", false], ["vip", "👑", "VIP", false], ["chat", "💬", "קהילה", false]].forEach(function (it) {
+        var b = document.createElement("button");
+        b.type = "button";
+        if (it[3]) b.className = "ms-active";
+        b.setAttribute("data-ms-go", it[0]);
+        var s1 = document.createElement("span"); s1.textContent = it[1];
+        var s2 = document.createElement("span"); s2.textContent = it[2];
+        b.appendChild(s1); b.appendChild(s2);
+        bnav.appendChild(b);
+      });
+      document.body.appendChild(bnav);
+
+      var map = { winner: /ווינר/, chance: /צ'אנס|צאנס/, vip: /מועדון VIP/, chat: /קהילה|צ'אט|חדר/ };
+      document.querySelectorAll("[data-ms-go]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var key = btn.getAttribute("data-ms-go");
+          bnav.querySelectorAll("button").forEach(function (b) {
+            b.classList.toggle("ms-active", b.getAttribute("data-ms-go") === key);
+          });
+          if (key === "vip") {
+            var vipBtn = document.getElementById("vip-top-nav-btn");
+            if (vipBtn) vipBtn.click();
+            return;
+          }
+          clickTab(map[key]);
+        });
+      });
+    }
+    styleCategoryRow();
+    fixChanceOrderInDom();
   }
 
   if (document.readyState === "loading") {
@@ -1119,164 +1171,11 @@ window.vipMoveTop();
   } else {
     initHero3D();
   }
-})();
-// ## === END BLOCK: 3D HERO & SINGLE PAIR NAV ===
-</script>
-<!-- ## === END BLOCK: LUXURY SPORTS THEME (3D METALLIC GOLD) === -->
- <!-- ## === BLOCK: FORCE NEW BACKGROUND === -->
-<style>
-  html, body {
-    background: #070709 url('/static/Screenshot_20261213_161954_ChatGPT.jpg') center / cover no-repeat fixed !important;
-  }
-  body::before {
-    background:
-      linear-gradient(rgba(7, 7, 9, 0.58), rgba(7, 7, 9, 0.78)),
-      url('/static/Screenshot_20261213_161954_ChatGPT.jpg') center / cover no-repeat !important;
-  }
-</style>
-<!-- ## === END BLOCK: FORCE NEW BACKGROUND === -->   
-<!-- ## === BLOCK: 3D ALTERNATING WHITE & GOLD CATEGORIES === -->
-<style>
-  /* קובייה אי-זוגית (1, 3): לבן תלת-ממדי */
-  #ms-quick-grid > button:nth-child(odd),
-  body > div button:nth-child(odd) {
-    background: linear-gradient(180deg, #FFFFFF 0%, #F1F1F4 58%, #D4D4D8 100%) !important;
-    border: 1.5px solid #FFFFFF !important;
-    border-radius: 11px !important;
-    box-shadow:
-      0 4px 0 #9CA3AF,
-      0 9px 18px rgba(0, 0, 0, 0.7),
-      inset 0 2px 0 rgba(255, 255, 255, 0.95) !important;
-    color: #09090B !important;
-    font-family: 'Heebo', Arial, sans-serif !important;
-    font-weight: 900 !important;
-    font-size: 16px !important;
-    letter-spacing: 0.3px !important;
-    text-shadow:
-      0 1px 0 #FFFFFF,
-      0 2px 0 #D4D4D8,
-      0 3px 5px rgba(0, 0, 0, 0.32) !important;
-    transition: transform 0.12s ease !important;
-  }
-
-  /* קובייה זוגית (2, 4): זהב מטאלי תלת-ממדי */
-  #ms-quick-grid > button:nth-child(even),
-  body > div button:nth-child(even) {
-    background: linear-gradient(180deg, #FFF6CC 0%, #F5D061 36%, #D4AF37 68%, #9A720C 100%) !important;
-    border: 1.5px solid #FFF1B8 !important;
-    border-radius: 11px !important;
-    box-shadow:
-      0 4px 0 #5C4005,
-      0 9px 18px rgba(0, 0, 0, 0.75),
-      inset 0 2px 0 rgba(255, 250, 220, 0.85) !important;
-    color: #140D00 !important;
-    font-family: 'Heebo', Arial, sans-serif !important;
-    font-weight: 900 !important;
-    font-size: 16px !important;
-    letter-spacing: 0.3px !important;
-    text-shadow:
-      0 1px 0 rgba(255, 246, 204, 0.85),
-      0 2px 0 rgba(138, 98, 10, 0.45),
-      0 3px 6px rgba(0, 0, 0, 0.35) !important;
-    transition: transform 0.12s ease !important;
-  }
-
-  #ms-quick-grid > button:active {
-    transform: translateY(2px) !important;
-  }
-</style>
-
-<script>
-// ## === BLOCK: APPLY 3D WHITE/GOLD ORDER TO CATEGORY BAR ===
-(function () {
-  function styleCategoryRow() {
-    var vipBtn = document.getElementById("vip-top-nav-btn");
-    if (!vipBtn || !vipBtn.parentElement) return;
-    var items = Array.prototype.slice.call(
-      vipBtn.parentElement.querySelectorAll("button, a")
-    );
-    items.forEach(function (el, idx) {
-      var isWhite = idx % 2 === 0;
-      el.style.setProperty("background-image", "none", "important");
-      el.style.setProperty(
-        "background",
-        isWhite
-          ? "linear-gradient(180deg, #FFFFFF 0%, #F1F1F4 58%, #D4D4D8 100%)"
-          : "linear-gradient(180deg, #FFF6CC 0%, #F5D061 36%, #D4AF37 68%, #9A720C 100%)",
-        "important"
-      );
-      el.style.setProperty(
-        "border",
-        isWhite ? "1.5px solid #FFFFFF" : "1.5px solid #FFF1B8",
-        "important"
-      );
-      el.style.setProperty(
-        "box-shadow",
-        isWhite
-          ? "0 4px 0 #9CA3AF, 0 8px 16px rgba(0,0,0,0.68), inset 0 2px 0 rgba(255,255,255,0.95)"
-          : "0 4px 0 #5C4005, 0 8px 16px rgba(0,0,0,0.72), inset 0 2px 0 rgba(255,250,220,0.85)",
-        "important"
-      );
-      el.style.setProperty("color", isWhite ? "#09090B" : "#140D00", "important");
-      el.style.setProperty("font-family", "'Heebo', Arial, sans-serif", "important");
-      el.style.setProperty("font-weight", "900", "important");
-      el.style.setProperty(
-        "text-shadow",
-        isWhite
-          ? "0 1px 0 #FFFFFF, 0 2px 0 #D4D4D8, 0 3px 5px rgba(0,0,0,0.3)"
-          : "0 1px 0 rgba(255,246,204,0.85), 0 2px 0 rgba(138,98,10,0.45), 0 3px 5px rgba(0,0,0,0.35)",
-        "important"
-      );
-    });
-  }
-
-  styleCategoryRow();
-  setTimeout(styleCategoryRow, 500);
-  setTimeout(styleCategoryRow, 1500);
-})();
-// ## === END BLOCK: APPLY 3D WHITE/GOLD ORDER TO CATEGORY BAR ===
-</script>
-<!-- ## === END BLOCK: 3D ALTERNATING WHITE & GOLD CATEGORIES === -->
-<script src="/static/ms-chance-menu.js"></script>
-    <!-- ## === BLOCK: SHOW WINNER DATES ONLY IN WINNER TAB === -->
-<style>
-  .ms-hide-winner-dates {
-    display: none !important;
-  }
-</style>
-<script>
-(function () {
-  function findDateRow() {
-    var els = Array.prototype.slice.call(document.querySelectorAll("button, a"));
-    var dateBtn = els.find(function (el) {
-      return /\b\d{2}\.\d{2}\.\d{4}\b/.test((el.textContent || "").trim());
-    });
-    return dateBtn && dateBtn.parentElement ? dateBtn.parentElement : null;
-  }
-
-  function setWinnerDatesVisible(show) {
-    var row = findDateRow();
-    if (row) {
-      row.classList.toggle("ms-hide-winner-dates", !show);
-    }
-  }
-
-  setWinnerDatesVisible(false);
-
-  document.addEventListener("click", function (e) {
-    var btn = e.target && e.target.closest ? e.target.closest("button, a") : null;
-    if (!btn) return;
-    var row = findDateRow();
-    if (row && row.contains(btn)) return;
-    var txt = (btn.textContent || "").trim();
-    if (/ווינר/.test(txt)) {
-      setWinnerDatesVisible(true);
-    } else if (/צ'אנס|צאנס|VIP|קהילה|צ'אט|חדר/.test(txt)) {
-      setWinnerDatesVisible(false);
-    }
-  });
+  setInterval(function () {
+    styleCategoryRow();
+    fixChanceOrderInDom();
+  }, 800);
 })();
 </script>
-<!-- ## === END BLOCK: SHOW WINNER DATES ONLY IN WINNER TAB === -->
 </body>
 </html>
