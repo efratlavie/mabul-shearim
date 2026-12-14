@@ -14,7 +14,7 @@ def _il_today():
 
 def _gh_url():
     return "https://api." + "https://github.com" + GITHUB_REPO + "/contents/" + GITHUB_STATS_PATH
-
+    
 def _default_stats():
     return {"total_visits": 0, "app_opens": 0, "install_clicks": 0, "installed_confirmed": 0, "daily_visits": {}}
 
