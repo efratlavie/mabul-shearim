@@ -1572,5 +1572,104 @@ window.vipMoveTop();
   }
 })();
 </script>
+<style id="ms-unified-3d-buttons">
+  /* איחוד צורה וצבעים תלת-ממד שחור-זהב לכל הכפתורים והקטגוריות */
+  .main-nav {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    width: 100% !important;
+    max-width: 920px !important;
+    margin: 0 auto 18px !important;
+    padding: 0 8px !important;
+  }
+
+  .main-nav > button,
+  .main-nav > a,
+  .balloon-tab,
+  #vip-top-nav-btn,
+  #ms-quick-grid > button,
+  #ms-install-app-bar > button {
+    border-radius: 14px !important;
+    background: linear-gradient(180deg, #24242b 0%, #111115 55%, #070709 100%) !important;
+    border: 1.5px solid #D4AF37 !important;
+    color: #F5D061 !important;
+    font-family: 'Heebo', Arial, sans-serif !important;
+    font-weight: 900 !important;
+    font-size: 15px !important;
+    line-height: 1.25 !important;
+    padding: 13px 10px !important;
+    text-align: center !important;
+    letter-spacing: 0 !important;
+    text-shadow: none !important;
+    -webkit-font-smoothing: antialiased !important;
+    -moz-osx-font-smoothing: grayscale !important;
+    box-shadow: inset 0 1px 0 rgba(255, 243, 176, 0.35), 0 4px 0 #6B4A06, 0 7px 14px rgba(0, 0, 0, 0.85) !important;
+    transform: translateY(0) !important;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease !important;
+  }
+
+  /* מצב לחיצה תלת-ממד */
+  .main-nav > button:active,
+  .balloon-tab:active,
+  #vip-top-nav-btn:active,
+  #ms-quick-grid > button:active,
+  #ms-install-app-bar > button:active {
+    transform: translateY(3px) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 243, 176, 0.25), 0 1px 0 #6B4A06, 0 3px 6px rgba(0, 0, 0, 0.8) !important;
+  }
+
+  /* קטגוריה פעילה מודגשת בזהב מלא וטקסט שחור חד */
+  .balloon-tab.active-soccer,
+  .balloon-tab.active-chance,
+  .balloon-tab.active-chat,
+  #vip-top-nav-btn.ms-vip-active {
+    background: linear-gradient(180deg, #FFF3B0 0%, #F5D061 48%, #B8860B 100%) !important;
+    border: 1.5px solid #FFF8D6 !important;
+    color: #09090B !important;
+    box-shadow: inset 0 1px 0 #FFFFFF, 0 4px 0 #5C3F04, 0 0 18px rgba(245, 208, 97, 0.45) !important;
+  }
+
+  /* התאמה חדה ונקייה למסכי נייד */
+  @media (max-width: 720px) {
+    .main-nav {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 9px !important;
+      padding: 0 6px !important;
+    }
+    .main-nav > button,
+    .main-nav > a,
+    .balloon-tab,
+    #vip-top-nav-btn,
+    #ms-quick-grid > button,
+    #ms-install-app-bar > button {
+      font-size: 14px !important;
+      padding: 12px 8px !important;
+      min-height: 48px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+  }
+</style>
+<script>
+(function () {
+  function syncUnifiedBtns() {
+    var vipPanel = document.getElementById("vip-tab-panel");
+    var vipBtn = document.getElementById("vip-top-nav-btn");
+    if (vipBtn && vipPanel) {
+      vipBtn.classList.toggle("ms-vip-active", vipPanel.style.display === "block");
+    }
+    document.querySelectorAll(".main-nav > button, .main-nav > a, #vip-top-nav-btn").forEach(function (el) {
+      el.style.removeProperty("background");
+      el.style.removeProperty("border");
+      el.style.removeProperty("color");
+      el.style.removeProperty("text-shadow");
+    });
+  }
+  setInterval(syncUnifiedBtns, 300);
+  syncUnifiedBtns();
+})();
+</script>
 </body>
 </html>
