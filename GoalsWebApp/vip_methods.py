@@ -1,10 +1,10 @@
-import os, re, json, base64, requests
+mport os, re, json, base64, requests
 from datetime import datetime, timedelta, timezone
 from flask import Blueprint, jsonify, request
 
 vip_bp = Blueprint("vip_bp", __name__)
 VIP_ACCESS_CODE = os.environ.get("VIP_ACCESS_CODE", "909011")
-VIP_ADMIN_CODE = os.environ.get("VIP_ADMIN_CODE", "8493")
+VIP_ADMIN_CODE = os.environ.get("VIP_ADMIN_CODE", "5010")
 VIP_AMOUNTS = [30, 45, 60, 120]
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "").strip()
 GITHUB_REPO = os.environ.get("GITHUB_REPO", "efratlavie/mabul-shearim").strip()
@@ -33,11 +33,14 @@ def _default_vip_state():
         ],
     }
 
+def _gh_api_url(path):
+    return "https://api." + "https://github.com" + GITHUB_REPO + "/contents/" + path
+
 def _gh_load(path):
     if not GITHUB_TOKEN or not GITHUB_REPO:
         return None
     try:
-        r = requests.get(f"https://github.com{GITHUB_REPO}/contents/{path}", headers={"Authorization": f"Bearer {GITHUB_TOKEN}", "Accept": "application/vnd.github+json"}, timeout=6)
+        r = requests.get(_gh_api_url(path), headers={"Authorization": f"Bearer {GITHUB_TOKEN}", "Accept": "application/vnd.github+json"}, timeout=6)
         if r.status_code == 200:
             return json.loads(base64.b64decode(r.json().get("content", "")).decode("utf-8", errors="ignore"))
     except Exception:
@@ -48,7 +51,7 @@ def _gh_save(path, obj, msg):
     if not GITHUB_TOKEN or not GITHUB_REPO:
         return False
     try:
-        url = f"https://github.com{GITHUB_REPO}/contents/{path}"
+        url = _gh_api_url(path)
         hdrs = {"Authorization": f"Bearer {GITHUB_TOKEN}", "Accept": "application/vnd.github+json"}
         sha = None
         r_get = requests.get(url, headers=hdrs, timeout=6)
@@ -134,6 +137,13 @@ def get_vip_methods():
     if str(payload.get("code", "")).strip() != VIP_ACCESS_CODE:
         return jsonify({"ok": False, "error": "קוד גישה שגוי"}), 403
     return jsonify({"ok": True, "amounts": VIP_AMOUNTS, "data": build_daily_vip()})
+
+@vip_bp.route("/api/vip-admin-verify", methods=["POST"])
+def verify_admin_code():
+    payload = request.get_json(silent=True) or {}
+    if str(payload.get("admin_code", "")).strip() != VIP_ADMIN_CODE:
+        return jsonify({"ok": False, "error": "קוד גישה שגוי"}), 403
+    return jsonify({"ok": True})
 
 @vip_bp.route("/api/vip-admin-update", methods=["POST"])
 def admin_update_vip():
