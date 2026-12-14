@@ -1464,5 +1464,113 @@ window.vipMoveTop();
   };
 })();
 </script>
+<script>
+(function () {
+  var LEGAL_TEXTS = {
+    warning: {
+      title: "⚠️ אזהרת הימורים והבהרה משפטית (18+)",
+      body: "1. השימוש באתר ובאפליקציה מותר לבגירים מעל גיל 18 בלבד.\n" +
+            "2. כל המידע, הסטטיסטיקות, הצירופים והשיטות המוצגים באתר (לרבות במועדון ה-VIP, בצ'אנס ובווינר) מבוססים על ניתוח נתונים היסטוריים וסטטיסטיים בלבד.\n" +
+            "3. אין הבטחת זכייה: המערכת אינה מבטיחה זכייה, רווח או תוצאה כלשהי, ואין לראות בתכנים המלצה פיננסית, ייעוץ או שידול להשתתפות בהימורים.\n" +
+            "4. אזהרת התמכרות: הימורים עלולים לגרום להתמכרות. האחריות המלאה על מילוי טפסים, גובה ההשקעה וההשתתפות בהגרלות או במשחקים חלה על המשתמש בלבד.\n" +
+            "5. אתר ואפליקציה זו הינם מיזם עצמאי ואינם קשורים, ממומנים או מאושרים על-ידי מפעל הפיס או המועצה להסדר ההימורים בספורט (טוטו-ווינר)."
+    },
+    terms: {
+      title: "📜 תקנון ותנאי שימוש",
+      body: "1. הכניסה והשימוש באתר ובאפליקציה מהווים הסכמה מלאה לתקנון זה והצהרה כי גיל המשתמש 18 ומעלה.\n" +
+            "2. שימוש אישי בלבד: התכנים, הטפסים ושיטות מועדון ה-VIP מיועדים לשימושו האישי של המשתמש בלבד. חל איסור מוחלט להעתיק, להפיץ, לפרסם מחדש או להעביר קודי גישה לצד שלישי.\n" +
+            "3. הנהלת האתר אינה אחראית לכל נזק כספי ישיר או עקיף שייגרם עקב הסתמכות על המידע המוצג.\n" +
+            "4. כללי חדר הקהילה: חל איסור מוחלט על קללות, איומים, הטרדות, פרסום קישורים לקבוצות חיצוניות או שיווק מנויים. הפרת הכללים תגרור מחיקת הודעות וחסימה.\n" +
+            "5. הנהלת האתר רשאית לעדכן, לשנות או להפסיק שירותים ותכנים בכל עת ללא הודעה מוקדמת."
+    },
+    privacy: {
+      title: "🔒 מדיניות פרטיות",
+      body: "1. האתר והאפליקציה מכבדים את פרטיות המשתמשים ואינם דורשים הזנת פרטים אישיים מזהים או פרטי אשראי לצורך גלישה.\n" +
+            "2. מידע טכני ואבטחה: לצורך אבטחת חדר הקהילה, מניעת הצפות (ספאם) ואכיפת תקנון החדר, המערכת שומרת זמנית נתונים טכניים בסיסיים (כגון כתובת IP וכינוי שבחר המשתמש).\n" +
+            "3. הודעות הצ'אט נשמרות למשך 24 שעות בלבד ונמחקות אוטומטית לאחר מכן.\n" +
+            "4. האתר מבצע ספירה סטטיסטית אנונימית של כניסות והתקנות אפליקציה לצורך שיפור השירות בלבד, ואינו מוכר או מעביר מידע לצדדים שלישיים."
+    }
+  };
+
+  function openLegalModal(key) {
+    var item = LEGAL_TEXTS[key];
+    if (!item) return;
+    var old = document.getElementById("ms-legal-modal");
+    if (old) old.remove();
+
+    var overlay = document.createElement("div");
+    overlay.id = "ms-legal-modal";
+    overlay.dir = "rtl";
+    overlay.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;padding:14px;";
+
+    var card = document.createElement("div");
+    card.style.cssText = "max-width:560px;width:100%;max-height:82vh;overflow-y:auto;background:#111115;border:2px solid #D4AF37;border-radius:16px;padding:18px;color:#F5F5F5;font-family:'Heebo',Arial,sans-serif;box-shadow:0 12px 35px rgba(0,0,0,0.9);";
+
+    var hdr = document.createElement("div");
+    hdr.style.cssText = "display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #3f3f46;padding-bottom:10px;margin-bottom:12px;";
+    var title = document.createElement("h3");
+    title.style.cssText = "margin:0;color:#F5D061;font-size:18px;font-weight:900;";
+    title.textContent = item.title;
+
+    var closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.textContent = "✕ סגור";
+    closeBtn.style.cssText = "background:#18181b;color:#F5D061;border:1px solid #D4AF37;border-radius:8px;padding:5px 10px;font-weight:bold;cursor:pointer;";
+    closeBtn.onclick = function () { overlay.remove(); };
+
+    hdr.appendChild(title);
+    hdr.appendChild(closeBtn);
+
+    var body = document.createElement("div");
+    body.style.cssText = "font-size:14px;line-height:1.75;white-space:pre-line;color:#E4E4E7;";
+    body.textContent = item.body;
+
+    card.appendChild(hdr);
+    card.appendChild(body);
+    overlay.appendChild(card);
+    overlay.addEventListener("click", function (e) { if (e.target === overlay) overlay.remove(); });
+    document.body.appendChild(overlay);
+  }
+
+  function mountLegalFooter() {
+    if (document.getElementById("ms-legal-footer")) return;
+    var box = document.createElement("footer");
+    box.id = "ms-legal-footer";
+    box.dir = "rtl";
+    box.style.cssText = "max-width:920px;width:calc(100% - 20px);margin:18px auto 12px;padding:12px 14px;border-radius:12px;background:rgba(10,10,14,0.94);border:1px solid rgba(212,175,55,0.5);text-align:center;font-family:'Heebo',Arial,sans-serif;";
+
+    var warnLine = document.createElement("div");
+    warnLine.style.cssText = "color:#F5D061;font-size:12.5px;font-weight:800;line-height:1.55;margin-bottom:8px;";
+    warnLine.textContent = "🔞 הכניסה והשימוש לבני 18+ בלבד • המידע באתר סטטיסטי בלבד ואין הבטחת זכייה • הימורים עלולים לגרום להתמכרות";
+
+    var linksRow = document.createElement("div");
+    linksRow.style.cssText = "display:flex;justify-content:center;flex-wrap:wrap;gap:8px;";
+
+    var btns = new Array(
+      new Array("warning", "⚠️ אזהרת הימורים והבהרה"),
+      new Array("terms", "📜 תקנון שימוש"),
+      new Array("privacy", "🔒 מדיניות פרטיות")
+    );
+    btns.forEach(function (pair) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = pair.at(1);
+      b.style.cssText = "background:#18181b;color:#E4E4E7;border:1px solid #52525b;border-radius:8px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer;";
+      b.onclick = function () { openLegalModal(pair.at(0)); };
+      linksRow.appendChild(b);
+    });
+
+    box.appendChild(warnLine);
+    box.appendChild(linksRow);
+    document.body.appendChild(box);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountLegalFooter);
+  } else {
+    mountLegalFooter();
+  }
+})();
+</script>
 </body>
 </html>
