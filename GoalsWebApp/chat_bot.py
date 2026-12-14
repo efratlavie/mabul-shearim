@@ -118,7 +118,8 @@ def detect_requested_weekday(low_text):
             if re.search(p, low_text):
                 return wd_id
     return None
-    def get_day_free_summary(req_wd):
+
+def get_day_free_summary(req_wd):
     now_il = get_il_now()
     days_he = ["שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון"]
     today_wd = str(now_il.weekday())
