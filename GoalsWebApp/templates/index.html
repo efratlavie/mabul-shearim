@@ -1238,5 +1238,115 @@ window.vipMoveTop();
   setInterval(styleCategoryRow, 800);
 })();
 </script>
+<script>
+(function () {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/static/sw.js").catch(function () {});
+  }
+
+  var isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+
+  var barWrap = document.createElement("div");
+  barWrap.id = "ms-install-app-bar";
+  barWrap.setAttribute("dir", "rtl");
+  barWrap.style.cssText = "max-width:520px;width:calc(100% - 24px);margin:0 auto 14px;text-align:center;";
+
+  var statsStrip = document.createElement("div");
+  statsStrip.id = "ms-public-stats";
+  statsStrip.style.cssText = "display:flex;justify-content:space-around;align-items:center;gap:8px;padding:9px 12px;margin-bottom:8px;border-radius:12px;background:rgba(15,15,20,0.92);border:1px solid rgba(212,175,55,0.6);color:#F5F5F5;font-family:'Heebo',Arial,sans-serif;font-size:13px;font-weight:800;";
+  statsStrip.innerHTML = "<span>👁️ כניסות: <strong id='ms-st-visits' style='color:#F5D061;'>...</strong></span>" +
+    "<span>📅 היום: <strong id='ms-st-today' style='color:#F5D061;'>...</strong></span>" +
+    "<span>📲 הורדות אפליקציה: <strong id='ms-st-dl' style='color:#F5D061;'>...</strong></span>";
+  barWrap.appendChild(statsStrip);
+
+  function updateStatsUI(d) {
+    if (!d || !d.ok) return;
+    var vEl = document.getElementById("ms-st-visits");
+    var tEl = document.getElementById("ms-st-today");
+    var dEl = document.getElementById("ms-st-dl");
+    if (vEl) vEl.textContent = d.total_visits;
+    if (tEl) tEl.textContent = d.today_visits;
+    if (dEl) dEl.textContent = d.downloads;
+  }
+
+  function sendTrack(ev) {
+    return fetch("/api/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ event: ev })
+    })
+      .then(function (r) { return r.json(); })
+      .then(updateStatsUI)
+      .catch(function () {});
+  }
+
+  var deferredPrompt = null;
+  var installBtn = null;
+  var tipBox = null;
+
+  if (!isStandalone) {
+    installBtn = document.createElement("button");
+    installBtn.type = "button";
+    installBtn.textContent = "📲 התקן אפליקציה לנייד (חינם)";
+    installBtn.style.cssText = "width:100%;padding:12px 16px;border-radius:12px;border:1.5px solid #FFF1B8;background:linear-gradient(135deg,#18181b,#09090b);color:#F5D061;font-family:'Heebo',Arial,sans-serif;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.75);";
+
+    tipBox = document.createElement("div");
+    tipBox.style.cssText = "display:none;margin-top:8px;padding:10px 12px;border-radius:10px;background:#141418;border:1px solid #D4AF37;color:#F5F5F5;font-size:13px;line-height:1.6;";
+
+    barWrap.appendChild(installBtn);
+    barWrap.appendChild(tipBox);
+
+    installBtn.addEventListener("click", async function () {
+      sendTrack("install_click");
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        var choice = await deferredPrompt.userChoice;
+        if (choice && choice.outcome === "accepted") {
+          installBtn.style.display = "none";
+          tipBox.style.display = "none";
+        }
+        deferredPrompt = null;
+        return;
+      }
+      var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      tipBox.style.display = tipBox.style.display === "block" ? "none" : "block";
+      tipBox.innerHTML = isIos
+        ? "<strong>התקנה באייפון (Safari):</strong><br>1. לחץ על כפתור השיתוף בתחתית המסך (ריבוע עם חץ למעלה).<br>2. בחר <strong>\"הוספה למסך הבית\"</strong> ולחץ <strong>\"הוסף\"</strong>."
+        : "<strong>התקנה בנייד (Chrome):</strong><br>1. לחץ על <strong>3 הנקודות</strong> בפינה העליונה של הדפדפן.<br>2. בחר <strong>\"התקנת אפליקציה\"</strong> או <strong>\"הוספה למסך הבית\"</strong>.";
+    });
+  }
+
+  function mountBar() {
+    var hero = document.getElementById("ms-luxury-hero");
+    if (hero && hero.parentNode && !document.getElementById("ms-install-app-bar")) {
+      hero.parentNode.insertBefore(barWrap, hero.nextSibling);
+    }
+    if (!sessionStorage.getItem("ms_visit_counted")) {
+      sessionStorage.setItem("ms_visit_counted", "1");
+      sendTrack("visit");
+      if (isStandalone) sendTrack("app_open");
+    } else {
+      fetch("/api/app-stats").then(function (r) { return r.json(); }).then(updateStatsUI).catch(function () {});
+    }
+  }
+
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    mountBar();
+  });
+
+  window.addEventListener("appinstalled", function () {
+    sendTrack("installed");
+  });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountBar);
+  } else {
+    mountBar();
+  }
+  setTimeout(mountBar, 800);
+})();
+</script>
 </body>
 </html>
