@@ -1348,5 +1348,92 @@ window.vipMoveTop();
   setTimeout(mountBar, 800);
 })();
 </script>
+    <script>
+(function () {
+  var origRender = window.vipRender;
+  if (!origRender) return;
+  window.vipRender = function () {
+    origRender();
+    var out = document.getElementById("vip-methods-output");
+    if (!out || document.getElementById("vip-owner-admin-bar")) return;
+
+    var bar = document.createElement("div");
+    bar.id = "vip-owner-admin-bar";
+    bar.style.cssText = "margin-bottom:12px;padding:10px;border-radius:10px;background:#111115;border:1px solid rgba(212,175,55,0.45);text-align:left;";
+
+    var openBtn = document.createElement("button");
+    openBtn.type = "button";
+    openBtn.textContent = "🔐 ניהול מנהלת";
+    openBtn.style.cssText = "background:#18181b;color:#d4af37;border:1px solid #d4af37;border-radius:8px;padding:6px 12px;font-weight:bold;font-size:12px;cursor:pointer;";
+
+    var box = document.createElement("div");
+    box.dir = "rtl";
+    box.style.cssText = "display:none;margin-top:10px;text-align:right;padding-top:10px;border-top:1px dashed #3f3f46;";
+
+    var codeInp = document.createElement("input");
+    codeInp.type = "password";
+    codeInp.placeholder = "קוד מנהלת אישי (8493)";
+    codeInp.style.cssText = "width:100%;max-width:220px;padding:9px 12px;margin-bottom:8px;border-radius:8px;border:1px solid #d4af37;background:#09090b;color:#fff;font-size:14px;";
+
+    var ta = document.createElement("textarea");
+    ta.rows = 4;
+    ta.placeholder = "הדביקי כאן את האוטומטים של הבוקר (משמאל לימין: עלה, לב, יהלום, תלתן), לדוגמה:\n1010JQ - QK810 - K1077 - 9QKQ - K810A";
+    ta.style.cssText = "width:100%;padding:10px;border-radius:8px;border:1px solid #d4af37;background:#09090b;color:#fff;font-size:14px;direction:ltr;text-align:left;";
+
+    var runBtn = document.createElement("button");
+    runBtn.type = "button";
+    runBtn.textContent = "🚀 נתח אוטומטים ועדכן תאריך ושיטות להיום";
+    runBtn.style.cssText = "margin-top:8px;padding:10px 16px;border-radius:8px;border:none;background:linear-gradient(135deg,#f5d061,#b8860b);color:#0a0a0a;font-weight:900;font-size:14px;cursor:pointer;";
+
+    var status = document.createElement("div");
+    status.style.cssText = "margin-top:7px;font-size:13px;color:#f5d061;font-weight:bold;";
+
+    openBtn.onclick = function () {
+      box.style.display = box.style.display === "none" ? "block" : "none";
+    };
+
+    runBtn.onclick = async function () {
+      status.style.color = "#f5d061";
+      status.textContent = "מאמת קוד ומנתח חזרות מיקומים...";
+      try {
+        var r = await fetch("/api/vip-admin-update", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            admin_code: codeInp.value.trim(),
+            automats: ta.value
+          })
+        });
+        var j = await r.json();
+        if (!r.ok || !j.ok) {
+          status.style.color = "#f87171";
+          status.textContent = j.error || "קוד ניהול שגוי";
+          return;
+        }
+        window.vipState.data = j.data;
+        window.vipRender();
+        var newOut = document.getElementById("vip-methods-output");
+        if (newOut) {
+          var okBanner = document.createElement("div");
+          okBanner.style.cssText = "padding:10px 12px;margin-bottom:10px;border-radius:9px;background:#052e16;border:1px solid #4ade80;color:#4ade80;font-weight:bold;font-size:13px;";
+          okBanner.textContent = "✅ עודכן בהצלחה לתאריך " + j.updated_at + " מתוך " + j.parsed_count + " טפסי אוטומט!";
+          newOut.insertBefore(okBanner, newOut.firstChild);
+        }
+      } catch (e) {
+        status.style.color = "#f87171";
+        status.textContent = "שגיאה: " + e.message;
+      }
+    };
+
+    box.appendChild(codeInp);
+    box.appendChild(ta);
+    box.appendChild(runBtn);
+    box.appendChild(status);
+    bar.appendChild(openBtn);
+    bar.appendChild(box);
+    out.insertBefore(bar, out.firstChild);
+  };
+})();
+</script>
 </body>
 </html>
