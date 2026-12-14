@@ -1241,7 +1241,7 @@ window.vipMoveTop();
 <script>
 (function () {
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/static/sw.js").catch(function () {});
+     navigator.serviceWorker.register("/sw.js").catch(function () {});
   }
 
   var isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
