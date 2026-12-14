@@ -2,15 +2,23 @@
   "name": "WINNER & CHANCE VIP",
   "short_name": "WinnerChance",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#070709",
   "theme_color": "#070709",
   "orientation": "portrait",
   "icons": [
     {
-      "src": "/static/Screenshot_20261213_161954_ChatGPT.jpg",
+      "src": "/app-icon.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/app-icon.svg",
       "sizes": "512x512",
-      "type": "image/jpeg"
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }
