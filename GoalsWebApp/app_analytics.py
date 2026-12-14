@@ -1,5 +1,7 @@
 import os
 import json
+import zlib
+import struct
 from datetime import datetime
 from flask import Blueprint, jsonify, request, Response
 
@@ -44,6 +46,43 @@ def _format_response(data):
         "app_opens": data.get("app_opens", 0),
     }
 
+def _make_png_icon(size):
+    rows = []
+    border = max(6, size // 16)
+    inner = max(12, size // 8)
+    for y in range(size):
+        row = bytearray([0])
+        for x in range(size):
+            if x < border or x >= size - border or y < border or y >= size - border:
+                row.extend((212, 175, 55, 255))
+            elif (
+                (inner <= x < inner + border and inner <= y < size - inner)
+                or (size - inner - border <= x < size - inner and inner <= y < size - inner)
+                or (inner <= y < inner + border and inner <= x < size - inner)
+                or (size - inner - border <= y < size - inner and inner <= x < size - inner)
+            ):
+                row.extend((245, 208, 97, 255))
+            else:
+                row.extend((7, 7, 9, 255))
+        rows.append(bytes(row))
+    raw = b"".join(rows)
+
+    def chunk(tag, data):
+        return (
+            struct.pack("!I", len(data))
+            + tag
+            + data
+            + struct.pack("!I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+        )
+
+    ihdr = struct.pack("!IIBBBBB", size, size, 8, 6, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", ihdr)
+        + chunk(b"IDAT", zlib.compress(raw, 9))
+        + chunk(b"IEND", b"")
+    )
+
 @analytics_bp.route("/api/track", methods=["POST"])
 def track_event():
     payload = request.get_json(silent=True) or {}
@@ -69,19 +108,19 @@ def track_event():
 def get_stats():
     return jsonify(_format_response(_load_stats()))
 
-@analytics_bp.route("/app-icon.svg")
-def app_icon_svg():
-    svg = (
-        '<svg xmlns="http://w3.org" width="512" height="512" viewBox="0 0 512 512">'
-        '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
-        '<stop offset="0%" stop-color="#FFF3B0"/>'
-        '<stop offset="50%" stop-color="#F5D061"/>'
-        '<stop offset="100%" stop-color="#B8860B"/>'
-        '</linearGradient></defs>'
-        '<rect width="512" height="512" rx="96" fill="#070709"/>'
-        '<rect x="18" y="18" width="476" height="476" rx="82" fill="none" stroke="url(#g)" stroke-width="14"/>'
-        '<text x="256" y="235" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="88" fill="url(#g)">W&amp;C</text>'
-        '<text x="256" y="335" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="54" fill="#FFFFFF">VIP CLUB</text>'
-        '</svg>'
+@analytics_bp.route("/app-icon-192.png")
+def app_icon_192():
+    return Response(_make_png_icon(192), mimetype="image/png")
+
+@analytics_bp.route("/app-icon-512.png")
+def app_icon_512():
+    return Response(_make_png_icon(512), mimetype="image/png")
+
+@analytics_bp.route("/sw.js")
+def root_sw():
+    js = (
+        'self.addEventListener("install",function(e){self.skipWaiting();});'
+        'self.addEventListener("activate",function(e){e.waitUntil(clients.claim());});'
+        'self.addEventListener("fetch",function(e){e.respondWith(fetch(e.request));});'
     )
-    return Response(svg, mimetype="image/svg+xml")
+    return Response(js, mimetype="application/javascript")
