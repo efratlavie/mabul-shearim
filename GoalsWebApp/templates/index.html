@@ -817,11 +817,11 @@ window.vipMoveTop = function () {
 
 window.vipBuildSlipNode = function (m, mode, dt) {
   var cards = new Array("7", "8", "9", "10", "J", "Q", "K", "A");
-  var allSuits = new Array(
-    { key: "תלתן", sym: "♣", col: "#0a0a0a" },
-    { key: "יהלום", sym: "♦", col: "#991b1b" },
+   var allSuits = new Array(
+    { key: "עלה", sym: "♠", col: "#0a0a0a" },
     { key: "לב", sym: "♥", col: "#991b1b" },
-    { key: "עלה", sym: "♠", col: "#0a0a0a" }
+    { key: "יהלום", sym: "♦", col: "#991b1b" },
+    { key: "תלתן", sym: "♣", col: "#0a0a0a" }
   );
   var suits = mode === "rav"
     ? allSuits
