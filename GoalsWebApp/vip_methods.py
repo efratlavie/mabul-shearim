@@ -36,8 +36,8 @@ ALL_CARDS = ["10", "Q", "A", "K", "9", "7", "8", "J"]
 
 def _il_today_str():
     return (datetime.now(timezone.utc) + timedelta(hours=2)).strftime("%d.%m.%Y")
-    def _default_vip_state():
-    return {
+def _default_vip_state():
+        return {
         "updated_at": _il_today_str(),
         "directions": [
             {
