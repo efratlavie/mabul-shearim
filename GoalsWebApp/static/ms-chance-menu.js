@@ -276,10 +276,10 @@
         ? regs.map(function (r, idx) {
             return '<div class="ms-card-box" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;direction:rtl;text-align:right;">' +
               '<span style="color:#F5D061;min-width:34px;">#' + (idx + 1) + '</span>' +
-              '<span>♠️ ' + (r.spade || "-") + '</span>' +
-              '<span style="color:#ff6b6b;">♥️ ' + (r.heart || "-") + '</span>' +
-              '<span style="color:#ff6b6b;">♦️ ' + (r.diamond || "-") + '</span>' +
               '<span>♣️ ' + (r.club || "-") + '</span>' +
+              '<span style="color:#ff6b6b;">♦️ ' + (r.diamond || "-") + '</span>' +
+              '<span style="color:#ff6b6b;">♥️ ' + (r.heart || "-") + '</span>' +
+              '<span>♠️ ' + (r.spade || "-") + '</span>' +
               '</div>';
           }).join("")
         : '<div class="ms-card-box">אין עדיין צירופים טעונים עבור ' + curDay.label + ".</div>";
