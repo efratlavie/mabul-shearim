@@ -59,7 +59,6 @@
     "  font-family: Arial, sans-serif; font-size: 19px; font-weight: 900;",
     "  line-height: 1.45; letter-spacing: 0.4px;",
     "}",
-    ".ms-combo-ltr { direction: ltr; text-align: left; }",
     ".ms-slip-grid {",
     "  display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px;",
     "  margin-top: 8px; direction: ltr;",
@@ -275,11 +274,13 @@
 
       var listHtml = regs.length
         ? regs.map(function (r, idx) {
-            return '<div class="ms-card-box ms-combo-ltr">#' + (idx + 1) +
-              " &nbsp; ♠ " + (r.spade || "-") +
-              " &nbsp;•&nbsp; ♥ " + (r.heart || "-") +
-              " &nbsp;•&nbsp; ♦ " + (r.diamond || "-") +
-              " &nbsp;•&nbsp; ♣ " + (r.club || "-") + "</div>";
+            return '<div class="ms-card-box" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;direction:rtl;text-align:right;">' +
+              '<span style="color:#F5D061;min-width:34px;">#' + (idx + 1) + '</span>' +
+              '<span>♠️ ' + (r.spade || "-") + '</span>' +
+              '<span style="color:#ff6b6b;">♥️ ' + (r.heart || "-") + '</span>' +
+              '<span style="color:#ff6b6b;">♦️ ' + (r.diamond || "-") + '</span>' +
+              '<span>♣️ ' + (r.club || "-") + '</span>' +
+              '</div>';
           }).join("")
         : '<div class="ms-card-box">אין עדיין צירופים טעונים עבור ' + curDay.label + ".</div>";
 
