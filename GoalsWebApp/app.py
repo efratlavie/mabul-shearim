@@ -464,6 +464,8 @@ init_chat(app, WINNER_DATA, CHANCE_DATA)
 ## === BLOCK 1: REGISTER VIP BLUEPRINT ===
 from vip_methods import vip_bp
 app.register_blueprint(vip_bp)
+from app_analytics import analytics_bp
+app.register_blueprint(analytics_bp)
 ## === END BLOCK 1 ===
 ## === BLOCK: DIRECT CHANCE ARCHIVE API ===
 @app.route("/api/chance-archive", methods=["GET"])
