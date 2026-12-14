@@ -1241,10 +1241,11 @@ window.vipMoveTop();
 <script>
 (function () {
   if ("serviceWorker" in navigator) {
-     navigator.serviceWorker.register("/sw.js").catch(function () {});
+    navigator.serviceWorker.register("/sw.js").catch(function () {});
   }
 
   var isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  var deferredPrompt = null;
 
   var barWrap = document.createElement("div");
   barWrap.id = "ms-install-app-bar";
@@ -1274,23 +1275,16 @@ window.vipMoveTop();
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ event: ev })
-    })
-      .then(function (r) { return r.json(); })
-      .then(updateStatsUI)
-      .catch(function () {});
+    }).then(function (r) { return r.json(); }).then(updateStatsUI).catch(function () {});
   }
 
-  var deferredPrompt = null;
-  var installBtn = null;
-  var tipBox = null;
-
   if (!isStandalone) {
-    installBtn = document.createElement("button");
+    var installBtn = document.createElement("button");
     installBtn.type = "button";
     installBtn.textContent = "📲 התקן אפליקציה לנייד (חינם)";
     installBtn.style.cssText = "width:100%;padding:12px 16px;border-radius:12px;border:1.5px solid #FFF1B8;background:linear-gradient(135deg,#18181b,#09090b);color:#F5D061;font-family:'Heebo',Arial,sans-serif;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.75);";
 
-    tipBox = document.createElement("div");
+    var tipBox = document.createElement("div");
     tipBox.style.cssText = "display:none;margin-top:8px;padding:10px 12px;border-radius:10px;background:#141418;border:1px solid #D4AF37;color:#F5F5F5;font-size:13px;line-height:1.6;";
 
     barWrap.appendChild(installBtn);
@@ -1340,14 +1334,11 @@ window.vipMoveTop();
     sendTrack("installed");
   });
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", mountBar);
-  } else {
-    mountBar();
-  }
-  setTimeout(mountBar, 800);
+  setInterval(mountBar, 700);
+  mountBar();
 })();
-</script><script>
+</script>
+    <script>
 (function () {
   var origRender = window.vipRender;
   if (!origRender) return;
@@ -1437,10 +1428,7 @@ window.vipMoveTop();
         var r = await fetch("/api/vip-admin-update", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            admin_code: codeInp.value.trim(),
-            automats: ta.value
-          })
+          body: JSON.stringify({ admin_code: codeInp.value.trim(), automats: ta.value })
         });
         var j = await r.json();
         if (!r.ok || !j.ok) {
