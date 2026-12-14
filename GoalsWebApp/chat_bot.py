@@ -1,4 +1,5 @@
-## === BLOCK 1: CHAT SETUP, STORAGE & MODERATION ===
+## === BLOCK 1: CHAT SETUP, 24H STORAGE & MODERATION ===
+import base64
 import json
 import os
 import re
@@ -15,6 +16,7 @@ CHAT_FILE = os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
     "chat_history.json",
 )
+RETENTION_SECONDS = 86400  # 24 שעות בדיוק
 IP_VIOLATIONS = {}
 ACTIVE_USERS = {}
 CACHED_MODELS = []
@@ -22,23 +24,103 @@ CACHED_MODELS = []
 CHANCE_REF = {}
 WINNER_REF = {}
 
+GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "").strip()
+GITHUB_REPO = os.environ.get("GITHUB_REPO", "maor12321/mabul-shearim").strip()
+GITHUB_CHAT_PATH = os.environ.get("GITHUB_CHAT_PATH", "GoalsWebApp/chat_history.json").strip()
+
+def _prune_24h(msgs):
+    now_ts = time.time()
+    kept = []
+    for m in (msgs or []):
+        if not isinstance(m, dict):
+            continue
+        ts = m.get("ts")
+        if ts is None:
+            m["ts"] = now_ts
+            ts = now_ts
+        if (now_ts - float(ts)) <= RETENTION_SECONDS:
+            kept.append(m)
+    return kept[-250:]
+
+def _github_load_chat():
+    if not GITHUB_TOKEN or not GITHUB_REPO:
+        return None
+    try:
+        url = f"https://github.com{GITHUB_REPO}/contents/{GITHUB_CHAT_PATH}"
+        r = requests.get(
+            url,
+            headers={
+                "Authorization": f"Bearer {GITHUB_TOKEN}",
+                "Accept": "application/vnd.github+json",
+            },
+            timeout=6,
+        )
+        if r.status_code == 200:
+            content_b64 = r.json().get("content", "")
+            raw = base64.b64decode(content_b64).decode("utf-8", errors="ignore")
+            data = json.loads(raw)
+            if isinstance(data, list):
+                return data
+    except Exception:
+        pass
+    return None
+
+def _github_save_chat_async(msgs_snapshot):
+    if not GITHUB_TOKEN or not GITHUB_REPO:
+        return
+    def _worker():
+        try:
+            url = f"https://github.com{GITHUB_REPO}/contents/{GITHUB_CHAT_PATH}"
+            hdrs = {
+                "Authorization": f"Bearer {GITHUB_TOKEN}",
+                "Accept": "application/vnd.github+json",
+            }
+            sha = None
+            r_get = requests.get(url, headers=hdrs, timeout=6)
+            if r_get.status_code == 200:
+                sha = r_get.json().get("sha")
+            encoded = base64.b64encode(
+                json.dumps(msgs_snapshot, ensure_ascii=False, indent=2).encode("utf-8")
+            ).decode("ascii")
+            body = {
+                "message": "Auto-sync 24h chat history",
+                "content": encoded,
+            }
+            if sha:
+                body["sha"] = sha
+            requests.put(url, headers=hdrs, json=body, timeout=8)
+        except Exception:
+            pass
+    threading.Thread(target=_worker, daemon=True).start()
+
 def load_chat_messages():
+    gh_data = _github_load_chat()
+    if isinstance(gh_data, list):
+        pruned = _prune_24h(gh_data)
+        try:
+            with open(CHAT_FILE, "w", encoding="utf-8") as f:
+                json.dump(pruned, f, ensure_ascii=False)
+        except Exception:
+            pass
+        return pruned
     try:
         if os.path.exists(CHAT_FILE):
             with open(CHAT_FILE, "r", encoding="utf-8") as f:
                 data = json.load(f)
                 if isinstance(data, list):
-                    return data[-120:]
+                    return _prune_24h(data)
     except Exception:
         pass
     return []
 
 def save_chat_messages(msgs):
+    pruned = _prune_24h(msgs)
     try:
         with open(CHAT_FILE, "w", encoding="utf-8") as f:
-            json.dump(msgs[-120:], f, ensure_ascii=False)
+            json.dump(pruned, f, ensure_ascii=False)
     except Exception:
         pass
+    _github_save_chat_async(list(pruned))
 
 CHAT_MESSAGES = load_chat_messages()
 
@@ -88,9 +170,13 @@ def check_message_violation(text):
     return None
 
 def add_bot_message(text):
+    global CHAT_MESSAGES
+    now_ts = time.time()
     now_str = get_il_now().strftime("%H:%M")
+    CHAT_MESSAGES = _prune_24h(CHAT_MESSAGES)
     CHAT_MESSAGES.append({
-        "id": int(time.time() * 1000) + len(CHAT_MESSAGES),
+        "id": int(now_ts * 1000) + len(CHAT_MESSAGES),
+        "ts": now_ts,
         "ip": "BOT_SYSTEM",
         "nick": "בוט הקהילה (24/7)",
         "color": "#ffd166",
@@ -99,8 +185,6 @@ def add_bot_message(text):
         "time": now_str,
         "is_bot": True,
     })
-    if len(CHAT_MESSAGES) > 120:
-        del CHAT_MESSAGES[:-120]
     save_chat_messages(CHAT_MESSAGES)
 
 def detect_requested_weekday(low_text):
@@ -189,7 +273,7 @@ def build_system_prompt(user_nick, req_wd):
 def build_contents(user_nick, current_text):
     contents = []
     with CHAT_LOCK:
-        recent = list(CHAT_MESSAGES[-8:])
+        recent = list(_prune_24h(CHAT_MESSAGES)[-8:])
     for m in recent:
         txt = str(m.get("text") or "").strip()
         if not txt:
@@ -320,12 +404,13 @@ def async_bot_worker(user_nick, text):
     except Exception as exc:
         print(f"CHAT_BOT worker err: {exc}", flush=True)
 ## === END BLOCK 2 ===
-## === BLOCK 3: ORIGINAL CHAT ROUTES ===
+## === BLOCK 3: 24H SHARED CHAT ROUTES ===
 def init_chat(app, winner_data, chance_data):
-    global WINNER_REF, CHANCE_REF
+    global WINNER_REF, CHANCE_REF, CHAT_MESSAGES
     WINNER_REF = winner_data
     CHANCE_REF = chance_data
     with CHAT_LOCK:
+        CHAT_MESSAGES = _prune_24h(CHAT_MESSAGES)
         if not CHAT_MESSAGES:
             add_bot_message(
                 "ברוכים הבאים לחדר הקהילה 24/7 (+18). "
@@ -337,10 +422,21 @@ def init_chat(app, winner_data, chance_data):
 
 @chat_bp.route("/api/chat/state", methods=["GET"])
 def api_chat_state():
+    global CHAT_MESSAGES
     ip = get_client_ip()
     now_ts = time.time()
     nick_q = request.args.get("nick", "").strip()[:20]
     with CHAT_LOCK:
+        before_len = len(CHAT_MESSAGES)
+        CHAT_MESSAGES = _prune_24h(CHAT_MESSAGES)
+        if not CHAT_MESSAGES:
+            add_bot_message(
+                "בוצע ניקיון יומי אוטומטי (24 שעות). "
+                "ברוכים הבאים לחדר הקהילה 24/7 (+18)!"
+            )
+        elif len(CHAT_MESSAGES) != before_len:
+            save_chat_messages(CHAT_MESSAGES)
+
         if nick_q:
             ACTIVE_USERS[ip] = {"nick": nick_q, "last_seen": now_ts}
         online_cnt = sum(
@@ -350,8 +446,8 @@ def api_chat_state():
         rec = IP_VIOLATIONS.get(ip, {"strikes": 0, "muted_until": 0})
         mute_rem = max(0, int(rec["muted_until"] - now_ts))
         public_msgs = [
-            {k: v for k, v in m.items() if k != "ip"}
-            for m in CHAT_MESSAGES[-80:]
+            {k: v for k, v in m.items() if k not in ("ip", "ts")}
+            for m in CHAT_MESSAGES[-150:]
         ]
         return jsonify({
             "messages": public_msgs,
@@ -362,6 +458,7 @@ def api_chat_state():
 
 @chat_bp.route("/api/chat/send", methods=["POST"])
 def api_chat_send():
+    global CHAT_MESSAGES
     ip = get_client_ip()
     now_ts = time.time()
     payload = request.get_json(silent=True) or {}
@@ -374,6 +471,7 @@ def api_chat_send():
         return jsonify({"ok": False, "error": "הודעה ריקה"}), 400
 
     with CHAT_LOCK:
+        CHAT_MESSAGES = _prune_24h(CHAT_MESSAGES)
         ACTIVE_USERS[ip] = {"nick": nick, "last_seen": now_ts}
         rec = IP_VIOLATIONS.get(
             ip, {"strikes": 0, "muted_until": 0, "nick": nick}
@@ -420,6 +518,7 @@ def api_chat_send():
         now_str = get_il_now().strftime("%H:%M")
         CHAT_MESSAGES.append({
             "id": int(now_ts * 1000) + len(CHAT_MESSAGES),
+            "ts": now_ts,
             "ip": ip,
             "nick": nick,
             "color": color,
@@ -428,8 +527,6 @@ def api_chat_send():
             "time": now_str,
             "is_bot": False,
         })
-        if len(CHAT_MESSAGES) > 120:
-            del CHAT_MESSAGES[:-120]
         save_chat_messages(CHAT_MESSAGES)
 
     threading.Thread(
