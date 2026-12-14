@@ -8,14 +8,10 @@ VIP_ACCESS_CODE = os.environ.get(
     "VIP_ACCESS_CODE", "909011"
 )
 
-VIP_AMOUNTS = [
-    10, 15, 20, 30, 40,
-    45, 60, 80, 90, 120,
-]
+VIP_AMOUNTS = [30, 45, 60, 120]
 
 UPDATED_AT = "14.12.2026"
 
-# מבוסס 100% על טבלת החזרות והצמדים המובילים מ-25 טפסי האוטומט של היום
 DIRECTIONS = [
     {
         "name": "כיוון א' – הצמד המוביל (10+Q / 10+A)",
@@ -40,7 +36,6 @@ DIRECTIONS = [
     },
 ]
 
-# 3 אופציות צ'אנס 2 (ללא שיטה וללא סכום — צמדים חוזרים לפי מיקום מדויק)
 CHANCE_2_PAIRS = [
     {
         "id": 1,
@@ -62,30 +57,19 @@ CHANCE_2_PAIRS = [
     },
 ]
 ## === END BLOCK 1 ===
+
 ## === BLOCK 2: BUILD METHODS BY AMOUNT ===
 RAV_SHAPES = {
-    10:  (2, 1, 1, 1),
-    15:  (3, 1, 1, 1),
-    20:  (2, 2, 1, 1),
     30:  (3, 2, 1, 1),
-    40:  (2, 2, 2, 1),
     45:  (3, 3, 1, 1),
     60:  (3, 2, 2, 1),
-    80:  (2, 2, 2, 2),
-    90:  (3, 3, 2, 1),
     120: (3, 2, 2, 2),
 }
 
 C3_SHAPES = {
-    10:  (2, 1, 1),
-    15:  (3, 1, 1),
-    20:  (2, 2, 1),
     30:  (3, 2, 1),
-    40:  (2, 2, 2),
     45:  (3, 3, 1),
     60:  (3, 2, 2),
-    80:  (2, 2, 2),
-    90:  (3, 3, 2),
     120: (3, 3, 2),
 }
 
@@ -97,7 +81,7 @@ def build_daily_vip():
         c_shape = C3_SHAPES[amt]
         rav_by_amt[str(amt)] = []
         c3_by_amt[str(amt)] = []
-        active_dirs = DIRECTIONS[:2] if amt >= 80 else DIRECTIONS[:3]
+        active_dirs = DIRECTIONS[:2] if amt in (60, 120) else DIRECTIONS[:3]
         for idx, d in enumerate(active_dirs, 1):
             r_suits = {
                 "עלה": ", ".join(d["עלה"][:r_shape[0]]),
@@ -123,9 +107,7 @@ def build_daily_vip():
                 "direction": d["name"],
                 "price": amt,
                 "layout": "×".join(str(x) for x in c_shape),
-                "note": "כפול 2 לטופס" if amt == 80 else (
-                    "שילוב מוגבר" if amt == 120 else ""
-                ),
+                "note": "שילוב מוגבר" if amt == 120 else "",
                 "suits": c_suits,
             })
     return {
@@ -135,6 +117,7 @@ def build_daily_vip():
         "c2_pairs": CHANCE_2_PAIRS,
     }
 ## === END BLOCK 2 ===
+
 ## === BLOCK 3: VIP API ROUTE ===
 @vip_bp.route(
     "/api/vip-methods",
