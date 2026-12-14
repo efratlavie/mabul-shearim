@@ -204,7 +204,7 @@
             <div id="ticket-container"></div>
         </main>
     </div>
-      <div id="section-chat" class="chat-wrapper">
+        <div id="section-chat" class="chat-wrapper">
         <div id="age-gate-box" style="padding: 36px 20px; text-align: center; background: radial-gradient(circle, #2b1947, #120d21);">
             <div style="font-size: 46px; margin-bottom: 10px;">🔞</div>
             <h2 style="margin: 0 0 10px 0; font-size: 24px; font-weight: 900; color: #ffd166;">הכניסה לחדר הקהילה מותרת לגילאי 18+ בלבד</h2>
@@ -272,10 +272,10 @@
         let selectedCards = { spade: Array.of("A"), heart: Array.of("K"), diamond: Array.of("10"), club: Array.of("7") };
         const ALL_CARDS = Array.of("7", "8", "9", "10", "J", "Q", "K", "A");
         const SUITS = Array.of(
-            { key: "club", name: "תלתן", symbol: "♣️", color: "suit-black" },
-            { key: "diamond", name: "יהלום", symbol: "♦️", color: "suit-red" },
+            { key: "spade", name: "עלה", symbol: "♠️", color: "suit-black" },
             { key: "heart", name: "לב", symbol: "♥️", color: "suit-red" },
-            { key: "spade", name: "עלה", symbol: "♠️", color: "suit-black" }
+            { key: "diamond", name: "יהלום", symbol: "♦️", color: "suit-red" },
+            { key: "club", name: "תלתן", symbol: "♣️", color: "suit-black" }
         );
         const WD_ORDER = Array.of(
             { id: "6", label: "א'" }, { id: "0", label: "ב'" }, { id: "1", label: "ג'" },
@@ -317,8 +317,7 @@
             const box = btn.closest('.card').querySelector('.info-box');
             box.style.display = box.style.display === 'block' ? 'none' : 'block';
         }
-
-        function selectWeekday(wd) {
+                    function selectWeekday(wd) {
             currentWd = wd;
             const d = CHANCE_DATA[currentWd];
             if (d && d.regular_5 && d.regular_5.length && d.regular_5.at(0).spade !== "-") {
@@ -421,7 +420,7 @@
                 item.onclick = () => applyRegularRec(i);
                 const top = document.createElement("div");
                 top.className = "cards-ltr";
-                top.textContent = "♣️" + r.club + "   ♦️" + r.diamond + "   ♥️" + r.heart + "   ♠️" + r.spade + "   #" + r.rank;
+                top.textContent = "#" + r.rank + "   ♠️" + r.spade + "   ♥️" + r.heart + "   ♦️" + r.diamond + "   ♣️" + r.club;
                 const sub = document.createElement("div");
                 sub.className = "rec-sub";
                 sub.textContent = r.freq;
@@ -446,7 +445,7 @@
                     const c = document.createElement("div");
                     c.className = "cards-ltr";
                     c.style.cssText = "font-size:16px; margin-top:4px;";
-                    c.textContent = "♣️(" + m.club.join(",") + ") ♦️(" + m.diamond.join(",") + ") ♥️(" + m.heart.join(",") + ") ♠️(" + m.spade.join(",") + ")";
+                    c.textContent = "♠️(" + m.spade.join(",") + ") ♥️(" + m.heart.join(",") + ") ♦️(" + m.diamond.join(",") + ") ♣️(" + m.club.join(",") + ")";
                     const sub = document.createElement("div");
                     sub.className = "rec-sub";
                     sub.textContent = m.desc;
@@ -458,8 +457,7 @@
             }
             renderTicket();
         }
-
-        function renderTicket() {
+                    function renderTicket() {
             const isGreen = formMode === "system";
             const mark = isGreen ? "marked-green" : "marked-blue";
             const sel = isGreen ? "selected-green" : "selected-blue";
@@ -705,8 +703,7 @@
             }
         }, 4000);
     </script>
-    <!-- BLOCK 9A -->
-<style>
+    <style>
   #vip-tab-panel, #vip-tab-panel * { box-sizing: border-box; }
   #vip-tab-panel {
     background: #0a0a0a; color: #fff; padding: 14px;
@@ -760,8 +757,9 @@
 <section id="vip-tab-panel" dir="rtl">
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;border-bottom:1px solid #3f3f46;padding-bottom:10px;margin-bottom:12px;">
     <div>
-      <h3 style="margin:0 0 3px;color:#f5d061;font-size:18px;">👑 מועדון VIP — שיטות מאוטומטים יומיים</h3>
-      <p style="margin:0;color:#d4d4d8;font-size:13px;">רק מי שמקבל את קוד הגישה לקטגוריית ה-VIP יורשה לצפות בהמלצות.</p>
+      <h3 style="margin:0 0 4px;color:#f5d061;font-size:18px;">👑 מועדון VIP — שיטות מאוטומטים יומיים</h3>
+      <p style="margin:0 0 4px;color:#d4d4d8;font-size:13px;">רק מי שמקבל את קוד הגישה לקטגוריית ה-VIP יורשה לצפות בהמלצות.</p>
+      <p style="margin:0;color:#f5d061;font-size:14px;font-weight:900;text-decoration:underline;">⏰ ההמלצות מתעדכנות כל יום בין 10:00 ל-10:30</p>
     </div>
     <span style="background:#18181b;border:1px solid #d4af37;color:#f5d061;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:bold;">GOLD • BLACK • WHITE</span>
   </div>
@@ -777,9 +775,8 @@
   </div>
   <div id="vip-methods-output" style="display:none;margin-top:8px;"></div>
 </section>
-<!-- BLOCK 9B -->
 <script>
-window.vipState = { type: "rav", amount: "20", amounts: [], data: null };
+window.vipState = { type: "rav", amount: "20", amounts: new Array(), data: null };
 
 window.vipMoveTop = function () {
   var panel = document.getElementById("vip-tab-panel");
@@ -818,15 +815,17 @@ window.vipMoveTop = function () {
   }
 };
 
-window.vipBuildSlipNode = function (m, isRav, dt) {
-  var cards = ["7", "8", "9", "10", "J", "Q", "K", "A"];
-  var suits = [
+window.vipBuildSlipNode = function (m, mode, dt) {
+  var cards = new Array("7", "8", "9", "10", "J", "Q", "K", "A");
+  var allSuits = new Array(
     { key: "תלתן", sym: "♣", col: "#0a0a0a" },
     { key: "יהלום", sym: "♦", col: "#991b1b" },
     { key: "לב", sym: "♥", col: "#991b1b" },
     { key: "עלה", sym: "♠", col: "#0a0a0a" }
-  ];
-  if (!isRav) suits = suits.filter(function (s) { return m.suits && m.suits[s.key]; });
+  );
+  var suits = mode === "rav"
+    ? allSuits
+    : allSuits.filter(function (s) { return m.suits && m.suits[s.key]; });
 
   var wrap = document.createElement("div");
   wrap.style.cssText = "padding:2px;border-radius:15px;margin-bottom:14px;background:linear-gradient(135deg,#f5d061,#78590e,#f5d061,#18181b);";
@@ -836,10 +835,16 @@ window.vipBuildSlipNode = function (m, isRav, dt) {
   var hdr = document.createElement("div");
   hdr.style.cssText = "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:9px 12px;background:#0a0a0a;color:#f5d061;font-weight:bold;font-size:13px;border-bottom:1.5px solid #d4af37;";
   var hLeft = document.createElement("span");
-  hLeft.textContent = "👑 " + (isRav ? "רב-צ'אנס" : "צ'אנס 3") + " VIP #" + m.id + " • " + m.direction;
   var hRight = document.createElement("span");
   hRight.style.cssText = "background:#fff;color:#0a0a0a;border:1px solid #d4af37;border-radius:999px;padding:2px 9px;font-size:11px;";
-  hRight.textContent = "פריסה " + m.layout + (m.note ? " • " + m.note : "");
+
+  if (mode === "c2") {
+    hLeft.textContent = "🎯 צ'אנס 2 VIP • " + m.title;
+    hRight.textContent = m.positions;
+  } else {
+    hLeft.textContent = "👑 " + (mode === "rav" ? "רב-צ'אנס" : "צ'אנס 3") + " VIP #" + m.id + " • " + m.direction;
+    hRight.textContent = "פריסה " + m.layout + (m.note ? " • " + m.note : "");
+  }
   hdr.appendChild(hLeft);
   hdr.appendChild(hRight);
   inner.appendChild(hdr);
@@ -862,7 +867,7 @@ window.vipBuildSlipNode = function (m, isRav, dt) {
       badge.textContent = "חיזוק ×" + picked.length;
     } else {
       badge.style.cssText = "color:#52525b;font-size:10px;font-weight:bold;";
-      badge.textContent = "בסיס";
+      badge.textContent = mode === "c2" ? "צמד חוזר" : "בסיס";
     }
     lbl.appendChild(sName);
     lbl.appendChild(badge);
@@ -891,23 +896,29 @@ window.vipBuildSlipNode = function (m, isRav, dt) {
   var ftr = document.createElement("div");
   ftr.style.cssText = "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 12px;background:#0a0a0a;color:#fff;font-weight:bold;font-size:12px;border-top:1.5px solid #d4af37;";
   var f1 = document.createElement("span"); f1.textContent = "תאריך: " + dt;
-  var f2 = document.createElement("span"); f2.textContent = "יחידה: 5 ₪";
-  var f3 = document.createElement("span");
-  f3.style.cssText = "background:linear-gradient(135deg,#f5d061,#b8860b);color:#0a0a0a;padding:3px 11px;border-radius:7px;font-size:13px;";
-  f3.textContent = "מחיר שיטה: " + m.price + " ₪";
-  ftr.appendChild(f1); ftr.appendChild(f2); ftr.appendChild(f3);
+  ftr.appendChild(f1);
+  if (mode === "c2") {
+    var f2c = document.createElement("span");
+    f2c.style.cssText = "background:linear-gradient(135deg,#f5d061,#b8860b);color:#0a0a0a;padding:3px 11px;border-radius:7px;font-size:13px;";
+    f2c.textContent = "המלצת צמד ישירה (ללא שיטה)";
+    ftr.appendChild(f2c);
+  } else {
+    var f2 = document.createElement("span"); f2.textContent = "יחידה: 5 ₪";
+    var f3 = document.createElement("span");
+    f3.style.cssText = "background:linear-gradient(135deg,#f5d061,#b8860b);color:#0a0a0a;padding:3px 11px;border-radius:7px;font-size:13px;";
+    f3.textContent = "מחיר שיטה: " + m.price + " ₪";
+    ftr.appendChild(f2);
+    ftr.appendChild(f3);
+  }
   inner.appendChild(ftr);
   wrap.appendChild(inner);
   return wrap;
 };
-
-window.vipRender = function () {
+    window.vipRender = function () {
   var st = window.vipState;
   var out = document.getElementById("vip-methods-output");
   out.innerHTML = "";
-  var isRav = st.type === "rav";
-  var map = isRav ? st.data.rav_by_amount : st.data.c3_by_amount;
-  var list = map[st.amount] || [];
+  var mode = st.type;
   var dt = st.data.updated_at || "";
 
   var layout = document.createElement("div");
@@ -917,10 +928,15 @@ window.vipRender = function () {
 
   var tTitle = document.createElement("div");
   tTitle.style.cssText = "color:#f5d061;font-weight:bold;font-size:12px;margin-bottom:6px;";
-  tTitle.textContent = "1. סוג שיטה";
+  tTitle.textContent = "1. סוג משחק / שיטה";
   aside.appendChild(tTitle);
 
-  [["rav", "👑 שיטות רב-צ'אנס"], ["c3", "שיטות צ'אנס 3"]].forEach(function (pair) {
+  var modesList = new Array(
+    new Array("rav", "👑 שיטות רב-צ'אנס"),
+    new Array("c3", "שיטות צ'אנס 3"),
+    new Array("c2", "🎯 צ'אנס 2 (צמדים חוזרים)")
+  );
+  modesList.forEach(function (pair) {
     var b = document.createElement("button");
     b.type = "button";
     var act = st.type === pair.at(0);
@@ -930,35 +946,46 @@ window.vipRender = function () {
     aside.appendChild(b);
   });
 
-  var aTitle = document.createElement("div");
-  aTitle.style.cssText = "color:#f5d061;font-weight:bold;font-size:12px;margin:10px 0 6px;";
-  aTitle.textContent = "2. מחיר שיטה";
-  aside.appendChild(aTitle);
+  if (mode !== "c2") {
+    var aTitle = document.createElement("div");
+    aTitle.style.cssText = "color:#f5d061;font-weight:bold;font-size:12px;margin:10px 0 6px;";
+    aTitle.textContent = "2. מחיר שיטה";
+    aside.appendChild(aTitle);
 
-  var grid = document.createElement("div");
-  grid.className = "vip-amt-grid";
-  st.amounts.forEach(function (a) {
-    var k = String(a);
-    var act = st.amount === k;
-    var b = document.createElement("button");
-    b.type = "button";
-    b.style.cssText = "padding:8px 6px;border-radius:8px;border:" + (act ? "2px solid #f5d061" : "1px solid #52525b") + ";background:" + (act ? "#fff" : "#141414") + ";color:" + (act ? "#0a0a0a" : "#f5d061") + ";font-weight:bold;font-size:13px;cursor:pointer;";
-    b.textContent = a + " ₪";
-    b.onclick = function () { window.vipState.amount = k; window.vipRender(); };
-    grid.appendChild(b);
-  });
-  aside.appendChild(grid);
+    var grid = document.createElement("div");
+    grid.className = "vip-amt-grid";
+    st.amounts.forEach(function (a) {
+      var k = String(a);
+      var act = st.amount === k;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.style.cssText = "padding:8px 6px;border-radius:8px;border:" + (act ? "2px solid #f5d061" : "1px solid #52525b") + ";background:" + (act ? "#fff" : "#141414") + ";color:" + (act ? "#0a0a0a" : "#f5d061") + ";font-weight:bold;font-size:13px;cursor:pointer;";
+      b.textContent = a + " ₪";
+      b.onclick = function () { window.vipState.amount = k; window.vipRender(); };
+      grid.appendChild(b);
+    });
+    aside.appendChild(grid);
+  }
   layout.appendChild(aside);
 
   var main = document.createElement("div");
   main.className = "vip-main";
   var mHdr = document.createElement("div");
   mHdr.style.cssText = "color:#fff;font-weight:bold;font-size:15px;margin-bottom:10px;border-bottom:1px solid #d4af37;padding-bottom:6px;";
-  mHdr.textContent = (isRav ? "שיטות רב-צ'אנס" : "שיטות צ'אנס 3") + " • " + st.amount + " ₪ (" + list.length + " שיטות מהאוטומטים)";
+
+  var list = new Array();
+  if (mode === "c2") {
+    list = st.data.c2_pairs || new Array();
+    mHdr.textContent = "🎯 צ'אנס 2 — 3 צמדים חוזרים לפי מיקום (ללא שיטה)";
+  } else {
+    var map = mode === "rav" ? st.data.rav_by_amount : st.data.c3_by_amount;
+    list = map[st.amount] || new Array();
+    mHdr.textContent = (mode === "rav" ? "שיטות רב-צ'אנס" : "שיטות צ'אנס 3") + " • " + st.amount + " ₪ (" + list.length + " שיטות מהאוטומטים)";
+  }
   main.appendChild(mHdr);
 
   list.forEach(function (m) {
-    main.appendChild(window.vipBuildSlipNode(m, isRav, dt));
+    main.appendChild(window.vipBuildSlipNode(m, mode, dt));
   });
   layout.appendChild(main);
   out.appendChild(layout);
@@ -982,7 +1009,7 @@ window.openVipNow = async function () {
       return;
     }
     msg.textContent = "";
-    window.vipState.amounts = json.amounts || [];
+    window.vipState.amounts = json.amounts || new Array();
     window.vipState.data = json.data;
     document.getElementById("vip-auth-box").style.display = "none";
     out.style.display = "block";
@@ -994,7 +1021,6 @@ window.openVipNow = async function () {
 
 window.vipMoveTop();
 </script>
-<!-- BLOCK 10 -->
 <link href="https://googleapis.com" rel="stylesheet">
 <style>
   :root { --ms-bg: #070709; --ms-gold: #D4AF37; --ms-text: #F5F5F5; }
@@ -1106,19 +1132,6 @@ window.vipMoveTop();
     });
   }
 
-  function fixChanceOrderInDom() {
-    var nodes = document.querySelectorAll("div, span, button");
-    nodes.forEach(function (el) {
-      if (el.children.length > 0) return;
-      var txt = (el.textContent || "").trim();
-      var m = txt.match(/^(#\d+)\s*.*?♠️?\s*([0-9JQKA]+)\s*.*?♥️?\s*([0-9JQKA]+)\s*.*?♦️?\s*([0-9JQKA]+)\s*.*?♣️?\s*([0-9JQKA]+)$/);
-      if (m) {
-        el.style.direction = "ltr";
-        el.textContent = "♣️" + m.at(5) + "  ♦️" + m.at(4) + "  ♥️" + m.at(3) + "  ♠️" + m.at(2) + "  " + m.at(1);
-      }
-    });
-  }
-
   function toggleChanceSideDrawer(show) {
     var all = Array.prototype.slice.call(document.body.children);
     all.forEach(function (el) {
@@ -1142,7 +1155,8 @@ window.vipMoveTop();
       h1.textContent = "WINNER & CHANCE";
       var qGrid = document.createElement("div");
       qGrid.id = "ms-quick-grid";
-      [["winner", "ווינר"], ["chance", "צ'אנס"]].forEach(function (pair) {
+      var topPairs = new Array(new Array("winner", "ווינר"), new Array("chance", "צ'אנס"));
+      topPairs.forEach(function (pair) {
         var b = document.createElement("button");
         b.type = "button";
         b.className = "ms-grid-btn";
@@ -1156,7 +1170,13 @@ window.vipMoveTop();
 
       var bnav = document.createElement("nav");
       bnav.id = "ms-bottom-nav";
-      [["winner", "⚽", "ווינר"], ["chance", "🃏", "צ'אנס"], ["vip", "👑", "VIP"], ["chat", "💬", "קהילה"]].forEach(function (it) {
+      var navItems = new Array(
+        new Array("winner", "⚽", "ווינר"),
+        new Array("chance", "🃏", "צ'אנס"),
+        new Array("vip", "👑", "VIP"),
+        new Array("chat", "💬", "קהילה")
+      );
+      navItems.forEach(function (it) {
         var b = document.createElement("button");
         b.type = "button";
         b.setAttribute("data-ms-go", it.at(0));
@@ -1205,7 +1225,6 @@ window.vipMoveTop();
     });
 
     styleCategoryRow();
-    fixChanceOrderInDom();
   }
 
   if (document.readyState === "loading") {
@@ -1213,10 +1232,7 @@ window.vipMoveTop();
   } else {
     initHero3D();
   }
-  setInterval(function () {
-    styleCategoryRow();
-    fixChanceOrderInDom();
-  }, 800);
+  setInterval(styleCategoryRow, 800);
 })();
 </script>
 </body>
