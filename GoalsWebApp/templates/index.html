@@ -1347,8 +1347,7 @@ window.vipMoveTop();
   }
   setTimeout(mountBar, 800);
 })();
-</script>
-    <script>
+</script><script>
 (function () {
   var origRender = window.vipRender;
   if (!origRender) return;
@@ -1363,17 +1362,29 @@ window.vipMoveTop();
 
     var openBtn = document.createElement("button");
     openBtn.type = "button";
-    openBtn.textContent = "🔐 ניהול מנהלת";
+    openBtn.textContent = "🔐 ניהול";
     openBtn.style.cssText = "background:#18181b;color:#d4af37;border:1px solid #d4af37;border-radius:8px;padding:6px 12px;font-weight:bold;font-size:12px;cursor:pointer;";
 
-    var box = document.createElement("div");
-    box.dir = "rtl";
-    box.style.cssText = "display:none;margin-top:10px;text-align:right;padding-top:10px;border-top:1px dashed #3f3f46;";
+    var lockBox = document.createElement("div");
+    lockBox.dir = "rtl";
+    lockBox.style.cssText = "display:none;margin-top:10px;text-align:right;padding-top:10px;border-top:1px dashed #3f3f46;";
 
     var codeInp = document.createElement("input");
     codeInp.type = "password";
-    codeInp.placeholder = "קוד מנהלת אישי (8493)";
-    codeInp.style.cssText = "width:100%;max-width:220px;padding:9px 12px;margin-bottom:8px;border-radius:8px;border:1px solid #d4af37;background:#09090b;color:#fff;font-size:14px;";
+    codeInp.placeholder = "קוד גישה אישי";
+    codeInp.style.cssText = "padding:8px 12px;border-radius:8px;border:1px solid #d4af37;background:#09090b;color:#fff;font-size:14px;margin-left:8px;";
+
+    var unlockBtn = document.createElement("button");
+    unlockBtn.type = "button";
+    unlockBtn.textContent = "פתח ניהול";
+    unlockBtn.style.cssText = "padding:8px 14px;border-radius:8px;border:none;background:#d4af37;color:#0a0a0a;font-weight:bold;font-size:13px;cursor:pointer;";
+
+    var authErr = document.createElement("div");
+    authErr.style.cssText = "margin-top:6px;font-size:12px;color:#f87171;font-weight:bold;";
+
+    var editorBox = document.createElement("div");
+    editorBox.dir = "rtl";
+    editorBox.style.cssText = "display:none;margin-top:10px;text-align:right;padding-top:10px;border-top:1px dashed #3f3f46;";
 
     var ta = document.createElement("textarea");
     ta.rows = 4;
@@ -1389,12 +1400,39 @@ window.vipMoveTop();
     status.style.cssText = "margin-top:7px;font-size:13px;color:#f5d061;font-weight:bold;";
 
     openBtn.onclick = function () {
-      box.style.display = box.style.display === "none" ? "block" : "none";
+      if (editorBox.style.display === "block") {
+        editorBox.style.display = "none";
+        lockBox.style.display = "none";
+        return;
+      }
+      lockBox.style.display = lockBox.style.display === "none" ? "block" : "none";
+      authErr.textContent = "";
+    };
+
+    unlockBtn.onclick = async function () {
+      authErr.textContent = "בודק...";
+      try {
+        var r = await fetch("/api/vip-admin-verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ admin_code: codeInp.value.trim() })
+        });
+        var j = await r.json();
+        if (!r.ok || !j.ok) {
+          authErr.textContent = "קוד גישה שגוי";
+          return;
+        }
+        authErr.textContent = "";
+        lockBox.style.display = "none";
+        editorBox.style.display = "block";
+      } catch (e) {
+        authErr.textContent = "שגיאת חיבור";
+      }
     };
 
     runBtn.onclick = async function () {
       status.style.color = "#f5d061";
-      status.textContent = "מאמת קוד ומנתח חזרות מיקומים...";
+      status.textContent = "מנתח חזרות מיקומים ושומר...";
       try {
         var r = await fetch("/api/vip-admin-update", {
           method: "POST",
@@ -1407,7 +1445,7 @@ window.vipMoveTop();
         var j = await r.json();
         if (!r.ok || !j.ok) {
           status.style.color = "#f87171";
-          status.textContent = j.error || "קוד ניהול שגוי";
+          status.textContent = j.error || "שגיאה בעדכון";
           return;
         }
         window.vipState.data = j.data;
@@ -1425,12 +1463,15 @@ window.vipMoveTop();
       }
     };
 
-    box.appendChild(codeInp);
-    box.appendChild(ta);
-    box.appendChild(runBtn);
-    box.appendChild(status);
+    lockBox.appendChild(codeInp);
+    lockBox.appendChild(unlockBtn);
+    lockBox.appendChild(authErr);
+    editorBox.appendChild(ta);
+    editorBox.appendChild(runBtn);
+    editorBox.appendChild(status);
     bar.appendChild(openBtn);
-    bar.appendChild(box);
+    bar.appendChild(lockBox);
+    bar.appendChild(editorBox);
     out.insertBefore(bar, out.firstChild);
   };
 })();
