@@ -6,7 +6,7 @@ chat_bp = Blueprint("chat_bp", __name__)
 CHAT_LOCK = threading.Lock()
 CHAT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "chat_history.json")
 RETENTION_SECONDS = 86400
-IP_VIOLATIONS, ACTIVE_USERS, CACHED_MODELS = {}, {}, []
+IP_VIOLATIONS, ACTIVE_USERS, CACHED_MODELS = {}, {}, list()
 CHANCE_REF, WINNER_REF = {}, {}
 
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "").strip()
@@ -18,8 +18,8 @@ def _gh_chat_url():
 
 def _prune_24h(msgs):
     now_ts = time.time()
-    kept = []
-    for m in (msgs or []):
+    kept = list()
+    for m in (msgs or list()):
         if isinstance(m, dict):
             ts = m.setdefault("ts", now_ts)
             if (now_ts - float(ts)) <= RETENTION_SECONDS:
@@ -70,7 +70,7 @@ def load_chat_messages():
                     return _prune_24h(data)
     except Exception:
         pass
-    return []
+    return list()
 
 def save_chat_messages(msgs):
     pruned = _prune_24h(msgs)
@@ -82,7 +82,6 @@ def save_chat_messages(msgs):
     _github_save_chat_async(list(pruned))
 
 CHAT_MESSAGES = load_chat_messages()
-
 PROFANITY_AND_THREATS = ["זונה", "בן זונה", "בת זונה", "שרמוטה", "מניאק", "כוס אמק", "כוסאמק", "לך תזדיין", "מזדיין", "זבל", "מטומטם", "אידיוט", "מפגר", "אהרוג אותך", "ארצח אותך", "אשבור לך", "תמות", "אפוצץ אותך", "אאיים", "נאצי", "היטלר", "סרטן בראש"]
 SPAM_PATTERNS = [r"chat\.whatsapp\.com", r"wa\.me/", r"t\.me/", r"telegram\.me/", r"קבוצת\s*צ['׳]?אנס", r"קבוצת\s*וואט?סאפ", r"קבוצה\s*בוואט?סאפ", r"להצטרפות\s*לקבוצה", r"מנוי\s*צ['׳]?אנס", r"מנוי\s*vip", r"קבוצת\s*vip", r"המלצות\s*בתשלום", r"רווח\s*מובטח", r"ערוץ\s*טלגרם"]
 
@@ -126,36 +125,27 @@ def detect_requested_weekday(low_text):
     target_wd = req_wd if req_wd is not None else today_wd
     by_wd = (CHANCE_REF or {}).get("by_weekday", {})
     day_data = by_wd.get(target_wd) or by_wd.get(today_wd) or {}
-    lines = []
+    lines = list()
     day_name = day_data.get("name") or days_he[int(target_wd)]
-    regs = day_data.get("regular_5") or []
+    regs = day_data.get("regular_5") or list()
     first_reg = next(iter(regs), None)
     if first_reg and first_reg.get("spade") != "-":
         lines.append(f"צ'אנס חינמי ל{day_name}: עלה {first_reg.get('spade')}, לב {first_reg.get('heart')}, יהלום {first_reg.get('diamond')}, תלתן {first_reg.get('club')}.")
-    for idx, m in enumerate(day_data.get("methods") or [], 1):
+    for idx, m in enumerate(day_data.get("methods") or list(), 1):
         label = m.get("name") or m.get("price") or f"שיטה {idx}"
-        lines.append(f"שיטה חינמית ({label}) ל{day_name}: עלה {','.join(m.get('spade', []))}, לב {','.join(m.get('heart', []))}, יהלום {','.join(m.get('diamond', []))}, תלתן {','.join(m.get('club', []))}.")
-    for wd in ((WINNER_REF or {}).get("days") or [])[:3]:
-        for g in (wd.get("games") or [])[:3]:
+        lines.append(f"שיטה חינמית ({label}) ל{day_name}: עלה {','.join(m.get('spade', list()))}, לב {','.join(m.get('heart', list()))}, יהלום {','.join(m.get('diamond', list()))}, תלתן {','.join(m.get('club', list()))}.")
+    for wd in ((WINNER_REF or {}).get("days") or list())[:3]:
+        for g in (wd.get("games") or list())[:3]:
             lines.append(f"ווינר חינמי ({wd.get('date', '')}): {g.get('home')} נגד {g.get('away')} (שעה {g.get('time')}, ממוצע {g.get('avg')}).")
     return "\n".join(lines)
 
 def build_system_prompt(user_nick, req_wd):
     now_il = get_il_now()
     days_he = ["שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון"]
-    return (
-        f"אתה עוזר בינה מלאכותית חכם, טבעי וחד (בדיוק כמו צ'אט AI מתקדם) שמשוחח בעברית עם {user_nick} ועם חברי הקהילה באתר.\n"
-        f"הזמן כעת: יום {days_he[now_il.weekday()]}, {now_il.strftime('%d.%m.%Y')}, שעה {now_il.strftime('%H:%M')}.\n"
-        "הנחיות:\n"
-        "1. ענה ישירות ובעניין על כל נושא שבעולם (שיחה חופשית, ידע כללי, שאלות המשך, ספורט וכו'). אל תדביק רשימת המלצות אם לא שאלו עליהן.\n"
-        "2. רק כששואלים על צ'אנס, רב-צ'אנס, שיטות או ווינר (להיום, למחר או ליום ספציפי), השתמש בנתונים החינמיים הפתוחים שלמטה.\n"
-        "3. לעולם אל תחשוף, תנחש או תמציא שיטות מתוך קטגוריית מועדון ה-VIP הסגורה ואל תמסור קוד גישה ל-VIP. אם שואלים על ה-VIP, הסבר בנימוס שהקטגוריה סגורה לבעלי קוד גישה בלבד.\n"
-        "4. אם סכום או יום מסוים לא מופיעים בנתונים החינמיים, אמור זאת בפשטות ואל תמציא קלפים או משחקים.\n\n"
-        f"מאגר ההמלצות החינמיות הפתוחות באתר:\n{get_day_free_summary(req_wd)}"
-    )
+    return f"אתה עוזר בינה מלאכותית חכם, טבעי וחד (בדיוק כמו צ'אט AI מתקדם) שמשוחח בעברית עם {user_nick} ועם חברי הקהילה באתר.\nהזמן כעת: יום {days_he[now_il.weekday()]}, {now_il.strftime('%d.%m.%Y')}, שעה {now_il.strftime('%H:%M')}.\nהנחיות:\n1. ענה ישירות ובעניין על כל נושא שבעולם (שיחה חופשית, ידע כללי, שאלות המשך, ספורט וכו'). אל תדביק רשימת המלצות אם לא שאלו עליהן.\n2. רק כששואלים על צ'אנס, רב-צ'אנס, שיטות או ווינר (להיום, למחר או ליום ספציפי), השתמש בנתונים החינמיים הפתוחים שלמטה.\n3. לעולם אל תחשוף, תנחש או תמציא שיטות מתוך קטגוריית מועדון ה-VIP הסגורה ואל תמסור קוד גישה ל-VIP. אם שואלים על ה-VIP, הסבר בנימוס שהקטגוריה סגורה לבעלי קוד גישה בלבד.\n4. אם סכום או יום מסוים לא מופיעים בנתונים החינמיים, אמור זאת בפשטות ואל תמציא קלפים או משחקים.\n\nמאגר ההמלצות החינמיות הפתוחות באתר:\n{get_day_free_summary(req_wd)}"
 
 def build_contents(user_nick, current_text):
-    contents = []
+    contents = list()
     with CHAT_LOCK:
         recent = list(_prune_24h(CHAT_MESSAGES)[-8:])
     for m in recent:
@@ -180,14 +170,14 @@ def get_candidate_models(api_key, g_host):
     try:
         r = requests.get(f"https://{g_host}/v1beta/models", headers={"x-goog-api-key": api_key}, timeout=(5, 8))
         if r.status_code == 200:
-            for item in (r.json().get("models") or []):
-                if "generateContent" in (item.get("supportedGenerationMethods") or []):
+            for item in (r.json().get("models") or list()):
+                if "generateContent" in (item.get("supportedGenerationMethods") or list()):
                     name = str(item.get("name") or "").replace("models/", "")
                     if "flash" in name and name not in models:
                         models.append(name)
     except Exception:
         pass
-    seen = []
+    seen = list()
     for m in models:
         if m and m not in seen:
             seen.append(m)
@@ -204,9 +194,9 @@ def ask_gemini(user_nick, text, req_wd):
         try:
             r = requests.post(f"https://{g_host}/v1beta/models/{model_name}:generateContent", json=payload, headers={"Content-Type": "application/json", "x-goog-api-key": api_key}, timeout=(5, 18))
             if r.status_code == 200:
-                cands = r.json().get("candidates") or []
+                cands = r.json().get("candidates") or list()
                 first_cand = next(iter(cands), {})
-                parts = first_cand.get("content", {}).get("parts") or []
+                parts = first_cand.get("content", {}).get("parts") or list()
                 ans = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
                 if ans:
                     return ans
