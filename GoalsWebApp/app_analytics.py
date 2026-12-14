@@ -124,3 +124,6 @@ def root_sw():
         'self.addEventListener("fetch",function(e){e.respondWith(fetch(e.request));});'
     )
     return Response(js, mimetype="application/javascript")
+@analytics_bp.route("/ping", methods=["GET", "HEAD"])
+def ping_alive():
+    return Response("OK", status=200, mimetype="text/plain")
