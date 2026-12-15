@@ -8,8 +8,8 @@ VIP_ADMIN_CODE = os.environ.get("VIP_ADMIN_CODE", "5010")
 VIP_AMOUNTS = [30, 45, 60, 120]
 GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "").strip()
 GITHUB_REPO = os.environ.get("GITHUB_REPO", "efratlavie/mabul-shearim").strip()
-GITHUB_VIP_PATH = "GoalsWebApp/vip_daily_data.json"
-LOCAL_VIP_FILE = os.path.join(os.path.dirname(__file__), "vip_daily_data.json")
+GITHUB_VIP_PATH = "vip_daily_data.json"
+LOCAL_VIP_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vip_daily_data.json")
 RAV_SHAPES = {30: (3, 2, 1, 1), 45: (3, 3, 1, 1), 60: (3, 2, 2, 1), 120: (3, 2, 2, 2)}
 C3_SHAPES = {30: (3, 2, 1), 45: (3, 3, 1), 60: (3, 2, 2), 120: (3, 3, 2)}
 SUIT_KEYS = ["עלה", "לב", "יהלום", "תלתן"]
@@ -34,7 +34,7 @@ def _default_vip_state():
     }
 
 def _gh_api_url(path):
-    return "https://api." + "https://github.com" + GITHUB_REPO + "/contents/" + path
+    return f"https://github.com{GITHUB_REPO}/contents/{path}"
 
 def _gh_load(path):
     if not GITHUB_TOKEN or not GITHUB_REPO:
@@ -65,9 +65,6 @@ def _gh_save(path, obj, msg):
         return False
 
 def _load_vip_state():
-    gh = _gh_load(GITHUB_VIP_PATH)
-    if isinstance(gh, dict) and gh.get("directions"):
-        return gh
     if os.path.exists(LOCAL_VIP_FILE):
         try:
             with open(LOCAL_VIP_FILE, "r", encoding="utf-8") as f:
@@ -76,6 +73,9 @@ def _load_vip_state():
                     return data
         except Exception:
             pass
+    gh = _gh_load(GITHUB_VIP_PATH)
+    if isinstance(gh, dict) and gh.get("directions"):
+        return gh
     return _default_vip_state()
 
 VIP_STATE_CACHE = _load_vip_state()
@@ -119,6 +119,15 @@ def analyze_tickets_to_vip(tickets):
     return {"updated_at": _il_today_str(), "tickets_count": len(tickets), "directions": dirs, "c2_pairs": c2_list}
 
 def build_daily_vip():
+    global VIP_STATE_CACHE
+    if os.path.exists(LOCAL_VIP_FILE):
+        try:
+            with open(LOCAL_VIP_FILE, "r", encoding="utf-8") as f:
+                disk_data = json.load(f)
+                if isinstance(disk_data, dict) and disk_data.get("directions"):
+                    VIP_STATE_CACHE = disk_data
+        except Exception:
+            pass
     st = VIP_STATE_CACHE
     dirs = st.get("directions") or _default_vip_state()["directions"]
     rav_by_amt, c3_by_amt = {}, {}
