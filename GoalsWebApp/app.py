@@ -797,6 +797,110 @@ def pwa_manifest():
 @app.route("/sw.js")
 def pwa_sw():
     return app.response_class("self.addEventListener('fetch', function(e) {});", mimetype="application/javascript")
+# === CHANCE SAGES (חכמי הצ'אנס) API ===
+SAGES_CACHE = []
+
+def _load_sages():
+    global SAGES_CACHE
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    sages_file = os.path.join(base_dir, "chance_sages.json")
+    now_ts = time.time()
+    three_days = 3 * 24 * 3600
+
+    if os.path.exists(sages_file):
+        try:
+            with open(sages_file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if isinstance(data, list) and len(data) >= len(SAGES_CACHE):
+                    SAGES_CACHE = data
+        except Exception:
+            pass
+
+    if not SAGES_CACHE:
+        try:
+            from vip_methods import _gh_load
+            gh_data = _gh_load("chance_sages.json")
+            if isinstance(gh_data, list):
+                SAGES_CACHE = gh_data
+        except Exception:
+            pass
+
+    # סינון אוטומטי של המלצות שעברו 3 ימים (72 שעות)
+    valid = [s for s in SAGES_CACHE if (now_ts - float(s.get("created_ts", 0))) < three_days]
+    if len(valid) != len(SAGES_CACHE):
+        _save_sages(valid)
+    return valid
+
+def _save_sages(items):
+    global SAGES_CACHE
+    SAGES_CACHE = items[:60]
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    sages_file = os.path.join(base_dir, "chance_sages.json")
+    try:
+        with open(sages_file, "w", encoding="utf-8") as f:
+            json.dump(SAGES_CACHE, f, ensure_ascii=False)
+    except Exception:
+        pass
+    try:
+        from vip_methods import _gh_save
+        threading.Thread(target=_gh_save, args=("chance_sages.json", SAGES_CACHE, "Update Chance Sages"), daemon=True).start()
+    except Exception:
+        pass
+
+@app.route("/api/chance-sages", methods=["GET"])
+def api_get_chance_sages():
+    items = _load_sages()
+    now_ts = time.time()
+    three_days = 3 * 24 * 3600
+    out = []
+    for s in items:
+        rem_sec = max(0, int(three_days - (now_ts - float(s.get("created_ts", 0)))))
+        rem_hours = rem_sec // 3600
+        out.append({**s, "hours_left": rem_hours})
+    return jsonify({"ok": True, "sages": out})
+
+@app.route("/api/chance-sages/add", methods=["POST"])
+def api_add_chance_sage():
+    data = request.get_json(silent=True) or {}
+    author = str(data.get("author", "")).strip()[:28]
+    game_type = str(data.get("game_type", "רב-צ'אנס")).strip()[:20]
+    unit_price = int(data.get("unit_price", 5))
+    total_price = int(data.get("total_price", 0))
+    combos = int(data.get("combos", 1))
+    suits = data.get("suits") or {}
+
+    if not author or total_price <= 0:
+        return jsonify({"ok": False, "error": "נא למלא שם ולסמן קלפים בטופס"})
+
+    items = list(_load_sages())
+    items.insert(0, {
+        "id": uuid.uuid4().hex[:8],
+        "author": author,
+        "game_type": game_type,
+        "unit_price": unit_price,
+        "combos": combos,
+        "total_price": total_price,
+        "suits": suits,
+        "sent_count": 0,
+        "created_ts": time.time(),
+        "created_str": get_israel_now().strftime("%d.%m %H:%M")
+    })
+    _save_sages(items)
+    return jsonify({"ok": True})
+
+@app.route("/api/chance-sages/sent", methods=["POST"])
+def api_sent_chance_sage():
+    data = request.get_json(silent=True) or {}
+    sid = str(data.get("id", "")).strip()
+    items = list(_load_sages())
+    new_cnt = 0
+    for s in items:
+        if s.get("id") == sid:
+            s["sent_count"] = int(s.get("sent_count", 0)) + 1
+            new_cnt = s["sent_count"]
+            break
+    _save_sages(items)
+    return jsonify({"ok": True, "sent_count": new_cnt})
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
