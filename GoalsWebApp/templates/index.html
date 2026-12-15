@@ -1904,11 +1904,6 @@ window.vipMoveTop();
     const navWrap = document.createElement('div');
     navWrap.className = 'ms-clean-nav';
 
-    const emptyNotice = document.createElement('div');
-    emptyNotice.className = 'ms-empty-stage';
-    emptyNotice.id = 'ms-empty-placeholder';
-    emptyNotice.innerHTML = '✨ <b>בחרו קטגוריה מהסרגל למעלה</b> כדי לפתוח אותה במרכז המסך בצורה נקייה';
-
     detectedSections.forEach(sec => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -1919,7 +1914,6 @@ window.vipMoveTop();
         navWrap.querySelectorAll('.ms-tab-btn').forEach(b => b.classList.remove('active-tab'));
         sec.el.classList.remove('ms-hidden-section');
         btn.classList.add('active-tab');
-        emptyNotice.style.display = 'none';
       };
       navWrap.appendChild(btn);
     });
@@ -1943,7 +1937,6 @@ window.vipMoveTop();
     const headerEl = document.querySelector('header') || document.body.firstElementChild;
     if (headerEl && headerEl.parentNode) {
       headerEl.parentNode.insertBefore(navWrap, headerEl.nextSibling);
-      navWrap.parentNode.insertBefore(emptyNotice, navWrap.nextSibling);
     }
   })();
 
