@@ -670,6 +670,7 @@ def api_admin_inbox():
         "name": sender_name or "ללא שם",
         "whatsapp": whatsapp,
         "message": message_txt,
+        "is_read": False,
         "screenshot": screenshot_b64 if len(screenshot_b64) < 3500000 else ""
     })
     _save_admin_messages(msgs)
@@ -691,6 +692,21 @@ def api_admin_panel_delete():
     if pwd != ADMIN_PANEL_PASS:
         return jsonify({"ok": False, "error": "סיסמה שגויה"}), 401
     msgs = [m for m in _load_admin_messages() if m.get("id") != msg_id]
+    _save_admin_messages(msgs)
+    return jsonify({"ok": True})
+
+@app.route("/api/admin-panel/toggle-read", methods=["POST"])
+def api_admin_panel_toggle_read():
+    data = request.get_json(silent=True) or {}
+    pwd = str(data.get("password", "")).strip()
+    msg_id = str(data.get("id", "")).strip()
+    if pwd != ADMIN_PANEL_PASS:
+        return jsonify({"ok": False, "error": "סיסמה שגויה"}), 401
+    msgs = _load_admin_messages()
+    for m in msgs:
+        if m.get("id") == msg_id:
+            m["is_read"] = not bool(m.get("is_read", False))
+            break
     _save_admin_messages(msgs)
     return jsonify({"ok": True})
 
@@ -763,5 +779,4 @@ def api_chance_archive():
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port, threaded=True)
-    
     
