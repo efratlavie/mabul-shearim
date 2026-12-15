@@ -2531,6 +2531,76 @@ window.vipMoveTop();
     newNav.appendChild(dlBtn);
   })();
 </script>
+    <!-- === BIG CLEAR SUIT SYMBOLS FOR MOBILE === -->
+<style>
+  /* הגדלה והבלטה של סמלי עלה, לב, יהלום ותלתן בכל הכרטיסים והטפסים */
+  .suit-symbol,
+  .suit-icon,
+  .ms-suit,
+  [class*="suit"] {
+    font-size: 20px !important;
+    font-weight: 900 !important;
+    line-height: 1.1 !important;
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  /* הגדלה אוטומטית של הסמלים עצמם (♠ ♥ ♦ ♣) גם בתוך שורות הטופס ב-VIP */
+  .ms-big-suit-glyph {
+    font-size: 22px !important;
+    font-weight: 900 !important;
+    margin-left: 4px;
+    vertical-align: middle;
+    display: inline-block;
+  }
+  .ms-big-suit-glyph.red-suit {
+    color: #e53935 !important;
+  }
+
+  @media (max-width: 768px) {
+    .suit-symbol,
+    .suit-icon,
+    .ms-suit,
+    [class*="suit"] {
+      font-size: 22px !important;
+    }
+    .ms-big-suit-glyph {
+      font-size: 25px !important;
+    }
+  }
+</style>
+
+<script>
+  (function enlargeSuitSymbols() {
+    function boostSuitsInNode(root) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+      const textNodes = [];
+      let n;
+      while ((n = walker.nextNode())) {
+        if (/[♠♥♦♣]/.test(n.nodeValue) && (!n.parentElement || !n.parentElement.classList.contains('ms-big-suit-glyph'))) {
+          textNodes.push(n);
+        }
+      }
+      textNodes.forEach(txtNode => {
+        const span = document.createElement('span');
+        span.innerHTML = txtNode.nodeValue
+          .replace(/([♠♣])/g, '<span class="ms-big-suit-glyph">$1</span>')
+          .replace(/([♥♦])/g, '<span class="ms-big-suit-glyph red-suit">$1</span>');
+        txtNode.parentNode.replaceChild(span, txtNode);
+      });
+    }
+
+    boostSuitsInNode(document.body);
+    const obs = new MutationObserver((mutations) => {
+      mutations.forEach(m => {
+        m.addedNodes.forEach(node => {
+          if (node.nodeType === 1) boostSuitsInNode(node);
+        });
+      });
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
     
 </body>
 </html>
