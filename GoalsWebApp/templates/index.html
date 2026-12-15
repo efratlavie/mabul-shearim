@@ -2456,6 +2456,39 @@ window.vipMoveTop();
     });
   })();
 </script>
+    <!-- === FIX EXISTING DOWNLOAD BOX INSTALL === -->
+<script>
+  (function fixExistingInstallBox() {
+    let savedPrompt = window._deferredPrompt || null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      savedPrompt = e;
+      window._deferredPrompt = e;
+    });
+
+    // רישום מחדש של קובץ ההגדרות (manifest + sw) כדי שאנדרואיד יזהה התקנה תמיד
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    document.addEventListener('click', async function(e) {
+      const box = e.target.closest('button, a, div');
+      if (!box || box.children.length > 3) return;
+      const txt = (box.textContent || '').trim();
+
+      if ((txt.includes('הורדה') || txt.includes('הורד') || txt.includes('אנדרואיד')) && !txt.includes('ארכיון')) {
+        if (savedPrompt) {
+          e.preventDefault();
+          savedPrompt.prompt();
+          await savedPrompt.userChoice;
+          savedPrompt = null;
+        }
+      }
+    }, true);
+  })();
+</script>
+    
     
 </body>
 </html>
