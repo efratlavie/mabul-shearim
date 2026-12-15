@@ -118,8 +118,7 @@ def detect_requested_weekday(low_text):
             if re.search(p, low_text):
                 return wd_id
     return None
-
-def get_day_free_summary(req_wd):
+    def get_day_free_summary(req_wd):
     now_il = get_il_now()
     days_he = ["שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון"]
     today_wd = str(now_il.weekday())
@@ -155,7 +154,8 @@ def build_contents(user_nick, current_text):
             role = "model" if m.get("is_bot") else "user"
             msg_line = txt if role == "model" else f"{m.get('nick', 'אורח')}: {txt}"
             if contents and contents[-1]["role"] == role:
-                contents[-1]["parts"].pop(0)["text"] += f"\n{msg_line}"
+                for p in contents[-1]["parts"]:
+                    p["text"] += f"\n{msg_line}"
             else:
                 contents.append({"role": role, "parts": [{"text": msg_line}]})
     if not contents or contents[-1]["role"] != "user":
@@ -166,7 +166,7 @@ def get_candidate_models(api_key, g_host):
     global CACHED_MODELS
     if CACHED_MODELS:
         return CACHED_MODELS
-    preferred = [os.environ.get("GEMINI_MODEL", "").strip(), "gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"]
+    preferred = [os.environ.get("GEMINI_MODEL", "").strip(), "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-flash-latest"]
     models = [m for m in preferred if m]
     try:
         r = requests.get(f"https://{g_host}/v1beta/models", headers={"x-goog-api-key": api_key}, timeout=(5, 8))
@@ -176,18 +176,20 @@ def get_candidate_models(api_key, g_host):
                     name = str(item.get("name") or "").replace("models/", "")
                     if "flash" in name and name not in models:
                         models.append(name)
-    except Exception:
-        pass
+        else:
+            print("GEMINI_MODELS_ERR:", r.status_code, r.text[:200], flush=True)
+    except Exception as e:
+        print("GEMINI_MODELS_EXC:", e, flush=True)
     seen = list()
     for m in models:
         if m and m not in seen:
             seen.append(m)
-    CACHED_MODELS = seen[:6]
+    CACHED_MODELS = seen[:8]
     return CACHED_MODELS
-
-def ask_gemini(user_nick, text, req_wd):
+    def ask_gemini(user_nick, text, req_wd):
     api_key = (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
     if not api_key:
+        print("GEMINI_ERR: Missing API key", flush=True)
         return None
     g_host = f"generativelanguage{chr(46)}googleapis{chr(46)}com"
     payload = {"system_instruction": {"parts": [{"text": build_system_prompt(user_nick, req_wd)}]}, "contents": build_contents(user_nick, text), "generationConfig": {"temperature": 0.7, "maxOutputTokens": 1000}}
@@ -201,8 +203,10 @@ def ask_gemini(user_nick, text, req_wd):
                 ans = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
                 if ans:
                     return ans
-        except Exception:
-            pass
+            else:
+                print(f"GEMINI_HTTP_{r.status_code} ({model_name}):", r.text[:200], flush=True)
+        except Exception as e:
+            print(f"GEMINI_EXC ({model_name}):", e, flush=True)
     return None
 
 def build_bot_reply(user_nick, text):
@@ -220,8 +224,8 @@ def async_bot_worker(user_nick, text):
         if reply:
             with CHAT_LOCK:
                 add_bot_message(reply)
-    except Exception:
-        pass
+    except Exception as e:
+        print("BOT_WORKER_ERR:", e, flush=True)
 
 def init_chat(app, winner_data, chance_data):
     global WINNER_REF, CHANCE_REF, CHAT_MESSAGES
