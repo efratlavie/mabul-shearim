@@ -3102,6 +3102,29 @@ window.vipMoveTop();
     }
   })();
 </script>
+    <!-- === FACEBOOK & WHATSAPP SHARE BANNER (OG:IMAGE) === -->
+<script>
+  (function setOgBannerTags() {
+    const origin = window.location.origin;
+    const bannerUrl = origin + '/static/banner.png';
+    const tags = [
+      { prop: 'og:title', content: "צ'אנס & ווינר • המלצות, ניתוחים, סטטיסטיקות ולייב" },
+      { prop: 'og:description', content: "היכנסו עכשיו לניתוחי ווינר, שיטות צ'אנס יומיות, חכמי הצ'אנס וכרטיס גירוד זהב!" },
+      { prop: 'og:image', content: bannerUrl },
+      { prop: 'og:url', content: origin + '/' },
+      { prop: 'og:type', content: 'website' }
+    ];
+    tags.forEach(t => {
+      let el = document.querySelector(`meta[property="${t.prop}"]`);
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute('property', t.prop);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', t.content);
+    });
+  })();
+</script>
     
 </body>
 </html>
