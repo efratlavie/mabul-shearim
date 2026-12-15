@@ -2242,6 +2242,20 @@ window.vipMoveTop();
     loadAdminInbox();
   }
 </script>
+   <!-- === VIP LIVE SYNC BLOCK === -->
+<script>
+  (function autoRefreshVipForAllUsers() {
+    setInterval(() => {
+      const vipSection = Array.from(document.querySelectorAll('section, div')).find(el =>
+        el.offsetParent !== null && el.textContent && el.textContent.includes('שיטות רב-צ\'אנס')
+      );
+      if (vipSection) {
+        const activePriceBtn = vipSection.querySelector('button.active, .active');
+        if (activePriceBtn) activePriceBtn.click();
+      }
+    }, 30000);
+  })();
+</script>
     
     
 </body>
