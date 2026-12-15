@@ -578,7 +578,9 @@ def api_live_chance_board():
         except Exception:
             pass
     return jsonify({"status": "ok", "draws": draws_list})
-    # --- BLOCK 7 ---
+ # --- BLOCK 7 ---
+ADMIN_PANEL_PASS = os.environ.get("ADMIN_PASS", "8493")
+
 @app.route("/api/scratch-golden-card", methods=["POST"])
 def api_scratch_golden_card():
     now_il = get_israel_now()
@@ -596,17 +598,6 @@ def api_scratch_golden_card():
     vip_voucher = ""
     if won_vip:
         vip_voucher = "VIP30-" + uuid.uuid4().hex[:6].upper()
-        vouchers_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vip_vouchers.json")
-        try:
-            existing = []
-            if os.path.exists(vouchers_file):
-                with open(vouchers_file, "r", encoding="utf-8") as vf:
-                    existing = json.load(vf)
-            existing.append({"code": vip_voucher, "created_at": now_il.strftime("%Y-%m-%d %H:%M:%S")})
-            with open(vouchers_file, "w", encoding="utf-8") as vf:
-                json.dump(existing[-200:], vf, ensure_ascii=False, indent=2)
-        except Exception:
-            pass
 
     return jsonify({
         "ok": True,
@@ -624,63 +615,75 @@ def api_admin_inbox():
     data = request.get_json(silent=True) or {}
     sender_name = str(data.get("name", "")).strip()[:60]
     whatsapp = str(data.get("whatsapp", "")).strip()[:30]
-    msg_type = str(data.get("type", "פנייה כללית")).strip()[:40]
+    msg_type = str(data.get("type", "פנייה לבעל האתר")).strip()[:40]
     message_txt = str(data.get("message", "")).strip()[:1500]
     screenshot_b64 = str(data.get("screenshot", "")).strip()
 
     if not whatsapp or not message_txt:
         return jsonify({"ok": False, "error": "נא למלא מספר וואטסאפ ותוכן הודעה"})
 
-    now_il = get_israel_now().strftime("%Y-%m-%d %H:%M:%S")
+    now_il = get_israel_now().strftime("%d/%m/%Y %H:%M")
     base_dir = os.path.dirname(os.path.abspath(__file__))
-
     inbox_file = os.path.join(base_dir, "admin_messages.json")
+
     try:
         msgs = []
         if os.path.exists(inbox_file):
             with open(inbox_file, "r", encoding="utf-8") as f:
                 msgs = json.load(f)
-        msgs.append({
+        msgs.insert(0, {
+            "id": uuid.uuid4().hex[:8],
             "time": now_il,
             "type": msg_type,
-            "name": sender_name,
+            "name": sender_name or "ללא שם",
             "whatsapp": whatsapp,
             "message": message_txt,
-            "has_screenshot": bool(screenshot_b64)
+            "screenshot": screenshot_b64 if len(screenshot_b64) < 2500000 else ""
         })
         with open(inbox_file, "w", encoding="utf-8") as f:
-            json.dump(msgs[-300:], f, ensure_ascii=False, indent=2)
-    except Exception:
-        pass
-
-    try:
-        if SMTP_PASS:
-            em = EmailMessage()
-            em["Subject"] = f"📩 הודעה חדשה מהאתר ({msg_type}) - וואטסאפ: {whatsapp}"
-            em["From"] = SMTP_USER
-            em["To"] = ADMIN_PRIVATE_EMAIL
-            body = (
-                f"התקבלה הודעה חדשה באתר מבול שערים וצ'אנס:\n\n"
-                f"זמן שליחה: {now_il}\n"
-                f"סוג פנייה: {msg_type}\n"
-                f"שם/כינוי: {sender_name or 'לא צוין'}\n"
-                f"מספר וואטסאפ: {whatsapp}\n\n"
-                f"תוכן ההודעה:\n{message_txt}\n"
-            )
-            em.set_content(body)
-
-            if screenshot_b64 and "," in screenshot_b64:
-                header, b64_data = screenshot_b64.split(",", 1)
-                img_bytes = base64.b64decode(b64_data)
-                ext = "png" if "png" in header.lower() else "jpg"
-                em.add_attachment(img_bytes, maintype="image", subtype=ext, filename=f"screenshot_{int(time.time())}.{ext}")
-
-            with smtplib.SMTP_SSL("https://gmail.com", 465, timeout=15) as smtp:
-                smtp.login(SMTP_USER, SMTP_PASS)
-                smtp.send_message(em)
+            json.dump(msgs[:100], f, ensure_ascii=False)
     except Exception as e:
-        print("Mail send notice:", e)
+        return jsonify({"ok": False, "error": str(e)})
 
+    return jsonify({"ok": True})
+
+@app.route("/api/admin-panel/messages", methods=["POST"])
+def api_admin_panel_messages():
+    data = request.get_json(silent=True) or {}
+    pwd = str(data.get("password", "")).strip()
+    if pwd != ADMIN_PANEL_PASS:
+        return jsonify({"ok": False, "error": "סיסמה שגויה"}), 401
+
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    inbox_file = os.path.join(base_dir, "admin_messages.json")
+    msgs = []
+    if os.path.exists(inbox_file):
+        try:
+            with open(inbox_file, "r", encoding="utf-8") as f:
+                msgs = json.load(f)
+        except Exception:
+            msgs = []
+    return jsonify({"ok": True, "messages": msgs})
+
+@app.route("/api/admin-panel/delete", methods=["POST"])
+def api_admin_panel_delete():
+    data = request.get_json(silent=True) or {}
+    pwd = str(data.get("password", "")).strip()
+    msg_id = str(data.get("id", "")).strip()
+    if pwd != ADMIN_PANEL_PASS:
+        return jsonify({"ok": False, "error": "סיסמה שגויה"}), 401
+
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    inbox_file = os.path.join(base_dir, "admin_messages.json")
+    if os.path.exists(inbox_file):
+        try:
+            with open(inbox_file, "r", encoding="utf-8") as f:
+                msgs = json.load(f)
+            msgs = [m for m in msgs if m.get("id") != msg_id]
+            with open(inbox_file, "w", encoding="utf-8") as f:
+                json.dump(msgs, f, ensure_ascii=False)
+        except Exception:
+            pass
     return jsonify({"ok": True})
 
 @app.route("/")
@@ -752,4 +755,5 @@ def api_chance_archive():
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port, threaded=True)
+    
     
