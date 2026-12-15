@@ -3053,6 +3053,55 @@ window.vipMoveTop();
     };
   })();
 </script>
+    <!-- === CHANCE SAGES EXPLANATION BOX === -->
+<style>
+  .sage-about-box {
+    background: linear-gradient(145deg, #1a2030 0%, #0e121b 100%);
+    border: 1.5px solid rgba(212, 175, 55, 0.55);
+    border-radius: 16px;
+    padding: 12px 15px;
+    margin-bottom: 14px;
+    color: #e2e8f0;
+    font-size: 13.5px;
+    line-height: 1.6;
+    box-shadow: 0 4px 0 #07090e;
+    text-align: right;
+  }
+  .sage-about-title {
+    color: #ffd700;
+    font-weight: 900;
+    font-size: 14.5px;
+    margin-bottom: 5px;
+    display: block;
+  }
+  .sage-about-list {
+    margin: 0;
+    padding-right: 18px;
+  }
+  .sage-about-list li {
+    margin-bottom: 3px;
+  }
+</style>
+
+<script>
+  (function injectSageExplanation() {
+    const header = document.querySelector('#cat-chance-sages .sage-header-3d');
+    if (header && !document.getElementById('sage-about-card')) {
+      const box = document.createElement('div');
+      box.id = 'sage-about-card';
+      box.className = 'sage-about-box';
+      box.innerHTML = `
+        <span class="sage-about-title">💡 מה זה "חכמי הצ'אנס" ואיך זה עובד?</span>
+        <ul class="sage-about-list">
+          <li>במה קהילתית לשיתוף טפסים שיטתיים (רב-צ'אנס או צ'אנס 3) עם חישוב מחיר אוטומטי.</li>
+          <li>לוחצים על קוביית השם של כל חבר למעלה כדי לפתוח את השיטה שלו לבד במרכז המסך, ואם שולחים אותה — לוחצים <b>"✅ שלחתי"</b> כדי לפרגן ולספור.</li>
+          <li><b>החוקים:</b> לכל משתמש מותר להעלות המלצה אחת כל 3 ימים (72 שעות), ולאחר מכן המערכת מתאפסת לסבב חדש.</li>
+        </ul>
+      `;
+      header.insertAdjacentElement('afterend', box);
+    }
+  })();
+</script>
     
 </body>
 </html>
