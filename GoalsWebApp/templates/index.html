@@ -1671,5 +1671,470 @@ window.vipMoveTop();
   syncUnifiedBtns();
 })();
 </script>
+    <!-- === 3D SUITE BLOCK 1: STYLE === -->
+<style>
+  #lc3d-dock {
+    position: fixed;
+    top: 85px;
+    left: 16px;
+    width: 345px;
+    background: #0d1017;
+    border: 2px solid #d4af37;
+    border-radius: 18px;
+    box-shadow: 0 10px 0 #70530e, 0 18px 36px rgba(0, 0, 0, 0.9);
+    color: #fff;
+    z-index: 9990;
+    direction: rtl;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  .lc3d-bar {
+    background: linear-gradient(180deg, #ffe066 0%, #d4af37 55%, #9e7614 100%);
+    color: #0b0d12;
+    padding: 10px 14px;
+    font-weight: 900;
+    font-size: 14.5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #5c4308;
+  }
+  .lc3d-live-badge {
+    background: #111;
+    color: #00e676;
+    border: 1px solid #00e676;
+    border-radius: 20px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 900;
+  }
+  .lc3d-sub {
+    background: #171c28;
+    color: #ffd700;
+    font-size: 11px;
+    font-weight: 800;
+    text-align: center;
+    padding: 5px 8px;
+    border-bottom: 1px solid #2a3244;
+  }
+  .lc3d-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 9px 10px;
+    background: #111520;
+    border-bottom: 1px solid #262e40;
+  }
+  .lc3d-btn-gold {
+    background: linear-gradient(180deg, #ffd700 0%, #c99a1c 100%);
+    color: #111;
+    border: 1px solid #fff099;
+    border-radius: 10px;
+    padding: 7px 6px;
+    font-weight: 900;
+    font-size: 12px;
+    box-shadow: 0 4px 0 #6e500a;
+    cursor: pointer;
+    text-align: center;
+  }
+  .lc3d-btn-gold:active { transform: translateY(2px); box-shadow: 0 2px 0 #6e500a; }
+  .lc3d-btn-dark {
+    background: linear-gradient(180deg, #232a3b 0%, #141824 100%);
+    color: #ffd700;
+    border: 1.5px solid #d4af37;
+    border-radius: 10px;
+    padding: 7px 6px;
+    font-weight: 900;
+    font-size: 12px;
+    box-shadow: 0 4px 0 #07090d;
+    cursor: pointer;
+    text-align: center;
+  }
+  .lc3d-btn-dark:active { transform: translateY(2px); box-shadow: 0 2px 0 #07090d; }
+  .lc3d-scroll {
+    padding: 10px;
+    max-height: 360px;
+    overflow-y: auto;
+  }
+  .lc3d-item {
+    background: #151a26;
+    border: 1.5px solid #2e374d;
+    border-radius: 14px;
+    padding: 9px;
+    margin-bottom: 10px;
+    box-shadow: 0 5px 0 #07090e;
+  }
+  .lc3d-item.hot {
+    background: #211b0c;
+    border: 2px solid #ffd700;
+    box-shadow: 0 5px 0 #6e500a;
+  }
+  .lc3d-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #e2e8f0;
+    margin-bottom: 7px;
+  }
+  .lc3d-item.hot .lc3d-meta { color: #ffd700; }
+  .lc3d-hall {
+    background: linear-gradient(90deg, #b8860b, #ffd700, #b8860b);
+    color: #000;
+    font-size: 11px;
+    font-weight: 900;
+    text-align: center;
+    border-radius: 8px;
+    padding: 3px 6px;
+    margin-bottom: 7px;
+    box-shadow: 0 2px 0 #5c4308;
+  }
+  .lc3d-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .lc3d-card {
+    background: #ffffff;
+    color: #0f172a;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 6px 2px;
+    text-align: center;
+    box-shadow: 0 4px 0 #94a3b8;
+  }
+  .lc3d-card.red { color: #d50000; }
+  .lc3d-suit { font-size: 11px; font-weight: 800; display: block; margin-bottom: 2px; }
+  .lc3d-val { font-size: 16px; font-weight: 900; display: block; line-height: 1.1; }
+
+  @media (max-width: 900px) {
+    #lc3d-dock {
+      position: relative;
+      top: auto;
+      left: auto;
+      width: 95%;
+      margin: 14px auto;
+      display: block;
+    }
+    .lc3d-scroll { max-height: 300px; }
+  }
+</style>
+    <!-- === 3D SUITE BLOCK 2: MODALS STYLE === -->
+<style>
+  .lc3d-modal-bg {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.88);
+    z-index: 10050;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    direction: rtl;
+  }
+  .lc3d-modal-bg.open { display: flex; }
+  .lc3d-modal {
+    background: #10141f;
+    border: 2.5px solid #ffd700;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 410px;
+    padding: 18px;
+    color: #fff;
+    box-shadow: 0 10px 0 #70530e, 0 20px 50px #000;
+    position: relative;
+  }
+  .lc3d-close {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: #232a3b;
+    color: #ffd700;
+    border: 1.5px solid #ffd700;
+    border-radius: 8px;
+    width: 30px;
+    height: 30px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .lc3d-scratch-wrap {
+    position: relative;
+    width: 100%;
+    height: 165px;
+    margin: 14px 0;
+    border-radius: 16px;
+    border: 2px solid #ffd700;
+    overflow: hidden;
+    background: #1a2030;
+    box-shadow: 0 6px 0 #6e500a;
+  }
+  .lc3d-scratch-under {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+  }
+  #lc3d-scratch-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .lc3d-inp {
+    width: 100%;
+    background: #181e2c;
+    border: 1.5px solid #d4af37;
+    border-radius: 10px;
+    padding: 10px;
+    color: #fff;
+    font-size: 14px;
+    margin-bottom: 10px;
+    box-sizing: border-box;
+  }
+  .lc3d-vip-win {
+    background: linear-gradient(180deg, #ffe066, #d4af37);
+    color: #000;
+    border-radius: 12px;
+    padding: 10px;
+    text-align: center;
+    font-weight: 900;
+    margin-top: 8px;
+    box-shadow: 0 4px 0 #6e500a;
+  }
+</style>
+    <!-- === 3D SUITE BLOCK 3: HTML DOCK & MODALS === -->
+<div id="lc3d-dock">
+  <div class="lc3d-bar">
+    <span>🏆 לוח צ'אנס 3D • 7 הגרלות</span>
+    <span class="lc3d-live-badge">● LIVE</span>
+  </div>
+  <div class="lc3d-sub">⚡ מתעדכן אוטומטית ב-:12 אחרי כל הגרלה</div>
+  <div class="lc3d-actions">
+    <button class="lc3d-btn-gold" onclick="openScratchModal()">🪙 גירוד מזל + VIP</button>
+    <button class="lc3d-btn-dark" onclick="openAdminModal('פנייה כללית למנהלת')">📩 הודעה למנהלת</button>
+  </div>
+  <div class="lc3d-scroll" id="lc3d-feed">
+    <div style="text-align:center; color:#ffd700; font-size:13px; padding:15px;">טוען 7 הגרלות אחרונות...</div>
+  </div>
+</div>
+
+<!-- מודאל גירוד זהב -->
+<div class="lc3d-modal-bg" id="modal-scratch">
+  <div class="lc3d-modal">
+    <button class="lc3d-close" onclick="closeModal('modal-scratch')">✕</button>
+    <h3 style="margin:0 0 6px; color:#ffd700; text-align:center;">🪙 כרטיס גירוד זהב • צירוף חם</h3>
+    <p style="margin:0; font-size:12.5px; color:#cbd5e1; text-align:center;">שפשפו את שכבת הזהב לחשיפת צירוף הזהב היומי (ואולי תזכו ב-30 יום VIP מתנה!)</p>
+    <div class="lc3d-scratch-wrap">
+      <div class="lc3d-scratch-under" id="scratch-result-box"></div>
+      <canvas id="lc3d-scratch-canvas"></canvas>
+    </div>
+    <div id="vip-claim-area"></div>
+    <button class="lc3d-btn-gold" style="width:100%; padding:10px; font-size:14px;" onclick="initScratchCard()">🔄 כרטיס גירוד חדש</button>
+  </div>
+</div>
+
+<!-- מודאל תיבת הודעות למנהלת -->
+<div class="lc3d-modal-bg" id="modal-admin">
+  <div class="lc3d-modal">
+    <button class="lc3d-close" onclick="closeModal('modal-admin')">✕</button>
+    <h3 style="margin:0 0 6px; color:#ffd700; text-align:center;">📩 תיבת הודעות ישירה למנהלת</h3>
+    <p style="margin:0 0 12px; font-size:12px; color:#cbd5e1; text-align:center;">זכיתם ב-VIP בגירוד או רוצים לשלוח הודעה? השאירו וואטסאפ וצרפו צילום מסך</p>
+    <input type="text" id="adm-type" class="lc3d-inp" readonly value="פנייה כללית למנהלת" style="background:#242b3d; color:#ffd700; font-weight:bold;">
+    <input type="text" id="adm-name" class="lc3d-inp" placeholder="שם / כינוי">
+    <input type="tel" id="adm-wa" class="lc3d-inp" placeholder="מספר וואטסאפ (חובה לקבלת גישה וקוד VIP)*">
+    <textarea id="adm-msg" class="lc3d-inp" rows="3" placeholder="כתבו כאן את ההודעה או קוד הזכייה..."></textarea>
+    <label style="display:block; font-size:12px; color:#ffd700; margin-bottom:5px; font-weight:bold;">📸 צילום מסך (חובה למימוש זכיית VIP):</label>
+    <input type="file" id="adm-file" accept="image/*" class="lc3d-inp" style="padding:6px;">
+    <button class="lc3d-btn-gold" style="width:100%; padding:11px; font-size:14px;" onclick="sendAdminMessage()">שלח למנהלת עכשיו 🚀</button>
+    <div id="adm-status" style="text-align:center; font-size:12.5px; margin-top:8px; font-weight:bold;"></div>
+  </div>
+</div>
+    <!-- === 3D SUITE BLOCK 4: LIVE BOARD & HALL OF FAME SCRIPT === -->
+<script>
+  async function updateLc3dFeed() {
+    try {
+      const res = await fetch('/api/live-chance-board');
+      const data = await res.json();
+      const feed = document.getElementById('lc3d-feed');
+      if (!data.draws || !data.draws.length) {
+        feed.innerHTML = '<div style="text-align:center; color:#ccc; font-size:12px;">ממתין לתוצאות...</div>';
+        return;
+      }
+      feed.innerHTML = data.draws.map((d, idx) => `
+        <div class="lc3d-item ${idx === 0 ? 'hot' : ''}">
+          <div class="lc3d-meta">
+            <span>${idx === 0 ? '👑 אחרונה • ' : ''}הגרלה #${d.draw_num}</span>
+            <span>${d.date}</span>
+          </div>
+          ${d.hall_badge ? `<div class="lc3d-hall">${d.hall_badge}</div>` : ''}
+          <div class="lc3d-grid">
+            <div class="lc3d-card"><span class="lc3d-suit">♣ תלתן</span><span class="lc3d-val">${d.club}</span></div>
+            <div class="lc3d-card red"><span class="lc3d-suit">♦ יהלום</span><span class="lc3d-val">${d.diamond}</span></div>
+            <div class="lc3d-card red"><span class="lc3d-suit">♥ לב</span><span class="lc3d-val">${d.heart}</span></div>
+            <div class="lc3d-card"><span class="lc3d-suit">♠ עלה</span><span class="lc3d-val">${d.spade}</span></div>
+          </div>
+        </div>
+      `).join('');
+    } catch (e) {}
+  }
+
+  function pollLc3d() {
+    const now = new Date();
+    const h = now.getHours();
+    const m = now.getMinutes();
+    const hours =;
+    updateLc3dFeed();
+    const hotTime = (hours.includes(h) && m >= 11 && m <= 16) || (m >= 41 && m <= 46);
+    setTimeout(pollLc3d, hotTime ? 15000 : 60000);
+  }
+  pollLc3d();
+</script>
+    <!-- === 3D SUITE BLOCK 5: SCRATCH & ADMIN INBOX SCRIPT === -->
+<script>
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  function openScratchModal() {
+    openModal('modal-scratch');
+    initScratchCard();
+  }
+
+  function openAdminModal(typeText, presetMsg) {
+    document.getElementById('adm-type').value = typeText || 'פנייה כללית למנהלת';
+    if (presetMsg) document.getElementById('adm-msg').value = presetMsg;
+    document.getElementById('adm-status').textContent = '';
+    openModal('modal-admin');
+  }
+
+  async function initScratchCard() {
+    const resBox = document.getElementById('scratch-result-box');
+    const claimArea = document.getElementById('vip-claim-area');
+    claimArea.innerHTML = '';
+    resBox.innerHTML = '<div style="color:#ffd700; font-weight:bold;">מכין צירוף זהב...</div>';
+
+    const r = await fetch('/api/scratch-golden-card', { method: 'POST' });
+    const d = await r.json();
+
+    resBox.innerHTML = `
+      <div style="font-size:12px; color:#ffd700; font-weight:900; margin-bottom:6px;">🔥 צירוף הזהב החם ל${d.day_name}</div>
+      <div class="lc3d-grid" style="width:95%;">
+        <div class="lc3d-card"><span class="lc3d-suit">♣ תלתן</span><span class="lc3d-val">${d.club}</span></div>
+        <div class="lc3d-card red"><span class="lc3d-suit">♦ יהלום</span><span class="lc3d-val">${d.diamond}</span></div>
+        <div class="lc3d-card red"><span class="lc3d-suit">♥ לב</span><span class="lc3d-val">${d.heart}</span></div>
+        <div class="lc3d-card"><span class="lc3d-suit">♠ עלה</span><span class="lc3d-val">${d.spade}</span></div>
+      </div>
+      ${d.won_vip ? `<div style="margin-top:8px; background:#ffd700; color:#000; padding:3px 10px; border-radius:8px; font-weight:900; font-size:12px;">👑 זכית ב-30 יום VIP חינם! קוד: ${d.vip_voucher}</div>` : ''}
+    `;
+
+    if (d.won_vip) {
+      claimArea.innerHTML = `
+        <div class="lc3d-vip-win">
+          🎉 מזל טוב! זכית ב-30 יום VIP מתנה!<br>
+          קוד זכייה: <span style="text-decoration:underline;">${d.vip_voucher}</span><br>
+          <button class="lc3d-btn-dark" style="margin-top:6px; width:100%;" onclick="closeModal('modal-scratch'); openAdminModal('מימוש זכיית VIP 30 יום חינם', 'היי! זכיתי בכרטיס VIP 30 יום בגירוד. קוד הזכייה שלי הוא: ${d.vip_voucher}. מצרף/ת צילום מסך!')">
+            📩 שלח צילום מסך + וואטסאפ למימוש הזכייה
+          </button>
+        </div>
+      `;
+    }
+
+    const canvas = document.getElementById('lc3d-scratch-canvas');
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    const grad = ctx.createLinearGradient(0, 0, rect.width, rect.height);
+    grad.addColorStop(0, '#ffe066');
+    grad.addColorStop(0.5, '#d4af37');
+    grad.addColorStop(1, '#9e7614');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, rect.width, rect.height);
+
+    ctx.fillStyle = '#111';
+    ctx.font = '900 18px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🪙 גרדו כאן לחשיפת צירוף הזהב 🪙', rect.width / 2, rect.height / 2 + 6);
+
+    let drawing = false;
+    function scratch(e) {
+      if (!drawing) return;
+      const rBox = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath();
+      ctx.arc(clientX - rBox.left, clientY - rBox.top, 22, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    canvas.onmousedown = () => drawing = true;
+    canvas.onmouseup = () => drawing = false;
+    canvas.onmousemove = scratch;
+    canvas.ontouchstart = (e) => { drawing = true; scratch(e); };
+    canvas.ontouchend = () => drawing = false;
+    canvas.ontouchmove = scratch;
+  }
+
+  function sendAdminMessage() {
+    const statusEl = document.getElementById('adm-status');
+    const payload = {
+      type: document.getElementById('adm-type').value,
+      name: document.getElementById('adm-name').value,
+      whatsapp: document.getElementById('adm-wa').value,
+      message: document.getElementById('adm-msg').value,
+      screenshot: ''
+    };
+    if (!payload.whatsapp || !payload.message) {
+      statusEl.style.color = '#ff5252';
+      statusEl.textContent = '⚠️ חובה למלא מספר וואטסאפ ותוכן הודעה';
+      return;
+    }
+    statusEl.style.color = '#ffd700';
+    statusEl.textContent = 'שולח הודעה למנהלת...';
+
+    const fileInput = document.getElementById('adm-file');
+    if (fileInput.files && fileInput.files[0]) {
+      const reader = new FileReader();
+      reader.onload = async function(ev) {
+        payload.screenshot = ev.target.result;
+        await postAdminPayload(payload, statusEl);
+      };
+      reader.readAsDataURL(fileInput.files[0]);
+    } else {
+      postAdminPayload(payload, statusEl);
+    }
+  }
+
+  async function postAdminPayload(payload, statusEl) {
+    try {
+      const res = await fetch('/api/admin-inbox', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.ok) {
+        statusEl.style.color = '#00e676';
+        statusEl.textContent = '✅ ההודעה נשלחה בהצלחה למנהלת! נחזור אליך בוואטסאפ.';
+        document.getElementById('adm-msg').value = '';
+        document.getElementById('adm-file').value = '';
+      } else {
+        statusEl.style.color = '#ff5252';
+        statusEl.textContent = '⚠️ ' + (data.error || 'שגיאה בשליחה');
+      }
+    } catch (e) {
+      statusEl.style.color = '#ff5252';
+      statusEl.textContent = '⚠️ תקלת תקשורת, נסו שוב';
+    }
+  }
+</script>
+    
 </body>
 </html>
