@@ -178,7 +178,7 @@ def analyze_tickets_to_vip(tickets):
         "directions": dirs,
         "c2_pairs": c2_list
     }
-    # === VIP BLOCK 3 ===
+# === VIP BLOCK 3 ===
 def build_daily_vip():
     global VIP_STATE_CACHE
     if os.path.exists(LOCAL_VIP_FILE):
@@ -192,6 +192,14 @@ def build_daily_vip():
     st = VIP_STATE_CACHE
     dirs = st.get("directions") or _default_vip_state()["directions"]
     min_2x = st.get("min_repeat_2x") or [[], [], [], []]
+    pos_counts = st.get("pos_counts") or [{}, {}, {}, {}]
+
+    # זיהוי 3 הסדרות החזקות ביותר עבור צ'אנס 3 (כדי להשאיר את הרביעית ריקה בטופס שלם)
+    suit_scores = [sum(pos_counts[i].values()) if pos_counts[i] else (10 - i) for i in range(4)]
+    # דירוג 3 הסדרות המובילות לפי עוצמת העוגן העליון בכל סדרה
+    top_card_scores = [max(pos_counts[i].values()) if pos_counts[i] else (10 - i) for i in range(4)]
+    ranked_suits_idx = sorted(range(4), key=lambda i: (-top_card_scores[i], -suit_scores[i], i))
+    active_c3_suits = set(ranked_suits_idx[:3])
 
     rav_by_amt, c3_by_amt = {}, {}
     for amt in VIP_AMOUNTS:
@@ -231,17 +239,31 @@ def build_daily_vip():
                     "תלתן": ", ".join(cl_list)
                 }
             })
+
+            # צ'אנס 3: טופס מלא של 4 סדרות, כשרק 3 הסדרות החזקות מסומנות והרביעית ריקה!
+            c3_full_suits = {"עלה": "", "לב": "", "יהלום": "", "תלתן": ""}
+            c3_counts_iter = iter(c_s)
+            for s_i in range(4):
+                s_name = SUIT_KEYS[s_i]
+                if s_i in active_c3_suits:
+                    cnt_take = next(c3_counts_iter, 1)
+                    base_cands = list(d[s_name][:cnt_take])
+                    if amt in (60, 120) and idx == 2 and min_2x[s_i] and len(base_cands) > 1:
+                        for cand in min_2x[s_i]:
+                            if cand not in base_cands:
+                                base_cands[-1] = cand
+                                break
+                    c3_full_suits[s_name] = ", ".join(base_cands)
+                else:
+                    c3_full_suits[s_name] = ""
+
             c3_by_amt[str(amt)].append({
                 "id": idx,
                 "direction": d["name"],
                 "price": amt,
-                "layout": "×".join(str(x) for x in c_s),
+                "layout": "×".join(str(x) for x in c_s) + " (טופס 4 מלא – סדרה 1 ריקה)",
                 "note": note_txt or ("שילוב מוגבר" if amt == 120 else ""),
-                "suits": {
-                    "עלה": ", ".join(sp_list[:c_s[0]]),
-                    "לב": ", ".join(he_list[:c_s[1]]),
-                    "תלתן": ", ".join(cl_list[:c_s[2]])
-                }
+                "suits": c3_full_suits
             })
 
     return {
@@ -250,6 +272,7 @@ def build_daily_vip():
         "c3_by_amount": c3_by_amt,
         "c2_pairs": st.get("c2_pairs", [])
     }
+    
     # === VIP BLOCK 4 ===
 @vip_bp.route("/api/vip-methods", methods=["POST"])
 def get_vip_methods():
