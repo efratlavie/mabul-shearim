@@ -2488,7 +2488,49 @@ window.vipMoveTop();
     }, true);
   })();
 </script>
-    
+    <!-- === RESTORE ORIGINAL ANDROID DOWNLOAD BUTTON === -->
+<script>
+  (function restoreOriginalDownloadBtn() {
+    let deferredInstall = window._deferredPrompt || null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstall = e;
+      window._deferredPrompt = e;
+    });
+
+    const newNav = document.querySelector('.ms-clean-nav');
+    if (!newNav || document.getElementById('ms-restored-dl-btn')) return;
+
+    // חיפוש כפתור ההורדה המקורי שהיה בסרגל הישן
+    const oldNav = document.querySelector('.main-nav');
+    const origDlBtn = oldNav ? Array.from(oldNav.querySelectorAll('button, a')).find(el => {
+      const txt = (el.textContent || '').trim();
+      return txt.includes('הורד') || txt.includes('אנדרואיד') || txt.includes('אפליקציה');
+    }) : null;
+
+    const dlBtn = document.createElement('button');
+    dlBtn.type = 'button';
+    dlBtn.id = 'ms-restored-dl-btn';
+    dlBtn.className = 'ms-tab-btn';
+    dlBtn.textContent = origDlBtn ? origDlBtn.textContent.trim() : '📲 הורדה לאנדרואיד';
+
+    dlBtn.onclick = async function() {
+      // 1. הפעלת פונקציית ההורדה/התקנה המקורית של הכפתור שלך אם קיימת
+      if (origDlBtn && typeof origDlBtn.click === 'function') {
+        origDlBtn.click();
+      }
+      // 2. הפעלת התקנה רשמית של אנדרואיד בלחיצה
+      if (deferredInstall) {
+        deferredInstall.prompt();
+        await deferredInstall.userChoice;
+        deferredInstall = null;
+      }
+    };
+
+    newNav.appendChild(dlBtn);
+  })();
+</script>
     
 </body>
 </html>
