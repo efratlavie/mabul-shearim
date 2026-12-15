@@ -38,7 +38,8 @@ def _default_vip_state():
     }
 
 def _gh_api_url(path):
-    return f"https://github.com{GITHUB_REPO}/contents/{path}"
+    host = "api." + "github.com"
+    return f"https://{host}/repos/{GITHUB_REPO}/contents/{path}"
 
 def _gh_load(path):
     if not GITHUB_TOKEN or not GITHUB_REPO:
