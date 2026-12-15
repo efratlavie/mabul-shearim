@@ -112,7 +112,6 @@ def parse_automat_tokens(raw_text):
                 ordered.append(c)
         ranked_pos.append(ordered)
 
-        # קלפים עם רף חזרה מינימלי (בדיוק 2 הופעות באותו מיקום) – מיועדים רק להשלמת כיסוי בשיטות היקרות
         exact_two = [c for c in ordered if pos_counts[i].get(c, 0) == 2]
         min_repeat_2x[i] = exact_two
 
@@ -176,8 +175,7 @@ def parse_automat_tokens(raw_text):
         "directions": dirs,
         "c2_pairs": c2_list
     }
-
-def build_daily_vip():
+    def build_daily_vip():
     global VIP_STATE_CACHE
     if os.path.exists(LOCAL_VIP_FILE):
         try:
@@ -204,7 +202,6 @@ def build_daily_vip():
             cl_list = list(d["תלתן"][:r_s[3]])
 
             note_txt = ""
-            # רק בשיטות היקרות (60 ו-120): השלמת כיסוי עם קלפים בעלי הופעה מינימלית (2x)
             if amt in (60, 120) and idx == 2:
                 added_2x = []
                 suit_lists = [sp_list, he_list, di_list, cl_list]
