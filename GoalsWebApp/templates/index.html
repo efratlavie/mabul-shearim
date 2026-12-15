@@ -1671,161 +1671,54 @@ window.vipMoveTop();
   syncUnifiedBtns();
 })();
 </script>
-  <!-- === 3D DUAL PANELS BLOCK 1 === -->
+<!-- === CLEAN TABS & 3D MODALS BLOCK 1 === -->
 <style>
-  .ms-top-wings-bar {
-    display: grid;
-    grid-template-columns: 310px 1fr 330px;
-    gap: 16px;
-    align-items: start;
-    max-width: 1480px;
-    margin: 12px auto 10px;
-    padding: 0 14px;
+  /* עיצוב כפתורי הסרגל העליון + פתיחת קטגוריה אחת בלבד בכל לחיצה */
+  .ms-clean-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    max-width: 1150px;
+    margin: 14px auto 18px;
+    padding: 0 12px;
     direction: rtl;
     -webkit-font-smoothing: antialiased;
   }
-  .ms-3d-wing {
-    background: linear-gradient(165deg, #161b26 0%, #090b10 100%);
+  .ms-tab-btn {
+    background: linear-gradient(180deg, #1f2636 0%, #0d1017 100%);
+    color: #ffd700;
     border: 2px solid #d4af37;
-    border-radius: 20px;
-    box-shadow: 0 10px 0 #6e500a, 0 18px 34px rgba(0, 0, 0, 0.9), inset 0 1px 1px rgba(255, 240, 179, 0.45);
-    color: #fff;
-    overflow: hidden;
-  }
-  .ms-3d-head {
-    background: linear-gradient(180deg, #ffe066 0%, #d4af37 55%, #9e7614 100%);
-    color: #0b0d12;
-    padding: 10px 14px;
+    border-radius: 14px;
+    padding: 11px 18px;
     font-weight: 900;
     font-size: 14.5px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 2px solid #5c4308;
-    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+    box-shadow: 0 4px 0 #6e500a, 0 8px 16px rgba(0, 0, 0, 0.65);
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.2s ease;
   }
-  .ms-3d-badge {
-    background: #111;
-    color: #00e676;
-    border: 1px solid #00e676;
-    border-radius: 20px;
-    padding: 2px 8px;
-    font-size: 11px;
-    font-weight: 900;
+  .ms-tab-btn:hover { transform: translateY(-2px); color: #fff; }
+  .ms-tab-btn.active-tab {
+    background: linear-gradient(180deg, #ffe066 0%, #d4af37 55%, #9e7614 100%);
+    color: #111;
+    border-color: #fff3b0;
   }
-  .ms-3d-sub {
-    background: #171c28;
-    color: #ffd700;
-    font-size: 11px;
-    font-weight: 800;
+
+  /* מצב ברירת מחדל: מסך אמצעי ריק עד שלוחצים על קטגוריה */
+  .ms-empty-stage {
     text-align: center;
-    padding: 5px 8px;
-    border-bottom: 1px solid #2a3244;
-  }
-  .ms-scratch-showcase { padding: 14px 12px; text-align: center; }
-  .ms-scratch-mini-card {
-    background: linear-gradient(135deg, #ffe680 0%, #d4af37 45%, #8c660c 100%);
-    border: 2px solid #fff3b0;
-    border-radius: 16px;
-    padding: 18px 12px;
-    color: #111;
-    box-shadow: 0 7px 0 #5c4308, 0 12px 22px rgba(0, 0, 0, 0.65);
-    cursor: pointer;
-    transition: transform 0.15s ease;
-  }
-  .ms-scratch-mini-card:hover { transform: translateY(-2px); }
-  .ms-scratch-quota { margin-top: 9px; font-size: 11.5px; font-weight: 800; color: #ffe082; }
-  .ms-3d-btn-gold {
-    background: linear-gradient(180deg, #ffd700 0%, #c99a1c 100%);
-    color: #111;
-    border: 1.5px solid #fff099;
-    border-radius: 12px;
-    padding: 9px 10px;
-    font-weight: 900;
-    font-size: 13px;
-    box-shadow: 0 4px 0 #6e500a;
-    cursor: pointer;
-    width: 100%;
-    display: block;
-    margin-bottom: 8px;
-  }
-  .ms-3d-btn-gold:disabled { opacity: 0.45; cursor: not-allowed; }
-  .ms-3d-btn-dark {
-    background: linear-gradient(180deg, #252d40 0%, #131722 100%);
-    color: #ffd700;
-    border: 1.5px solid #d4af37;
-    border-radius: 12px;
-    padding: 8px 10px;
-    font-weight: 900;
-    font-size: 12.5px;
-    box-shadow: 0 4px 0 #07090d;
-    cursor: pointer;
-    width: 100%;
-    display: block;
-  }
-</style>
-    <!-- === 3D DUAL PANELS BLOCK 2 === -->
-<style>
-  .ms-nav-owner-btn {
-    background: linear-gradient(180deg, #1e2433 0%, #0d1017 100%);
-    color: #ffd700;
-    border: 2px solid #d4af37;
-    border-radius: 14px;
-    padding: 10px 16px;
-    font-weight: 900;
+    color: #cbd5e1;
     font-size: 14px;
-    box-shadow: 0 4px 0 #6e500a, 0 6px 14px rgba(0, 0, 0, 0.6);
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+    padding: 28px 16px;
+    max-width: 600px;
+    margin: 10px auto;
+    border: 1.5px dashed rgba(212, 175, 55, 0.35);
+    border-radius: 18px;
+    background: rgba(13, 16, 23, 0.65);
   }
-  .ms-feed-scroll { padding: 10px; max-height: 290px; overflow-y: auto; }
-  .ms-draw-card {
-    background: #151a26;
-    border: 1.5px solid #2e374d;
-    border-radius: 14px;
-    padding: 8px;
-    margin-bottom: 9px;
-    box-shadow: 0 4px 0 #07090e;
-  }
-  .ms-draw-card.hot {
-    background: #241d0c;
-    border: 2px solid #ffd700;
-    box-shadow: 0 5px 0 #6e500a;
-  }
-  .ms-draw-meta {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
-    font-weight: 800;
-    color: #e2e8f0;
-    margin-bottom: 6px;
-  }
-  .ms-draw-card.hot .ms-draw-meta { color: #ffd700; }
-  .ms-hall-tag {
-    background: linear-gradient(90deg, #b8860b, #ffd700, #b8860b);
-    color: #000;
-    font-size: 11px;
-    font-weight: 900;
-    text-align: center;
-    border-radius: 7px;
-    padding: 2px 6px;
-    margin-bottom: 6px;
-  }
-  .ms-cards-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
-  .ms-card-3d {
-    background: #ffffff;
-    color: #0f172a;
-    border: 1.5px solid #cbd5e1;
-    border-radius: 9px;
-    padding: 5px 2px;
-    text-align: center;
-    box-shadow: 0 3px 0 #94a3b8;
-  }
-  .ms-card-3d.red { color: #d50000; }
-  .ms-suit { font-size: 10.5px; font-weight: 800; display: block; }
-  .ms-val { font-size: 15px; font-weight: 900; display: block; line-height: 1.1; }
+  .ms-hidden-section { display: none !important; }
+
+  /* מודאלים 3D חדים עבור כרטיס הגירוד ופנייה לבעל האתר */
   .ms-modal-overlay {
     display: none;
     position: fixed;
@@ -1883,6 +1776,46 @@ window.vipMoveTop();
     padding: 10px;
   }
   #ms-scratch-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+  .ms-cards-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .ms-card-3d {
+    background: #ffffff;
+    color: #0f172a;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 9px;
+    padding: 6px 2px;
+    text-align: center;
+    box-shadow: 0 3px 0 #94a3b8;
+  }
+  .ms-card-3d.red { color: #d50000; }
+  .ms-suit { font-size: 10.5px; font-weight: 800; display: block; }
+  .ms-val { font-size: 15px; font-weight: 900; display: block; line-height: 1.1; }
+  .ms-3d-btn-gold {
+    background: linear-gradient(180deg, #ffd700 0%, #c99a1c 100%);
+    color: #111;
+    border: 1.5px solid #fff099;
+    border-radius: 12px;
+    padding: 10px;
+    font-weight: 900;
+    font-size: 13.5px;
+    box-shadow: 0 4px 0 #6e500a;
+    cursor: pointer;
+    width: 100%;
+    display: block;
+  }
+  .ms-3d-btn-gold:disabled { opacity: 0.45; cursor: not-allowed; }
+  .ms-3d-btn-dark {
+    background: linear-gradient(180deg, #252d40 0%, #131722 100%);
+    color: #ffd700;
+    border: 1.5px solid #d4af37;
+    border-radius: 12px;
+    padding: 8px 10px;
+    font-weight: 900;
+    font-size: 12.5px;
+    box-shadow: 0 4px 0 #07090d;
+    cursor: pointer;
+    width: 100%;
+    display: block;
+  }
   .ms-field {
     width: 100%;
     background: #181e2c;
@@ -1905,56 +1838,14 @@ window.vipMoveTop();
     margin-bottom: 10px;
     box-shadow: 0 4px 0 #6e500a;
   }
-  @media (max-width: 1100px) {
-    .ms-top-wings-bar { grid-template-columns: 1fr; gap: 12px; }
-    #ms-center-slot { order: 1; }
-    #ms-right-wing { order: 2; }
-    #ms-left-wing { order: 3; }
-    .ms-feed-scroll { max-height: 260px; }
-  }
 </style>
-    <!-- === 3D DUAL PANELS BLOCK 3 === -->
-<div class="ms-top-wings-bar" id="ms-wings-container">
-  <div class="ms-3d-wing" id="ms-right-wing">
-    <div class="ms-3d-head">
-      <span>🪙 כרטיס גירוד זהב 3D</span>
-      <span class="ms-3d-badge">VIP לחודש</span>
-    </div>
-    <div class="ms-3d-sub">✨ צירוף חם יומי + הגרלת 30 יום VIP מתנה</div>
-    <div class="ms-scratch-showcase">
-      <div class="ms-scratch-mini-card" onclick="openScratchModal()">
-        <div style="font-size:26px; margin-bottom:4px;">🪙 🃏 👑</div>
-        <div style="font-size:16px; font-weight:900;">גרדו את כרטיס הזהב!</div>
-        <div style="font-size:11.5px; font-weight:800; margin-top:2px;">לחצו לחשיפת הצירוף היומי</div>
-      </div>
-      <div class="ms-scratch-quota" id="ms-wing-quota">עד 2 כרטיסי גירוד ליום לכל משתמש</div>
-    </div>
-  </div>
-
-  <div id="ms-center-slot"></div>
-
-  <div class="ms-3d-wing" id="ms-left-wing">
-    <div class="ms-3d-head">
-      <span>🏆 לוח צ'אנס 3D • 7 הגרלות</span>
-      <span class="ms-3d-badge">● LIVE</span>
-    </div>
-    <div class="ms-3d-sub">⚡ מתעדכן אוטומטית ב-:12 אחרי כל הגרלה</div>
-    <div class="ms-feed-scroll" id="ms-live-feed">
-      <div style="text-align:center; color:#ffd700; font-size:13px; padding:15px;">טוען 7 הגרלות אחרונות...</div>
-    </div>
-  </div>
-</div>
-
-<button type="button" class="ms-nav-owner-btn" id="ms-top-owner-btn" onclick="openOwnerModal('פנייה לבעל האתר')">
-  📩 פנייה לבעל האתר
-</button>
-
+    <!-- === CLEAN TABS & 3D MODALS BLOCK 2 === -->
 <div class="ms-modal-overlay" id="modal-scratch">
   <div class="ms-modal-box">
     <button class="ms-modal-x" onclick="closeMsModal('modal-scratch')">✕</button>
     <h3 style="margin:0 0 4px; color:#ffd700; text-align:center;">🪙 כרטיס גירוד זהב • צירוף חם</h3>
     <p id="scratch-limit-text" style="margin:0; font-size:12px; color:#ffe082; text-align:center; font-weight:bold;"></p>
-    <div class="ms-scratch-stage" id="scratch-stage-box">
+    <div class="ms-scratch-stage">
       <div class="ms-scratch-prize" id="scratch-prize-box"></div>
       <canvas id="ms-scratch-canvas"></canvas>
     </div>
@@ -1978,26 +1869,89 @@ window.vipMoveTop();
     <div id="own-status" style="text-align:center; font-size:12.5px; margin-top:8px; font-weight:bold;"></div>
   </div>
 </div>
-    <!-- === 3D DUAL PANELS BLOCK 4 === -->
+    <!-- === CLEAN TABS & 3D MODALS BLOCK 3 === -->
 <script>
-  (function setupLayoutAndNav() {
-    const wings = document.getElementById('ms-wings-container');
-    const centerSlot = document.getElementById('ms-center-slot');
-    const firstHeader = document.body.firstElementChild;
-    if (wings && firstHeader && firstHeader !== wings) {
-      document.body.insertBefore(wings, firstHeader);
-      centerSlot.appendChild(firstHeader);
-    }
-    const ownerBtn = document.getElementById('ms-top-owner-btn');
-    const navBar = document.querySelector('.main-nav');
-    if (navBar && ownerBtn) {
-      navBar.appendChild(ownerBtn);
+  (function initCleanCategoryView() {
+    // 1. איסוף כל הקטגוריות הקיימות בדף והסתרתן כברירת מחדל כדי שהמסך האמצעי יהיה ריק ונקי
+    const categoryMatchers = [
+      { id: 'cat-winner', label: '⚽ מבול שערים – ווינר', keywords: ['מבול שערים', 'תוכניית ווינר'] },
+      { id: 'cat-chance', label: '🃏 צ\'אנס ורב-צ\'אנס', keywords: ['רב-צ\'אנס רגיל', 'טופס כחול', 'המלצות לפי יום'] },
+      { id: 'cat-chat', label: '💬 חדר קהילה 24/7', keywords: ['חדר קהילה', 'לגילאי 18+ בלבד'] },
+      { id: 'cat-vip', label: '👑 מועדון VIP', keywords: ['מועדון VIP', 'קוד הגישה לקטגוריית'] }
+    ];
+
+    const detectedSections = [];
+    const candidates = Array.from(document.querySelectorAll('section, div.card, div.container > div, div[id]'));
+
+    categoryMatchers.forEach(cat => {
+      const match = candidates.find(el => {
+        if (el.id === 'modal-scratch' || el.id === 'modal-owner') return false;
+        const txt = el.textContent || '';
+        const hasKey = cat.keywords.some(k => txt.includes(k));
+        return hasKey && el.offsetHeight > 120 && el.offsetHeight < 3500;
+      });
+      if (match && !detectedSections.some(s => s.el === match)) {
+        detectedSections.push({ ...cat, el: match });
+        match.classList.add('ms-hidden-section');
+      }
+    });
+
+    // הסתרת סרגל ניווט ישן אם קיים כדי שלא יהיו כפילויות
+    const oldNav = document.querySelector('.main-nav');
+    if (oldNav) oldNav.style.display = 'none';
+
+    // יצירת הסרגל העליון המאוחד והנקי
+    const navWrap = document.createElement('div');
+    navWrap.className = 'ms-clean-nav';
+
+    const emptyNotice = document.createElement('div');
+    emptyNotice.className = 'ms-empty-stage';
+    emptyNotice.id = 'ms-empty-placeholder';
+    emptyNotice.innerHTML = '✨ <b>בחרו קטגוריה מהסרגל למעלה</b> כדי לפתוח אותה במרכז המסך בצורה נקייה';
+
+    detectedSections.forEach(sec => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ms-tab-btn';
+      btn.textContent = sec.label;
+      btn.onclick = () => {
+        detectedSections.forEach(s => s.el.classList.add('ms-hidden-section'));
+        navWrap.querySelectorAll('.ms-tab-btn').forEach(b => b.classList.remove('active-tab'));
+        sec.el.classList.remove('ms-hidden-section');
+        btn.classList.add('active-tab');
+        emptyNotice.style.display = 'none';
+      };
+      navWrap.appendChild(btn);
+    });
+
+    // כפתור כרטיס גירוד זהב בסרגל
+    const scratchBtn = document.createElement('button');
+    scratchBtn.type = 'button';
+    scratchBtn.className = 'ms-tab-btn';
+    scratchBtn.textContent = '🪙 כרטיס גירוד זהב (VIP)';
+    scratchBtn.onclick = () => openScratchModal();
+    navWrap.appendChild(scratchBtn);
+
+    // כפתור פנייה לבעל האתר בסרגל
+    const ownerBtn = document.createElement('button');
+    ownerBtn.type = 'button';
+    ownerBtn.className = 'ms-tab-btn';
+    ownerBtn.textContent = '📩 פנייה לבעל האתר';
+    ownerBtn.onclick = () => openOwnerModal('פנייה לבעל האתר');
+    navWrap.appendChild(ownerBtn);
+
+    const headerEl = document.querySelector('header') || document.body.firstElementChild;
+    if (headerEl && headerEl.parentNode) {
+      headerEl.parentNode.insertBefore(navWrap, headerEl.nextSibling);
+      navWrap.parentNode.insertBefore(emptyNotice, navWrap.nextSibling);
     }
   })();
 
   function openMsModal(id) { document.getElementById(id).classList.add('open'); }
   function closeMsModal(id) { document.getElementById(id).classList.remove('open'); }
-
+</script>
+    <!-- === CLEAN TABS & 3D MODALS BLOCK 4 === -->
+<script>
   function getTodayScratchState() {
     const todayStr = new Date().toISOString().slice(0, 10);
     const key = 'ms_scratch_limit_' + todayStr;
@@ -2009,11 +1963,9 @@ window.vipMoveTop();
   function updateQuotaLabels() {
     const { count } = getTodayScratchState();
     const left = Math.max(0, 2 - count);
-    const wingEl = document.getElementById('ms-wing-quota');
     const modalEl = document.getElementById('scratch-limit-text');
     const newBtn = document.getElementById('btn-new-scratch');
 
-    if (wingEl) wingEl.textContent = left > 0 ? `נותרו לך ${left} מתוך 2 גירודים להיום` : 'ניצלת את 2 הגירודים להיום • חזור מחר!';
     if (modalEl) modalEl.textContent = `שפשפו את הזהב (נותרו ${left} מתוך 2 גירודים להיום)`;
     if (newBtn) {
       newBtn.disabled = (left <= 0);
@@ -2043,46 +1995,6 @@ window.vipMoveTop();
     openMsModal('modal-owner');
   }
 
-  async function loadMsLiveFeed() {
-    try {
-      const res = await fetch('/api/live-chance-board');
-      const data = await res.json();
-      const feed = document.getElementById('ms-live-feed');
-      if (!data.draws || !data.draws.length) {
-        feed.innerHTML = '<div style="text-align:center; color:#ccc; font-size:12px;">ממתין לתוצאות...</div>';
-        return;
-      }
-      feed.innerHTML = data.draws.map((d, idx) => `
-        <div class="ms-draw-card ${idx === 0 ? 'hot' : ''}">
-          <div class="ms-draw-meta">
-            <span>${idx === 0 ? '👑 אחרונה • ' : ''}הגרלה #${d.draw_num}</span>
-            <span>${d.date}</span>
-          </div>
-          ${d.hall_badge ? `<div class="ms-hall-tag">${d.hall_badge}</div>` : ''}
-          <div class="ms-cards-row">
-            <div class="ms-card-3d"><span class="ms-suit">♣ תלתן</span><span class="ms-val">${d.club}</span></div>
-            <div class="ms-card-3d red"><span class="ms-suit">♦ יהלום</span><span class="ms-val">${d.diamond}</span></div>
-            <div class="ms-card-3d red"><span class="ms-suit">♥ לב</span><span class="ms-val">${d.heart}</span></div>
-            <div class="ms-card-3d"><span class="ms-suit">♠ עלה</span><span class="ms-val">${d.spade}</span></div>
-          </div>
-        </div>
-      `).join('');
-    } catch (e) {}
-  }
-
-  function startMsPoller() {
-    const now = new Date();
-    const h = now.getHours();
-    const m = now.getMinutes();
-    const drawHours = new Set([9, 11, 13, 15, 17, 19, 21]);
-    loadMsLiveFeed();
-    const isHot = (drawHours.has(h) && m >= 11 && m <= 16) || (m >= 41 && m <= 46);
-    setTimeout(startMsPoller, isHot ? 15000 : 60000);
-  }
-  startMsPoller();
-</script>
-    <!-- === 3D DUAL PANELS BLOCK 5 === -->
-<script>
   async function initScratchCard(forceNext) {
     const { key, count } = getTodayScratchState();
     if (!forceNext && window._hasActiveCard) { updateQuotaLabels(); return; }
@@ -2163,9 +2075,7 @@ window.vipMoveTop();
     canvas.ontouchend = () => drawing = false;
     canvas.ontouchmove = scratch;
   }
-</script>
-    <!-- === 3D DUAL PANELS BLOCK 6 === -->
-<script>
+
   function sendOwnerMessage() {
     const statusEl = document.getElementById('own-status');
     const payload = {
