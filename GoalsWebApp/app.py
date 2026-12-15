@@ -578,8 +578,47 @@ def api_live_chance_board():
         except Exception:
             pass
     return jsonify({"status": "ok", "draws": draws_list})
- # --- BLOCK 7 ---
+# --- BLOCK 7 ---
 ADMIN_PANEL_PASS = os.environ.get("ADMIN_PASS", "8493")
+ADMIN_MEMORY_CACHE = []
+
+def _load_admin_messages():
+    global ADMIN_MEMORY_CACHE
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    inbox_file = os.path.join(base_dir, "admin_messages.json")
+    if os.path.exists(inbox_file):
+        try:
+            with open(inbox_file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if isinstance(data, list) and len(data) >= len(ADMIN_MEMORY_CACHE):
+                    ADMIN_MEMORY_CACHE = data
+        except Exception:
+            pass
+    if not ADMIN_MEMORY_CACHE:
+        try:
+            from vip_methods import _gh_load
+            gh_msgs = _gh_load("admin_messages.json")
+            if isinstance(gh_msgs, list):
+                ADMIN_MEMORY_CACHE = gh_msgs
+        except Exception:
+            pass
+    return ADMIN_MEMORY_CACHE
+
+def _save_admin_messages(msgs):
+    global ADMIN_MEMORY_CACHE
+    ADMIN_MEMORY_CACHE = msgs[:100]
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    inbox_file = os.path.join(base_dir, "admin_messages.json")
+    try:
+        with open(inbox_file, "w", encoding="utf-8") as f:
+            json.dump(ADMIN_MEMORY_CACHE, f, ensure_ascii=False)
+    except Exception:
+        pass
+    try:
+        from vip_methods import _gh_save
+        threading.Thread(target=_gh_save, args=("admin_messages.json", ADMIN_MEMORY_CACHE, "Update admin inbox"), daemon=True).start()
+    except Exception:
+        pass
 
 @app.route("/api/scratch-golden-card", methods=["POST"])
 def api_scratch_golden_card():
@@ -623,28 +662,17 @@ def api_admin_inbox():
         return jsonify({"ok": False, "error": "נא למלא מספר וואטסאפ ותוכן הודעה"})
 
     now_il = get_israel_now().strftime("%d/%m/%Y %H:%M")
-    base_dir = os.path.dirname(os.path.abspath(__file__))
-    inbox_file = os.path.join(base_dir, "admin_messages.json")
-
-    try:
-        msgs = []
-        if os.path.exists(inbox_file):
-            with open(inbox_file, "r", encoding="utf-8") as f:
-                msgs = json.load(f)
-        msgs.insert(0, {
-            "id": uuid.uuid4().hex[:8],
-            "time": now_il,
-            "type": msg_type,
-            "name": sender_name or "ללא שם",
-            "whatsapp": whatsapp,
-            "message": message_txt,
-            "screenshot": screenshot_b64 if len(screenshot_b64) < 2500000 else ""
-        })
-        with open(inbox_file, "w", encoding="utf-8") as f:
-            json.dump(msgs[:100], f, ensure_ascii=False)
-    except Exception as e:
-        return jsonify({"ok": False, "error": str(e)})
-
+    msgs = list(_load_admin_messages())
+    msgs.insert(0, {
+        "id": uuid.uuid4().hex[:8],
+        "time": now_il,
+        "type": msg_type,
+        "name": sender_name or "ללא שם",
+        "whatsapp": whatsapp,
+        "message": message_txt,
+        "screenshot": screenshot_b64 if len(screenshot_b64) < 3500000 else ""
+    })
+    _save_admin_messages(msgs)
     return jsonify({"ok": True})
 
 @app.route("/api/admin-panel/messages", methods=["POST"])
@@ -653,17 +681,7 @@ def api_admin_panel_messages():
     pwd = str(data.get("password", "")).strip()
     if pwd != ADMIN_PANEL_PASS:
         return jsonify({"ok": False, "error": "סיסמה שגויה"}), 401
-
-    base_dir = os.path.dirname(os.path.abspath(__file__))
-    inbox_file = os.path.join(base_dir, "admin_messages.json")
-    msgs = []
-    if os.path.exists(inbox_file):
-        try:
-            with open(inbox_file, "r", encoding="utf-8") as f:
-                msgs = json.load(f)
-        except Exception:
-            msgs = []
-    return jsonify({"ok": True, "messages": msgs})
+    return jsonify({"ok": True, "messages": _load_admin_messages()})
 
 @app.route("/api/admin-panel/delete", methods=["POST"])
 def api_admin_panel_delete():
@@ -672,18 +690,8 @@ def api_admin_panel_delete():
     msg_id = str(data.get("id", "")).strip()
     if pwd != ADMIN_PANEL_PASS:
         return jsonify({"ok": False, "error": "סיסמה שגויה"}), 401
-
-    base_dir = os.path.dirname(os.path.abspath(__file__))
-    inbox_file = os.path.join(base_dir, "admin_messages.json")
-    if os.path.exists(inbox_file):
-        try:
-            with open(inbox_file, "r", encoding="utf-8") as f:
-                msgs = json.load(f)
-            msgs = [m for m in msgs if m.get("id") != msg_id]
-            with open(inbox_file, "w", encoding="utf-8") as f:
-                json.dump(msgs, f, ensure_ascii=False)
-        except Exception:
-            pass
+    msgs = [m for m in _load_admin_messages() if m.get("id") != msg_id]
+    _save_admin_messages(msgs)
     return jsonify({"ok": True})
 
 @app.route("/")
