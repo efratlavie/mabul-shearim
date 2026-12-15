@@ -1,3 +1,4 @@
+## === BLOCK 1: SETUP, CLOUD SYNC & MODERATION ===
 import base64, json, os, re, threading, time, requests
 from datetime import datetime, timedelta, timezone
 from flask import Blueprint, jsonify, request
@@ -118,7 +119,9 @@ def detect_requested_weekday(low_text):
             if re.search(p, low_text):
                 return wd_id
     return None
-    def get_day_free_summary(req_wd):
+## === END BLOCK 1 ===
+## === BLOCK 2: PROMPT & CONTEXT BUILDERS ===
+def get_day_free_summary(req_wd):
     now_il = get_il_now()
     days_he = ["שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון"]
     today_wd = str(now_il.weekday())
@@ -186,7 +189,9 @@ def get_candidate_models(api_key, g_host):
             seen.append(m)
     CACHED_MODELS = seen[:8]
     return CACHED_MODELS
-    def ask_gemini(user_nick, text, req_wd):
+## === END BLOCK 2 ===
+## === BLOCK 3: GEMINI ENGINE & FLASK ROUTES ===
+def ask_gemini(user_nick, text, req_wd):
     api_key = (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
     if not api_key:
         print("GEMINI_ERR: Missing API key", flush=True)
@@ -290,3 +295,4 @@ def api_chat_send():
         save_chat_messages(CHAT_MESSAGES)
     threading.Thread(target=async_bot_worker, args=(nick, text), daemon=True).start()
     return jsonify({"ok": True})
+## === END BLOCK 3 ===
