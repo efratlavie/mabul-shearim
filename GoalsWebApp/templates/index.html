@@ -2531,149 +2531,120 @@ window.vipMoveTop();
     newNav.appendChild(dlBtn);
   })();
 </script>
-    <!-- === BIG CLEAR SUIT SYMBOLS FOR MOBILE === -->
+<!-- === VIP CHANCE 3 FULL 4-ROW FORM + BALANCED SUIT GLYPHS === -->
 <style>
-  /* הגדלה והבלטה של סמלי עלה, לב, יהלום ותלתן בכל הכרטיסים והטפסים */
-  .suit-symbol,
-  .suit-icon,
-  .ms-suit,
-  [class*="suit"] {
-    font-size: 20px !important;
+  /* גודל סמלים מאוזן וחד (♠ ♥ ♦ ♣) שמותאם בול לנייד בלי לשבור את השורה */
+  .ms-vip-big-suit {
+    font-size: 17px !important;
     font-weight: 900 !important;
-    line-height: 1.1 !important;
-    display: inline-block;
-    vertical-align: middle;
+    line-height: 1 !important;
+    display: inline-block !important;
+    vertical-align: middle !important;
+    margin-left: 3px !important;
   }
-
-  /* הגדלה אוטומטית של הסמלים עצמם (♠ ♥ ♦ ♣) גם בתוך שורות הטופס ב-VIP */
-  .ms-big-suit-glyph {
-    font-size: 22px !important;
-    font-weight: 900 !important;
-    margin-left: 4px;
-    vertical-align: middle;
-    display: inline-block;
-  }
-  .ms-big-suit-glyph.red-suit {
+  .ms-vip-big-suit.red {
     color: #e53935 !important;
   }
-
   @media (max-width: 768px) {
-    .suit-symbol,
-    .suit-icon,
-    .ms-suit,
-    [class*="suit"] {
-      font-size: 22px !important;
-    }
-    .ms-big-suit-glyph {
-      font-size: 25px !important;
+    .ms-vip-big-suit {
+      font-size: 19px !important;
     }
   }
 </style>
 
 <script>
-  (function enlargeSuitSymbols() {
-    function boostSuitsInNode(root) {
+  (function fixVipChance3AndSuits() {
+    function boostSuitGlyphs(root) {
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
-      const textNodes = [];
-      let n;
-      while ((n = walker.nextNode())) {
-        if (/[♠♥♦♣]/.test(n.nodeValue) && (!n.parentElement || !n.parentElement.classList.contains('ms-big-suit-glyph'))) {
-          textNodes.push(n);
+      const nodes = [];
+      let cur;
+      while ((cur = walker.nextNode())) {
+        if (/[♠♥♦♣]/.test(cur.nodeValue) && (!cur.parentElement || !cur.parentElement.classList.contains('ms-vip-big-suit'))) {
+          nodes.push(cur);
         }
       }
-      textNodes.forEach(txtNode => {
-        const span = document.createElement('span');
-        span.innerHTML = txtNode.nodeValue
-          .replace(/([♠♣])/g, '<span class="ms-big-suit-glyph">$1</span>')
-          .replace(/([♥♦])/g, '<span class="ms-big-suit-glyph red-suit">$1</span>');
-        txtNode.parentNode.replaceChild(span, txtNode);
+      nodes.forEach(txtNode => {
+        const wrap = document.createElement('span');
+        wrap.innerHTML = txtNode.nodeValue
+          .replace(/([♠♣])/g, '<span class="ms-vip-big-suit">$1</span>')
+          .replace(/([♥♦])/g, '<span class="ms-vip-big-suit red">$1</span>');
+        txtNode.parentNode.replaceChild(wrap, txtNode);
       });
     }
 
-    boostSuitsInNode(document.body);
-    const obs = new MutationObserver((mutations) => {
-      mutations.forEach(m => {
-        m.addedNodes.forEach(node => {
-          if (node.nodeType === 1) boostSuitsInNode(node);
-        });
+    function insertMissingDiamondRow() {
+      const allLabels = Array.from(document.querySelectorAll('div, span'));
+      allLabels.forEach(lbl => {
+        if (lbl.children.length === 0 && lbl.textContent && lbl.textContent.includes('טופס 4 מלא')) {
+          let card = lbl.parentElement;
+          while (card && card !== document.body && !card.textContent.includes('מחיר שיטה:')) {
+            card = card.parentElement;
+          }
+          if (!card || card.dataset.hasDiamondRow === '1') return;
+
+          const innerDivs = Array.from(card.querySelectorAll('div'));
+          const heartRow = innerDivs.find(d =>
+            d.textContent.includes('לב') &&
+            d.textContent.includes('A') &&
+            d.textContent.includes('7') &&
+            !d.textContent.includes('עלה') &&
+            !d.textContent.includes('תלתן')
+          );
+          const clubRow = innerDivs.find(d =>
+            d.textContent.includes('תלתן') &&
+            d.textContent.includes('A') &&
+            d.textContent.includes('7') &&
+            !d.textContent.includes('עלה') &&
+            !d.textContent.includes('לב')
+          );
+
+          if (heartRow && clubRow && heartRow.parentElement === clubRow.parentElement) {
+            const diamondRow = heartRow.cloneNode(true);
+
+            diamondRow.querySelectorAll('*').forEach(el => {
+              if (el.children.length === 0 && el.textContent) {
+                const t = el.textContent.trim();
+                if (t === 'לב') el.textContent = 'יהלום';
+                if (t === '♥') {
+                  el.textContent = '♦';
+                  el.classList.add('ms-vip-big-suit', 'red');
+                }
+                if (t.includes('חיזוק')) {
+                  el.textContent = 'בסיס';
+                  el.style.background = 'transparent';
+                  el.style.color = '#334155';
+                  el.style.border = 'none';
+                  el.style.boxShadow = 'none';
+                }
+              }
+
+              const cleanVal = (el.textContent || '').trim();
+              if (['A', 'K', 'Q', 'J', '10', '9', '8', '7'].includes(cleanVal)) {
+                el.style.background = '#ffffff';
+                el.style.backgroundColor = '#ffffff';
+                el.style.color = '#111827';
+                el.style.borderColor = '#cbd5e1';
+                el.className = el.className.replace(/\b(active|selected|picked|on|hit|gold)\b/gi, '');
+              }
+            });
+
+            heartRow.parentElement.insertBefore(diamondRow, clubRow);
+            card.dataset.hasDiamondRow = '1';
+          }
+        }
       });
-    });
-    obs.observe(document.body, { childList: true, subtree: true });
-  })();
-</script>
-    <!-- === PWA MANIFEST AUTO-LINK === -->
-<script>
-  (function linkManifestCleanly() {
-    if (!document.querySelector('link[rel="manifest"]')) {
-      const link = document.createElement('link');
-      link.rel = 'manifest';
-      link.href = '/manifest.json';
-      document.head.appendChild(link);
     }
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+
+    function runAllVipEnhancements() {
+      insertMissingDiamondRow();
+      boostSuitGlyphs(document.body);
     }
+
+    runAllVipEnhancements();
+    setInterval(runAllVipEnhancements, 400);
   })();
 </script>
     
-    <!-- === VIP CHANCE 3 FULL 4-ROW FORM FIX === -->
-<script>
-  (function ensureFull4RowsInChance3() {
-    function patchChance3Cards() {
-      // חיפוש כל כרטיסי השיטות ב-VIP
-      const cards = document.querySelectorAll('[class*="vip"], [id*="vip"]');
-      cards.forEach(container => {
-        const headers = container.querySelectorAll('div, span, h4, h5');
-        headers.forEach(h => {
-          const txt = (h.textContent || '').trim();
-          if ((txt.includes('צ\'אנס 3') || txt.includes('צאנס 3')) && txt.includes('#')) {
-            const cardBox = h.closest('div[style*="border"], div[class*="card"], div[class*="method"]') || h.parentElement;
-            if (!cardBox || cardBox.dataset.c3Patched === '1') return;
-
-            const cardText = cardBox.textContent || '';
-            if (cardText.includes('עלה') && cardText.includes('לב') && cardText.includes('תלתן') && !cardText.includes('יהלום')) {
-              // איתור שורת "לב" ושורת "תלתן" כדי לשכפל ביניהן שורת "יהלום" ריקה (בסיס)
-              const rows = Array.from(cardBox.querySelectorAll('div')).filter(r =>
-                r.children.length >= 2 &&
-                (r.textContent.includes('לב') || r.textContent.includes('תלתן')) &&
-                r.offsetHeight > 28 && r.offsetHeight < 95
-              );
-
-              const heartRow = rows.find(r => r.textContent.includes('לב') && !r.textContent.includes('עלה'));
-              const clubRow = rows.find(r => r.textContent.includes('תלתן') && !r.textContent.includes('לב'));
-
-              if (heartRow && clubRow && heartRow.parentElement === clubRow.parentElement) {
-                const diamondRow = heartRow.cloneNode(true);
-                // ניקוי סימונים שחורים/מוזהבים מהקלפים בשורת היהלום כדי שתישאר ריקה (בסיס)
-                diamondRow.querySelectorAll('*').forEach(el => {
-                  if (el.textContent && el.textContent.trim() === '♥') el.textContent = '♦';
-                  if (el.textContent && el.textContent.includes('לב')) {
-                    el.innerHTML = el.innerHTML.replace('♥', '♦').replace('לב', 'יהלום');
-                  }
-                  if (el.textContent && el.textContent.includes('חיזוק')) {
-                    el.textContent = 'בסיס';
-                  }
-                  const val = (el.textContent || '').trim();
-                  if (['A', 'K', 'Q', 'J', '10', '9', '8', '7'].includes(val)) {
-                    el.style.background = '#ffffff';
-                    el.style.color = '#111827';
-                    el.style.borderColor = '#cbd5e1';
-                    el.classList.remove('active', 'selected', 'picked', 'hot');
-                  }
-                });
-
-                heartRow.parentElement.insertBefore(diamondRow, clubRow);
-                cardBox.dataset.c3Patched = '1';
-              }
-            }
-          }
-        });
-      });
-    }
-
-    setInterval(patchChance3Cards, 600);
-  })();
-</script>
     
 </body>
 </html>
