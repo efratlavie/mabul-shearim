@@ -2122,6 +2122,126 @@ window.vipMoveTop();
     }
   }
 </script>
+<!-- === ADMIN PANEL BOTTOM RIGHT STYLE & HTML === -->
+<style>
+  #ms-admin-corner-btn {
+    position: fixed;
+    bottom: 14px;
+    right: 14px;
+    background: linear-gradient(180deg, #1f2636 0%, #0d1017 100%);
+    color: #ffd700;
+    border: 1.5px solid #d4af37;
+    border-radius: 12px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 900;
+    box-shadow: 0 3px 0 #6e500a, 0 6px 14px rgba(0, 0, 0, 0.85);
+    cursor: pointer;
+    z-index: 9995;
+  }
+  .ms-msg-item {
+    background: #181e2c;
+    border: 1.5px solid #d4af37;
+    border-radius: 14px;
+    padding: 11px;
+    margin-bottom: 10px;
+    text-align: right;
+  }
+  .ms-wa-direct {
+    display: inline-block;
+    background: #00c853;
+    color: #000;
+    font-weight: 900;
+    font-size: 12px;
+    padding: 5px 11px;
+    border-radius: 8px;
+    text-decoration: none;
+  }
+</style>
+
+<button type="button" id="ms-admin-corner-btn" onclick="openMsModal('modal-admin-panel')">⚙️ ניהול</button>
+
+<div class="ms-modal-overlay" id="modal-admin-panel">
+  <div class="ms-modal-box" style="max-width:500px; max-height:85vh; overflow-y:auto;">
+    <button class="ms-modal-x" onclick="closeMsModal('modal-admin-panel')">✕</button>
+    <h3 style="margin:0 0 10px; color:#ffd700; text-align:center;">🔐 תיבת ניהול והודעות לבעל האתר</h3>
+    <div id="admin-login-box">
+      <input type="password" id="admin-pass-inp" class="ms-field" placeholder="הכניסי סיסמת ניהול..." style="text-align:right; direction:rtl;">
+      <button class="ms-3d-btn-gold" onclick="loadAdminInbox()">פתח תיבת הודעות 🔓</button>
+      <div id="admin-login-err" style="color:#ff5252; text-align:center; font-size:12px; margin-top:6px;"></div>
+    </div>
+    <div id="admin-msgs-list" style="display:none;"></div>
+  </div>
+</div>
+    <!-- === ADMIN PANEL SCRIPT === -->
+<script>
+  (function fixWhatsappPlaceholder() {
+    const waInp = document.getElementById('own-wa');
+    if (waInp) {
+      waInp.placeholder = 'מספר וואטסאפ חובה';
+      waInp.style.textAlign = 'right';
+      waInp.style.direction = 'rtl';
+    }
+  })();
+
+  let _savedAdminPass = '';
+
+  async function loadAdminInbox() {
+    const passInp = document.getElementById('admin-pass-inp').value || _savedAdminPass;
+    const errEl = document.getElementById('admin-login-err');
+    errEl.textContent = '';
+
+    const res = await fetch('/api/admin-panel/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: passInp })
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      errEl.textContent = '⚠️ סיסמה שגויה';
+      return;
+    }
+
+    _savedAdminPass = passInp;
+    document.getElementById('admin-login-box').style.display = 'none';
+    const listEl = document.getElementById('admin-msgs-list');
+    listEl.style.display = 'block';
+
+    if (!data.messages || data.messages.length === 0) {
+      listEl.innerHTML = '<div style="text-align:center; color:#ccc; padding:15px;">אין הודעות חדשות כרגע.</div>';
+      return;
+    }
+
+    listEl.innerHTML = data.messages.map(m => {
+      const cleanWa = (m.whatsapp || '').replace(/\D/g, '').replace(/^0/, '972');
+      const waLink = 'https://wa.me' + cleanWa;
+      return `
+        <div class="ms-msg-item">
+          <div style="display:flex; justify-content:space-between; font-size:11px; color:#ffd700; font-weight:bold;">
+            <span>📌 ${m.type}</span>
+            <span>${m.time}</span>
+          </div>
+          <div style="font-size:13px; margin:4px 0;"><b>שם:</b> ${m.name} | <b>וואטסאפ:</b> ${m.whatsapp}</div>
+          <div style="background:#0f131c; padding:8px; border-radius:8px; font-size:13px; margin:5px 0;">${m.message}</div>
+          ${m.screenshot ? `<div style="margin:6px 0;"><img src="${m.screenshot}" style="max-width:100%; border-radius:8px; border:1px solid #ffd700;"></div>` : ''}
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+            <a class="ms-wa-direct" href="${waLink}" target="_blank">💬 שלח וואטסאפ ישיר</a>
+            <button style="background:#b71c1c; color:#fff; border:none; border-radius:8px; padding:5px 10px; font-size:11px; cursor:pointer;" onclick="deleteAdminMsg('${m.id}')">🗑️ מחק</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function deleteAdminMsg(id) {
+    await fetch('/api/admin-panel/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: _savedAdminPass, id: id })
+    });
+    loadAdminInbox();
+  }
+</script>
     
     
 </body>
