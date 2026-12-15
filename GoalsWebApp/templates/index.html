@@ -2257,6 +2257,66 @@ window.vipMoveTop();
   })();
 </script>
     
+ <!-- === MOBILE IMAGE COMPRESS & INBOX REFRESH === -->
+<script>
+  function compressImageFile(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxW = 900;
+          const scale = img.width > maxW ? (maxW / img.width) : 1;
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.72));
+        };
+        img.onerror = () => resolve(ev.target.result);
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  window.sendOwnerMessage = async function() {
+    const statusEl = document.getElementById('own-status');
+    const payload = {
+      type: document.getElementById('own-type').value,
+      name: document.getElementById('own-name').value,
+      whatsapp: document.getElementById('own-wa').value,
+      message: document.getElementById('own-msg').value,
+      screenshot: ''
+    };
+    if (!payload.whatsapp || !payload.message) {
+      statusEl.style.color = '#ff5252';
+      statusEl.textContent = '⚠️ חובה למלא מספר וואטסאפ ותוכן הודעה';
+      return;
+    }
+    statusEl.style.color = '#ffd700';
+    statusEl.textContent = 'מעבד ושולח פנייה לבעל האתר...';
+
+    const fileInput = document.getElementById('own-file');
+    if (fileInput && fileInput.files && fileInput.files[0]) {
+      payload.screenshot = await compressImageFile(fileInput.files[0]);
+    }
+    await postOwnerPayload(payload, statusEl);
+  };
+
+  (function addRefreshBtnToAdmin() {
+    const adminTitle = document.querySelector('#modal-admin-panel h3');
+    if (adminTitle) {
+      const refBtn = document.createElement('button');
+      refBtn.type = 'button';
+      refBtn.textContent = '🔄 רענן הודעות';
+      refBtn.style.cssText = 'display:block; margin:6px auto 10px; background:#232a3b; color:#ffd700; border:1px solid #d4af37; border-radius:8px; padding:4px 12px; font-size:12px; font-weight:bold; cursor:pointer;';
+      refBtn.onclick = () => { if (typeof loadAdminInbox === 'function') loadAdminInbox(); };
+      adminTitle.insertAdjacentElement('afterend', refBtn);
+    }
+  })();
+</script>
     
 </body>
 </html>
