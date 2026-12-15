@@ -2343,6 +2343,94 @@ window.vipMoveTop();
     border-color: #fff3b0;
   }
 </style>
+    <!-- === ADMIN INBOX TABS BLOCK 2 === -->
+<script>
+  window._inboxFilter = 'new';
+  window._cachedAdminMsgs = [];
+
+  window.renderAdminInboxTabs = function() {
+    const listEl = document.getElementById('admin-msgs-list');
+    if (!listEl) return;
+
+    const newMsgs = window._cachedAdminMsgs.filter(m => !m.is_read);
+    const readMsgs = window._cachedAdminMsgs.filter(m => m.is_read);
+    const activeList = window._inboxFilter === 'new' ? newMsgs : readMsgs;
+
+    const tabsHtml = `
+      <div class="ms-inbox-tabs">
+        <button type="button" class="ms-inbox-tab ${window._inboxFilter === 'new' ? 'active' : ''}" onclick="window._inboxFilter='new'; renderAdminInboxTabs();">
+          📬 דואר חדש (${newMsgs.length})
+        </button>
+        <button type="button" class="ms-inbox-tab ${window._inboxFilter === 'read' ? 'active' : ''}" onclick="window._inboxFilter='read'; renderAdminInboxTabs();">
+          📂 דואר שנקרא (${readMsgs.length})
+        </button>
+      </div>
+    `;
+
+    if (activeList.length === 0) {
+      listEl.innerHTML = tabsHtml + `<div style="text-align:center; color:#ccc; padding:18px;">${window._inboxFilter === 'new' ? 'אין הודעות חדשות כרגע 🎉' : 'אין הודעות בארכיון הנקרא.'}</div>`;
+      return;
+    }
+
+    const cardsHtml = activeList.map(m => {
+      const cleanWa = (m.whatsapp || '').replace(/\D/g, '').replace(/^0/, '972');
+      const waLink = 'https://' + 'wa.me/' + cleanWa;
+      return `
+        <div class="ms-msg-item">
+          <div style="display:flex; justify-content:space-between; font-size:11px; color:#ffd700; font-weight:bold;">
+            <span>📌 ${m.type}</span>
+            <span>${m.time}</span>
+          </div>
+          <div style="font-size:13px; margin:4px 0;"><b>שם:</b> ${m.name} | <b>וואטסאפ:</b> ${m.whatsapp}</div>
+          <div style="background:#0f131c; padding:8px; border-radius:8px; font-size:13px; margin:5px 0;">${m.message}</div>
+          ${m.screenshot ? `<div style="margin:6px 0;"><img src="${m.screenshot}" style="max-width:100%; border-radius:8px; border:1px solid #ffd700;"></div>` : ''}
+          <div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:space-between; align-items:center; margin-top:8px;">
+            <a class="ms-wa-direct" href="${waLink}" target="_blank" onclick="${!m.is_read ? `toggleReadMsg('${m.id}')` : ''}">💬 שלח וואטסאפ</a>
+            <button type="button" style="background:#263248; color:#ffd700; border:1px solid #d4af37; border-radius:8px; padding:5px 10px; font-size:11px; font-weight:bold; cursor:pointer;" onclick="toggleReadMsg('${m.id}')">
+              ${m.is_read ? '↩️ החזר לדואר חדש' : '✓ סמן כנקרא'}
+            </button>
+            <button type="button" style="background:#b71c1c; color:#fff; border:none; border-radius:8px; padding:5px 10px; font-size:11px; cursor:pointer;" onclick="deleteAdminMsg('${m.id}')">🗑️ מחק</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    listEl.innerHTML = tabsHtml + cardsHtml;
+  };
+
+  window.loadAdminInbox = async function() {
+    const passInp = document.getElementById('admin-pass-inp').value || _savedAdminPass;
+    const errEl = document.getElementById('admin-login-err');
+    errEl.textContent = '';
+
+    const res = await fetch('/api/admin-panel/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: passInp })
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      errEl.textContent = '⚠️ סיסמה שגויה';
+      return;
+    }
+
+    _savedAdminPass = passInp;
+    document.getElementById('admin-login-box').style.display = 'none';
+    const listEl = document.getElementById('admin-msgs-list');
+    listEl.style.display = 'block';
+    window._cachedAdminMsgs = data.messages || [];
+    renderAdminInboxTabs();
+  };
+
+  window.toggleReadMsg = async function(id) {
+    await fetch('/api/admin-panel/toggle-read', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: _savedAdminPass, id: id })
+    });
+    loadAdminInbox();
+  };
+</script>
     
 </body>
 </html>
