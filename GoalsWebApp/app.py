@@ -775,8 +775,31 @@ def api_chance_archive():
                 rows.append(row)
         return jsonify({"ok": True, "source": "chance_archive.csv", "data": {"rows": rows}})
     return jsonify({"ok": True, "source": "none", "data": data or {}})
+@app.route("/manifest.json")
+def pwa_manifest():
+    return jsonify({
+        "name": "מבול שערים & צ'אנס VIP",
+        "short_name": "מבול שערים",
+        "start_url": "/",
+        "display": "standalone",
+        "background_color": "#0b0e14",
+        "theme_color": "#d4af37",
+        "icons": [
+            {
+                "src": "/static/banner.png",
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "any maskable"
+            }
+        ]
+    })
+
+@app.route("/sw.js")
+def pwa_sw():
+    return app.response_class("self.addEventListener('fetch', function(e) {});", mimetype="application/javascript")
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port, threaded=True)
+    
     
