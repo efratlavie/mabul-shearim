@@ -2601,6 +2601,21 @@ window.vipMoveTop();
     obs.observe(document.body, { childList: true, subtree: true });
   })();
 </script>
+    <!-- === PWA MANIFEST AUTO-LINK === -->
+<script>
+  (function linkManifestCleanly() {
+    if (!document.querySelector('link[rel="manifest"]')) {
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = '/manifest.json';
+      document.head.appendChild(link);
+    }
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  })();
+</script>
+    
     
 </body>
 </html>
