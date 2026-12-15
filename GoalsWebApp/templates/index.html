@@ -1671,24 +1671,28 @@ window.vipMoveTop();
   syncUnifiedBtns();
 })();
 </script>
-    <!-- === 3D SUITE BLOCK 1: STYLE === -->
+  <!-- === 3D DUAL PANELS BLOCK 1 === -->
 <style>
-  #lc3d-dock {
-    position: fixed;
-    top: 85px;
-    left: 16px;
-    width: 345px;
-    background: #0d1017;
-    border: 2px solid #d4af37;
-    border-radius: 18px;
-    box-shadow: 0 10px 0 #70530e, 0 18px 36px rgba(0, 0, 0, 0.9);
-    color: #fff;
-    z-index: 9990;
+  .ms-top-wings-bar {
+    display: grid;
+    grid-template-columns: 310px 1fr 330px;
+    gap: 16px;
+    align-items: start;
+    max-width: 1480px;
+    margin: 12px auto 10px;
+    padding: 0 14px;
     direction: rtl;
-    overflow: hidden;
     -webkit-font-smoothing: antialiased;
   }
-  .lc3d-bar {
+  .ms-3d-wing {
+    background: linear-gradient(165deg, #161b26 0%, #090b10 100%);
+    border: 2px solid #d4af37;
+    border-radius: 20px;
+    box-shadow: 0 10px 0 #6e500a, 0 18px 34px rgba(0, 0, 0, 0.9), inset 0 1px 1px rgba(255, 240, 179, 0.45);
+    color: #fff;
+    overflow: hidden;
+  }
+  .ms-3d-head {
     background: linear-gradient(180deg, #ffe066 0%, #d4af37 55%, #9e7614 100%);
     color: #0b0d12;
     padding: 10px 14px;
@@ -1698,8 +1702,9 @@ window.vipMoveTop();
     justify-content: space-between;
     align-items: center;
     border-bottom: 2px solid #5c4308;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
   }
-  .lc3d-live-badge {
+  .ms-3d-badge {
     background: #111;
     color: #00e676;
     border: 1px solid #00e676;
@@ -1708,7 +1713,7 @@ window.vipMoveTop();
     font-size: 11px;
     font-weight: 900;
   }
-  .lc3d-sub {
+  .ms-3d-sub {
     background: #171c28;
     color: #ffd700;
     font-size: 11px;
@@ -1717,134 +1722,134 @@ window.vipMoveTop();
     padding: 5px 8px;
     border-bottom: 1px solid #2a3244;
   }
-  .lc3d-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    padding: 9px 10px;
-    background: #111520;
-    border-bottom: 1px solid #262e40;
+  .ms-scratch-showcase { padding: 14px 12px; text-align: center; }
+  .ms-scratch-mini-card {
+    background: linear-gradient(135deg, #ffe680 0%, #d4af37 45%, #8c660c 100%);
+    border: 2px solid #fff3b0;
+    border-radius: 16px;
+    padding: 18px 12px;
+    color: #111;
+    box-shadow: 0 7px 0 #5c4308, 0 12px 22px rgba(0, 0, 0, 0.65);
+    cursor: pointer;
+    transition: transform 0.15s ease;
   }
-  .lc3d-btn-gold {
+  .ms-scratch-mini-card:hover { transform: translateY(-2px); }
+  .ms-scratch-quota { margin-top: 9px; font-size: 11.5px; font-weight: 800; color: #ffe082; }
+  .ms-3d-btn-gold {
     background: linear-gradient(180deg, #ffd700 0%, #c99a1c 100%);
     color: #111;
-    border: 1px solid #fff099;
-    border-radius: 10px;
-    padding: 7px 6px;
+    border: 1.5px solid #fff099;
+    border-radius: 12px;
+    padding: 9px 10px;
     font-weight: 900;
-    font-size: 12px;
+    font-size: 13px;
     box-shadow: 0 4px 0 #6e500a;
     cursor: pointer;
-    text-align: center;
+    width: 100%;
+    display: block;
+    margin-bottom: 8px;
   }
-  .lc3d-btn-gold:active { transform: translateY(2px); box-shadow: 0 2px 0 #6e500a; }
-  .lc3d-btn-dark {
-    background: linear-gradient(180deg, #232a3b 0%, #141824 100%);
+  .ms-3d-btn-gold:disabled { opacity: 0.45; cursor: not-allowed; }
+  .ms-3d-btn-dark {
+    background: linear-gradient(180deg, #252d40 0%, #131722 100%);
     color: #ffd700;
     border: 1.5px solid #d4af37;
-    border-radius: 10px;
-    padding: 7px 6px;
+    border-radius: 12px;
+    padding: 8px 10px;
     font-weight: 900;
-    font-size: 12px;
+    font-size: 12.5px;
     box-shadow: 0 4px 0 #07090d;
     cursor: pointer;
-    text-align: center;
+    width: 100%;
+    display: block;
   }
-  .lc3d-btn-dark:active { transform: translateY(2px); box-shadow: 0 2px 0 #07090d; }
-  .lc3d-scroll {
-    padding: 10px;
-    max-height: 360px;
-    overflow-y: auto;
+</style>
+    <!-- === 3D DUAL PANELS BLOCK 2 === -->
+<style>
+  .ms-nav-owner-btn {
+    background: linear-gradient(180deg, #1e2433 0%, #0d1017 100%);
+    color: #ffd700;
+    border: 2px solid #d4af37;
+    border-radius: 14px;
+    padding: 10px 16px;
+    font-weight: 900;
+    font-size: 14px;
+    box-shadow: 0 4px 0 #6e500a, 0 6px 14px rgba(0, 0, 0, 0.6);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
-  .lc3d-item {
+  .ms-feed-scroll { padding: 10px; max-height: 290px; overflow-y: auto; }
+  .ms-draw-card {
     background: #151a26;
     border: 1.5px solid #2e374d;
     border-radius: 14px;
-    padding: 9px;
-    margin-bottom: 10px;
-    box-shadow: 0 5px 0 #07090e;
+    padding: 8px;
+    margin-bottom: 9px;
+    box-shadow: 0 4px 0 #07090e;
   }
-  .lc3d-item.hot {
-    background: #211b0c;
+  .ms-draw-card.hot {
+    background: #241d0c;
     border: 2px solid #ffd700;
     box-shadow: 0 5px 0 #6e500a;
   }
-  .lc3d-meta {
+  .ms-draw-meta {
     display: flex;
     justify-content: space-between;
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 800;
     color: #e2e8f0;
-    margin-bottom: 7px;
+    margin-bottom: 6px;
   }
-  .lc3d-item.hot .lc3d-meta { color: #ffd700; }
-  .lc3d-hall {
+  .ms-draw-card.hot .ms-draw-meta { color: #ffd700; }
+  .ms-hall-tag {
     background: linear-gradient(90deg, #b8860b, #ffd700, #b8860b);
     color: #000;
     font-size: 11px;
     font-weight: 900;
     text-align: center;
-    border-radius: 8px;
-    padding: 3px 6px;
-    margin-bottom: 7px;
-    box-shadow: 0 2px 0 #5c4308;
+    border-radius: 7px;
+    padding: 2px 6px;
+    margin-bottom: 6px;
   }
-  .lc3d-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
-  }
-  .lc3d-card {
+  .ms-cards-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .ms-card-3d {
     background: #ffffff;
     color: #0f172a;
     border: 1.5px solid #cbd5e1;
-    border-radius: 10px;
-    padding: 6px 2px;
+    border-radius: 9px;
+    padding: 5px 2px;
     text-align: center;
-    box-shadow: 0 4px 0 #94a3b8;
+    box-shadow: 0 3px 0 #94a3b8;
   }
-  .lc3d-card.red { color: #d50000; }
-  .lc3d-suit { font-size: 11px; font-weight: 800; display: block; margin-bottom: 2px; }
-  .lc3d-val { font-size: 16px; font-weight: 900; display: block; line-height: 1.1; }
-
-  @media (max-width: 900px) {
-    #lc3d-dock {
-      position: relative;
-      top: auto;
-      left: auto;
-      width: 95%;
-      margin: 14px auto;
-      display: block;
-    }
-    .lc3d-scroll { max-height: 300px; }
-  }
-</style>
-    <!-- === 3D SUITE BLOCK 2: MODALS STYLE === -->
-<style>
-  .lc3d-modal-bg {
+  .ms-card-3d.red { color: #d50000; }
+  .ms-suit { font-size: 10.5px; font-weight: 800; display: block; }
+  .ms-val { font-size: 15px; font-weight: 900; display: block; line-height: 1.1; }
+  .ms-modal-overlay {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.88);
+    background: rgba(0, 0, 0, 0.9);
     z-index: 10050;
     align-items: center;
     justify-content: center;
     padding: 14px;
     direction: rtl;
   }
-  .lc3d-modal-bg.open { display: flex; }
-  .lc3d-modal {
+  .ms-modal-overlay.open { display: flex; }
+  .ms-modal-box {
     background: #10141f;
     border: 2.5px solid #ffd700;
-    border-radius: 20px;
+    border-radius: 22px;
     width: 100%;
-    max-width: 410px;
+    max-width: 420px;
     padding: 18px;
     color: #fff;
-    box-shadow: 0 10px 0 #70530e, 0 20px 50px #000;
+    box-shadow: 0 10px 0 #6e500a, 0 22px 50px #000;
     position: relative;
   }
-  .lc3d-close {
+  .ms-modal-x {
     position: absolute;
     top: 12px;
     left: 12px;
@@ -1852,23 +1857,23 @@ window.vipMoveTop();
     color: #ffd700;
     border: 1.5px solid #ffd700;
     border-radius: 8px;
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     font-weight: 900;
     cursor: pointer;
   }
-  .lc3d-scratch-wrap {
+  .ms-scratch-stage {
     position: relative;
     width: 100%;
-    height: 165px;
+    height: 175px;
     margin: 14px 0;
     border-radius: 16px;
-    border: 2px solid #ffd700;
+    border: 2.5px solid #ffd700;
     overflow: hidden;
     background: #1a2030;
     box-shadow: 0 6px 0 #6e500a;
   }
-  .lc3d-scratch-under {
+  .ms-scratch-prize {
     position: absolute;
     inset: 0;
     display: flex;
@@ -1877,15 +1882,8 @@ window.vipMoveTop();
     justify-content: center;
     padding: 10px;
   }
-  #lc3d-scratch-canvas {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    cursor: crosshair;
-    touch-action: none;
-  }
-  .lc3d-inp {
+  #ms-scratch-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+  .ms-field {
     width: 100%;
     background: #181e2c;
     border: 1.5px solid #d4af37;
@@ -1896,154 +1894,238 @@ window.vipMoveTop();
     margin-bottom: 10px;
     box-sizing: border-box;
   }
-  .lc3d-vip-win {
+  .ms-vip-banner {
     background: linear-gradient(180deg, #ffe066, #d4af37);
     color: #000;
     border-radius: 12px;
-    padding: 10px;
+    padding: 11px;
     text-align: center;
     font-weight: 900;
-    margin-top: 8px;
+    font-size: 13px;
+    margin-bottom: 10px;
     box-shadow: 0 4px 0 #6e500a;
   }
+  @media (max-width: 1100px) {
+    .ms-top-wings-bar { grid-template-columns: 1fr; gap: 12px; }
+    #ms-center-slot { order: 1; }
+    #ms-right-wing { order: 2; }
+    #ms-left-wing { order: 3; }
+    .ms-feed-scroll { max-height: 260px; }
+  }
 </style>
-    <!-- === 3D SUITE BLOCK 3: HTML DOCK & MODALS === -->
-<div id="lc3d-dock">
-  <div class="lc3d-bar">
-    <span>🏆 לוח צ'אנס 3D • 7 הגרלות</span>
-    <span class="lc3d-live-badge">● LIVE</span>
-  </div>
-  <div class="lc3d-sub">⚡ מתעדכן אוטומטית ב-:12 אחרי כל הגרלה</div>
-  <div class="lc3d-actions">
-    <button class="lc3d-btn-gold" onclick="openScratchModal()">🪙 גירוד מזל + VIP</button>
-    <button class="lc3d-btn-dark" onclick="openAdminModal('פנייה כללית למנהלת')">📩 הודעה למנהלת</button>
-  </div>
-  <div class="lc3d-scroll" id="lc3d-feed">
-    <div style="text-align:center; color:#ffd700; font-size:13px; padding:15px;">טוען 7 הגרלות אחרונות...</div>
-  </div>
-</div>
-
-<!-- מודאל גירוד זהב -->
-<div class="lc3d-modal-bg" id="modal-scratch">
-  <div class="lc3d-modal">
-    <button class="lc3d-close" onclick="closeModal('modal-scratch')">✕</button>
-    <h3 style="margin:0 0 6px; color:#ffd700; text-align:center;">🪙 כרטיס גירוד זהב • צירוף חם</h3>
-    <p style="margin:0; font-size:12.5px; color:#cbd5e1; text-align:center;">שפשפו את שכבת הזהב לחשיפת צירוף הזהב היומי (ואולי תזכו ב-30 יום VIP מתנה!)</p>
-    <div class="lc3d-scratch-wrap">
-      <div class="lc3d-scratch-under" id="scratch-result-box"></div>
-      <canvas id="lc3d-scratch-canvas"></canvas>
+    <!-- === 3D DUAL PANELS BLOCK 3 === -->
+<div class="ms-top-wings-bar" id="ms-wings-container">
+  <div class="ms-3d-wing" id="ms-right-wing">
+    <div class="ms-3d-head">
+      <span>🪙 כרטיס גירוד זהב 3D</span>
+      <span class="ms-3d-badge">VIP לחודש</span>
     </div>
-    <div id="vip-claim-area"></div>
-    <button class="lc3d-btn-gold" style="width:100%; padding:10px; font-size:14px;" onclick="initScratchCard()">🔄 כרטיס גירוד חדש</button>
+    <div class="ms-3d-sub">✨ צירוף חם יומי + הגרלת 30 יום VIP מתנה</div>
+    <div class="ms-scratch-showcase">
+      <div class="ms-scratch-mini-card" onclick="openScratchModal()">
+        <div style="font-size:26px; margin-bottom:4px;">🪙 🃏 👑</div>
+        <div style="font-size:16px; font-weight:900;">גרדו את כרטיס הזהב!</div>
+        <div style="font-size:11.5px; font-weight:800; margin-top:2px;">לחצו לחשיפת הצירוף היומי</div>
+      </div>
+      <div class="ms-scratch-quota" id="ms-wing-quota">עד 2 כרטיסי גירוד ליום לכל משתמש</div>
+    </div>
+  </div>
+
+  <div id="ms-center-slot"></div>
+
+  <div class="ms-3d-wing" id="ms-left-wing">
+    <div class="ms-3d-head">
+      <span>🏆 לוח צ'אנס 3D • 7 הגרלות</span>
+      <span class="ms-3d-badge">● LIVE</span>
+    </div>
+    <div class="ms-3d-sub">⚡ מתעדכן אוטומטית ב-:12 אחרי כל הגרלה</div>
+    <div class="ms-feed-scroll" id="ms-live-feed">
+      <div style="text-align:center; color:#ffd700; font-size:13px; padding:15px;">טוען 7 הגרלות אחרונות...</div>
+    </div>
   </div>
 </div>
 
-<!-- מודאל תיבת הודעות למנהלת -->
-<div class="lc3d-modal-bg" id="modal-admin">
-  <div class="lc3d-modal">
-    <button class="lc3d-close" onclick="closeModal('modal-admin')">✕</button>
-    <h3 style="margin:0 0 6px; color:#ffd700; text-align:center;">📩 תיבת הודעות ישירה למנהלת</h3>
-    <p style="margin:0 0 12px; font-size:12px; color:#cbd5e1; text-align:center;">זכיתם ב-VIP בגירוד או רוצים לשלוח הודעה? השאירו וואטסאפ וצרפו צילום מסך</p>
-    <input type="text" id="adm-type" class="lc3d-inp" readonly value="פנייה כללית למנהלת" style="background:#242b3d; color:#ffd700; font-weight:bold;">
-    <input type="text" id="adm-name" class="lc3d-inp" placeholder="שם / כינוי">
-    <input type="tel" id="adm-wa" class="lc3d-inp" placeholder="מספר וואטסאפ (חובה לקבלת גישה וקוד VIP)*">
-    <textarea id="adm-msg" class="lc3d-inp" rows="3" placeholder="כתבו כאן את ההודעה או קוד הזכייה..."></textarea>
-    <label style="display:block; font-size:12px; color:#ffd700; margin-bottom:5px; font-weight:bold;">📸 צילום מסך (חובה למימוש זכיית VIP):</label>
-    <input type="file" id="adm-file" accept="image/*" class="lc3d-inp" style="padding:6px;">
-    <button class="lc3d-btn-gold" style="width:100%; padding:11px; font-size:14px;" onclick="sendAdminMessage()">שלח למנהלת עכשיו 🚀</button>
-    <div id="adm-status" style="text-align:center; font-size:12.5px; margin-top:8px; font-weight:bold;"></div>
+<button type="button" class="ms-nav-owner-btn" id="ms-top-owner-btn" onclick="openOwnerModal('פנייה לבעל האתר')">
+  📩 פנייה לבעל האתר
+</button>
+
+<div class="ms-modal-overlay" id="modal-scratch">
+  <div class="ms-modal-box">
+    <button class="ms-modal-x" onclick="closeMsModal('modal-scratch')">✕</button>
+    <h3 style="margin:0 0 4px; color:#ffd700; text-align:center;">🪙 כרטיס גירוד זהב • צירוף חם</h3>
+    <p id="scratch-limit-text" style="margin:0; font-size:12px; color:#ffe082; text-align:center; font-weight:bold;"></p>
+    <div class="ms-scratch-stage" id="scratch-stage-box">
+      <div class="ms-scratch-prize" id="scratch-prize-box"></div>
+      <canvas id="ms-scratch-canvas"></canvas>
+    </div>
+    <div id="vip-claim-box"></div>
+    <button class="ms-3d-btn-gold" id="btn-new-scratch" onclick="initScratchCard(true)">🔄 כרטיס גירוד נוסף</button>
   </div>
 </div>
-    <!-- === 3D SUITE BLOCK 4: LIVE BOARD & HALL OF FAME SCRIPT === -->
+
+<div class="ms-modal-overlay" id="modal-owner">
+  <div class="ms-modal-box">
+    <button class="ms-modal-x" onclick="closeMsModal('modal-owner')">✕</button>
+    <h3 style="margin:0 0 6px; color:#ffd700; text-align:center;">📩 פנייה ישירה לבעל האתר</h3>
+    <p style="margin:0 0 12px; font-size:12px; color:#cbd5e1; text-align:center;">זכיתם ב-VIP לחודש בגירוד או רוצים לשלוח הודעה? השאירו וואטסאפ וצרפו צילום מסך</p>
+    <input type="text" id="own-type" class="ms-field" readonly value="פנייה לבעל האתר" style="background:#242b3d; color:#ffd700; font-weight:bold;">
+    <input type="text" id="own-name" class="ms-field" placeholder="שם / כינוי">
+    <input type="tel" id="own-wa" class="ms-field" placeholder="מספר וואטסאפ (חובה לקבלת גישה וקוד VIP)*">
+    <textarea id="own-msg" class="ms-field" rows="3" placeholder="כתבו כאן את ההודעה או קוד הזכייה..."></textarea>
+    <label style="display:block; font-size:12px; color:#ffd700; margin-bottom:5px; font-weight:bold;">📸 צילום מסך (חובה למימוש זכיית VIP לחודש):</label>
+    <input type="file" id="own-file" accept="image/*" class="ms-field" style="padding:6px;">
+    <button class="ms-3d-btn-gold" onclick="sendOwnerMessage()">שלח פנייה לבעל האתר 🚀</button>
+    <div id="own-status" style="text-align:center; font-size:12.5px; margin-top:8px; font-weight:bold;"></div>
+  </div>
+</div>
+    <!-- === 3D DUAL PANELS BLOCK 4 === -->
 <script>
-  async function updateLc3dFeed() {
+  (function setupLayoutAndNav() {
+    const wings = document.getElementById('ms-wings-container');
+    const centerSlot = document.getElementById('ms-center-slot');
+    const firstHeader = document.body.firstElementChild;
+    if (wings && firstHeader && firstHeader !== wings) {
+      document.body.insertBefore(wings, firstHeader);
+      centerSlot.appendChild(firstHeader);
+    }
+    const ownerBtn = document.getElementById('ms-top-owner-btn');
+    const navBar = document.querySelector('.main-nav');
+    if (navBar && ownerBtn) {
+      navBar.appendChild(ownerBtn);
+    }
+  })();
+
+  function openMsModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeMsModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  function getTodayScratchState() {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const key = 'ms_scratch_limit_' + todayStr;
+    let count = parseInt(localStorage.getItem(key) || '0', 10);
+    if (isNaN(count)) count = 0;
+    return { key, count };
+  }
+
+  function updateQuotaLabels() {
+    const { count } = getTodayScratchState();
+    const left = Math.max(0, 2 - count);
+    const wingEl = document.getElementById('ms-wing-quota');
+    const modalEl = document.getElementById('scratch-limit-text');
+    const newBtn = document.getElementById('btn-new-scratch');
+
+    if (wingEl) wingEl.textContent = left > 0 ? `נותרו לך ${left} מתוך 2 גירודים להיום` : 'ניצלת את 2 הגירודים להיום • חזור מחר!';
+    if (modalEl) modalEl.textContent = `שפשפו את הזהב (נותרו ${left} מתוך 2 גירודים להיום)`;
+    if (newBtn) {
+      newBtn.disabled = (left <= 0);
+      newBtn.textContent = left > 0 ? `🔄 כרטיס גירוד נוסף (${left} נותרו)` : '🔒 הסתיימו 2 הגירודים להיום';
+    }
+  }
+  updateQuotaLabels();
+
+  function openScratchModal() {
+    openMsModal('modal-scratch');
+    const { count } = getTodayScratchState();
+    if (count >= 2 && !window._hasActiveCard) {
+      const prizeBox = document.getElementById('scratch-prize-box');
+      const canvas = document.getElementById('ms-scratch-canvas');
+      canvas.style.display = 'none';
+      prizeBox.innerHTML = '<div style="color:#ffd700; font-weight:900; font-size:15px; text-align:center;">🔒 ניצלת את 2 כרטיסי הגירוד היומיים שלך!<br><span style="font-size:12px; color:#cbd5e1;">חזור מחר ל-2 כרטיסי גירוד חדשים.</span></div>';
+      updateQuotaLabels();
+      return;
+    }
+    initScratchCard(false);
+  }
+
+  function openOwnerModal(typeText, presetMsg) {
+    document.getElementById('own-type').value = typeText || 'פנייה לבעל האתר';
+    if (presetMsg) document.getElementById('own-msg').value = presetMsg;
+    document.getElementById('own-status').textContent = '';
+    openMsModal('modal-owner');
+  }
+
+  async function loadMsLiveFeed() {
     try {
       const res = await fetch('/api/live-chance-board');
       const data = await res.json();
-      const feed = document.getElementById('lc3d-feed');
+      const feed = document.getElementById('ms-live-feed');
       if (!data.draws || !data.draws.length) {
         feed.innerHTML = '<div style="text-align:center; color:#ccc; font-size:12px;">ממתין לתוצאות...</div>';
         return;
       }
       feed.innerHTML = data.draws.map((d, idx) => `
-        <div class="lc3d-item ${idx === 0 ? 'hot' : ''}">
-          <div class="lc3d-meta">
+        <div class="ms-draw-card ${idx === 0 ? 'hot' : ''}">
+          <div class="ms-draw-meta">
             <span>${idx === 0 ? '👑 אחרונה • ' : ''}הגרלה #${d.draw_num}</span>
             <span>${d.date}</span>
           </div>
-          ${d.hall_badge ? `<div class="lc3d-hall">${d.hall_badge}</div>` : ''}
-          <div class="lc3d-grid">
-            <div class="lc3d-card"><span class="lc3d-suit">♣ תלתן</span><span class="lc3d-val">${d.club}</span></div>
-            <div class="lc3d-card red"><span class="lc3d-suit">♦ יהלום</span><span class="lc3d-val">${d.diamond}</span></div>
-            <div class="lc3d-card red"><span class="lc3d-suit">♥ לב</span><span class="lc3d-val">${d.heart}</span></div>
-            <div class="lc3d-card"><span class="lc3d-suit">♠ עלה</span><span class="lc3d-val">${d.spade}</span></div>
+          ${d.hall_badge ? `<div class="ms-hall-tag">${d.hall_badge}</div>` : ''}
+          <div class="ms-cards-row">
+            <div class="ms-card-3d"><span class="ms-suit">♣ תלתן</span><span class="ms-val">${d.club}</span></div>
+            <div class="ms-card-3d red"><span class="ms-suit">♦ יהלום</span><span class="ms-val">${d.diamond}</span></div>
+            <div class="ms-card-3d red"><span class="ms-suit">♥ לב</span><span class="ms-val">${d.heart}</span></div>
+            <div class="ms-card-3d"><span class="ms-suit">♠ עלה</span><span class="ms-val">${d.spade}</span></div>
           </div>
         </div>
       `).join('');
     } catch (e) {}
   }
 
-  function pollLc3d() {
+  function startMsPoller() {
     const now = new Date();
     const h = now.getHours();
     const m = now.getMinutes();
-    const hours =;
-    updateLc3dFeed();
-    const hotTime = (hours.includes(h) && m >= 11 && m <= 16) || (m >= 41 && m <= 46);
-    setTimeout(pollLc3d, hotTime ? 15000 : 60000);
+    const drawHours = new Set([9, 11, 13, 15, 17, 19, 21]);
+    loadMsLiveFeed();
+    const isHot = (drawHours.has(h) && m >= 11 && m <= 16) || (m >= 41 && m <= 46);
+    setTimeout(startMsPoller, isHot ? 15000 : 60000);
   }
-  pollLc3d();
+  startMsPoller();
 </script>
-    <!-- === 3D SUITE BLOCK 5: SCRATCH & ADMIN INBOX SCRIPT === -->
+    <!-- === 3D DUAL PANELS BLOCK 5 === -->
 <script>
-  function openModal(id) { document.getElementById(id).classList.add('open'); }
-  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  async function initScratchCard(forceNext) {
+    const { key, count } = getTodayScratchState();
+    if (!forceNext && window._hasActiveCard) { updateQuotaLabels(); return; }
+    if (count >= 2) { updateQuotaLabels(); return; }
 
-  function openScratchModal() {
-    openModal('modal-scratch');
-    initScratchCard();
-  }
+    localStorage.setItem(key, String(count + 1));
+    window._hasActiveCard = true;
+    updateQuotaLabels();
 
-  function openAdminModal(typeText, presetMsg) {
-    document.getElementById('adm-type').value = typeText || 'פנייה כללית למנהלת';
-    if (presetMsg) document.getElementById('adm-msg').value = presetMsg;
-    document.getElementById('adm-status').textContent = '';
-    openModal('modal-admin');
-  }
-
-  async function initScratchCard() {
-    const resBox = document.getElementById('scratch-result-box');
-    const claimArea = document.getElementById('vip-claim-area');
-    claimArea.innerHTML = '';
-    resBox.innerHTML = '<div style="color:#ffd700; font-weight:bold;">מכין צירוף זהב...</div>';
+    const prizeBox = document.getElementById('scratch-prize-box');
+    const claimBox = document.getElementById('vip-claim-box');
+    const canvas = document.getElementById('ms-scratch-canvas');
+    canvas.style.display = 'block';
+    claimBox.innerHTML = '';
+    prizeBox.innerHTML = '<div style="color:#ffd700; font-weight:bold;">מכין צירוף זהב...</div>';
 
     const r = await fetch('/api/scratch-golden-card', { method: 'POST' });
     const d = await r.json();
 
-    resBox.innerHTML = `
+    prizeBox.innerHTML = `
       <div style="font-size:12px; color:#ffd700; font-weight:900; margin-bottom:6px;">🔥 צירוף הזהב החם ל${d.day_name}</div>
-      <div class="lc3d-grid" style="width:95%;">
-        <div class="lc3d-card"><span class="lc3d-suit">♣ תלתן</span><span class="lc3d-val">${d.club}</span></div>
-        <div class="lc3d-card red"><span class="lc3d-suit">♦ יהלום</span><span class="lc3d-val">${d.diamond}</span></div>
-        <div class="lc3d-card red"><span class="lc3d-suit">♥ לב</span><span class="lc3d-val">${d.heart}</span></div>
-        <div class="lc3d-card"><span class="lc3d-suit">♠ עלה</span><span class="lc3d-val">${d.spade}</span></div>
+      <div class="ms-cards-row" style="width:95%;">
+        <div class="ms-card-3d"><span class="ms-suit">♣ תלתן</span><span class="ms-val">${d.club}</span></div>
+        <div class="ms-card-3d red"><span class="ms-suit">♦ יהלום</span><span class="ms-val">${d.diamond}</span></div>
+        <div class="ms-card-3d red"><span class="ms-suit">♥ לב</span><span class="ms-val">${d.heart}</span></div>
+        <div class="ms-card-3d"><span class="ms-suit">♠ עלה</span><span class="ms-val">${d.spade}</span></div>
       </div>
-      ${d.won_vip ? `<div style="margin-top:8px; background:#ffd700; color:#000; padding:3px 10px; border-radius:8px; font-weight:900; font-size:12px;">👑 זכית ב-30 יום VIP חינם! קוד: ${d.vip_voucher}</div>` : ''}
+      ${d.won_vip ? `<div style="margin-top:8px; background:#ffd700; color:#000; padding:3px 10px; border-radius:8px; font-weight:900; font-size:12px;">👑 זכית ב-VIP לחודש מתנה! קוד: ${d.vip_voucher}</div>` : ''}
     `;
 
     if (d.won_vip) {
-      claimArea.innerHTML = `
-        <div class="lc3d-vip-win">
-          🎉 מזל טוב! זכית ב-30 יום VIP מתנה!<br>
+      claimBox.innerHTML = `
+        <div class="ms-vip-banner">
+          🎉 מזל טוב! זכית ב-VIP לחודש חינם!<br>
           קוד זכייה: <span style="text-decoration:underline;">${d.vip_voucher}</span><br>
-          <button class="lc3d-btn-dark" style="margin-top:6px; width:100%;" onclick="closeModal('modal-scratch'); openAdminModal('מימוש זכיית VIP 30 יום חינם', 'היי! זכיתי בכרטיס VIP 30 יום בגירוד. קוד הזכייה שלי הוא: ${d.vip_voucher}. מצרף/ת צילום מסך!')">
-            📩 שלח צילום מסך + וואטסאפ למימוש הזכייה
+          <div style="font-size:12px; margin:4px 0;">⚠️ למימוש הזכייה יש לשלוח פנייה לבעל האתר בצירוף צילום מסך ומספר וואטסאפ:</div>
+          <button class="ms-3d-btn-dark" style="margin-top:5px;" onclick="closeMsModal('modal-scratch'); openOwnerModal('מימוש זכיית VIP לחודש מתנה', 'היי! זכיתי בכרטיס VIP לחודש בגירוד. קוד הזכייה שלי הוא: ${d.vip_voucher}. מצרף/ת צילום מסך!')">
+            📩 שלח פנייה לבעל האתר למימוש הזכייה
           </button>
         </div>
       `;
     }
 
-    const canvas = document.getElementById('lc3d-scratch-canvas');
     const rect = canvas.parentElement.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
     canvas.width = rect.width * dpr;
@@ -2067,11 +2149,11 @@ window.vipMoveTop();
     function scratch(e) {
       if (!drawing) return;
       const rBox = canvas.getBoundingClientRect();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      const cy = e.touches ? e.touches[0].clientY : e.clientY;
       ctx.globalCompositeOperation = 'destination-out';
       ctx.beginPath();
-      ctx.arc(clientX - rBox.left, clientY - rBox.top, 22, 0, Math.PI * 2);
+      ctx.arc(cx - rBox.left, cy - rBox.top, 22, 0, Math.PI * 2);
       ctx.fill();
     }
     canvas.onmousedown = () => drawing = true;
@@ -2081,14 +2163,16 @@ window.vipMoveTop();
     canvas.ontouchend = () => drawing = false;
     canvas.ontouchmove = scratch;
   }
-
-  function sendAdminMessage() {
-    const statusEl = document.getElementById('adm-status');
+</script>
+    <!-- === 3D DUAL PANELS BLOCK 6 === -->
+<script>
+  function sendOwnerMessage() {
+    const statusEl = document.getElementById('own-status');
     const payload = {
-      type: document.getElementById('adm-type').value,
-      name: document.getElementById('adm-name').value,
-      whatsapp: document.getElementById('adm-wa').value,
-      message: document.getElementById('adm-msg').value,
+      type: document.getElementById('own-type').value,
+      name: document.getElementById('own-name').value,
+      whatsapp: document.getElementById('own-wa').value,
+      message: document.getElementById('own-msg').value,
       screenshot: ''
     };
     if (!payload.whatsapp || !payload.message) {
@@ -2097,22 +2181,22 @@ window.vipMoveTop();
       return;
     }
     statusEl.style.color = '#ffd700';
-    statusEl.textContent = 'שולח הודעה למנהלת...';
+    statusEl.textContent = 'שולח פנייה לבעל האתר...';
 
-    const fileInput = document.getElementById('adm-file');
+    const fileInput = document.getElementById('own-file');
     if (fileInput.files && fileInput.files[0]) {
       const reader = new FileReader();
       reader.onload = async function(ev) {
         payload.screenshot = ev.target.result;
-        await postAdminPayload(payload, statusEl);
+        await postOwnerPayload(payload, statusEl);
       };
       reader.readAsDataURL(fileInput.files[0]);
     } else {
-      postAdminPayload(payload, statusEl);
+      postOwnerPayload(payload, statusEl);
     }
   }
 
-  async function postAdminPayload(payload, statusEl) {
+  async function postOwnerPayload(payload, statusEl) {
     try {
       const res = await fetch('/api/admin-inbox', {
         method: 'POST',
@@ -2122,9 +2206,9 @@ window.vipMoveTop();
       const data = await res.json();
       if (data.ok) {
         statusEl.style.color = '#00e676';
-        statusEl.textContent = '✅ ההודעה נשלחה בהצלחה למנהלת! נחזור אליך בוואטסאפ.';
-        document.getElementById('adm-msg').value = '';
-        document.getElementById('adm-file').value = '';
+        statusEl.textContent = '✅ הפנייה נשלחה בהצלחה לבעל האתר! נחזור אליך בוואטסאפ.';
+        document.getElementById('own-msg').value = '';
+        document.getElementById('own-file').value = '';
       } else {
         statusEl.style.color = '#ff5252';
         statusEl.textContent = '⚠️ ' + (data.error || 'שגיאה בשליחה');
@@ -2135,6 +2219,7 @@ window.vipMoveTop();
     }
   }
 </script>
+    
     
 </body>
 </html>
