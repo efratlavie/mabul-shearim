@@ -1,3 +1,4 @@
+# === VIP BLOCK 1 ===
 import os, re, json, base64, requests
 from datetime import datetime, timedelta, timezone
 from flask import Blueprint, jsonify, request
@@ -90,7 +91,8 @@ def parse_automat_tokens(raw_text):
         if len(cards) == 4:
             tickets.append(cards)
     return tickets
-    def analyze_tickets_to_vip(tickets):
+    # === VIP BLOCK 2 ===
+def analyze_tickets_to_vip(tickets):
     pos_counts = [{}, {}, {}, {}]
     pair_counts = {}
     for t in tickets:
@@ -175,7 +177,8 @@ def parse_automat_tokens(raw_text):
         "directions": dirs,
         "c2_pairs": c2_list
     }
-    def build_daily_vip():
+    # === VIP BLOCK 3 ===
+def build_daily_vip():
     global VIP_STATE_CACHE
     if os.path.exists(LOCAL_VIP_FILE):
         try:
@@ -246,7 +249,7 @@ def parse_automat_tokens(raw_text):
         "c3_by_amount": c3_by_amt,
         "c2_pairs": st.get("c2_pairs", [])
     }
-
+    # === VIP BLOCK 4 ===
 @vip_bp.route("/api/vip-methods", methods=["POST"])
 def get_vip_methods():
     payload = request.get_json(silent=True) or {}
