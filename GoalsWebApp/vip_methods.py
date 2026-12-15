@@ -21,10 +21,13 @@ def _il_today_str():
 def _default_vip_state():
     return {
         "updated_at": _il_today_str(),
+        "pos_counts": [{}, {}, {}, {}],
+        "ranked_pos": [ALL_CARDS[:], ALL_CARDS[:], ALL_CARDS[:], ALL_CARDS[:]],
+        "min_repeat_2x": [[], [], [], []],
         "directions": [
-            {"name": "כיוון א' – הצמד המוביל (10+Q / 10+A)", "עלה": ["10", "Q", "A"], "לב": ["Q", "A", "10"], "יהלום": ["Q", "10", "7"], "תלתן": ["Q", "7", "10"]},
-            {"name": "כיוון ב' – קינגים/קצוות (K..7 / Q..7)", "עלה": ["K", "Q", "10"], "לב": ["10", "A", "Q"], "יהלום": ["Q", "10", "9"], "תלתן": ["7", "A", "Q"]},
-            {"name": "כיוון ג' – תשיעיות ואסים (9+A / A..A)", "עלה": ["9", "A", "J"], "לב": ["A", "9", "Q"], "יהלום": ["9", "8", "10"], "תלתן": ["A", "9", "Q"]},
+            {"name": "כיוון א' – הצמד המוביל (10+Q / 10+A)", "עלה": ["10", "Q", "A", "K"], "לב": ["Q", "A", "10", "9"], "יהלום": ["Q", "10", "7", "9"], "תלתן": ["Q", "7", "10", "K"]},
+            {"name": "כיוון ב' – קינגים/קצוות (K..7 / Q..7)", "עלה": ["K", "Q", "10", "9"], "לב": ["10", "A", "Q", "J"], "יהלום": ["Q", "10", "9", "8"], "תלתן": ["7", "A", "Q", "10"]},
+            {"name": "כיוון ג' – תשיעיות ואסים (9+A / A..A)", "עלה": ["9", "A", "J", "K"], "לב": ["A", "9", "Q", "8"], "יהלום": ["9", "8", "10", "7"], "תלתן": ["A", "9", "Q", "7"]},
         ],
         "c2_pairs": [
             {"id": 1, "title": "צמד #1 (הכי חוזר באוטומטים)", "positions": "מיקום 1 (♠️ עלה) + מיקום 2 (♥️ לב)", "suits": {"עלה": "10", "לב": "Q"}},
@@ -87,36 +90,92 @@ def parse_automat_tokens(raw_text):
         if len(cards) == 4:
             tickets.append(cards)
     return tickets
-
-def analyze_tickets_to_vip(tickets):
+    def analyze_tickets_to_vip(tickets):
     pos_counts = [{}, {}, {}, {}]
     pair_counts = {}
     for t in tickets:
         for i in range(4):
             pos_counts[i][t[i]] = pos_counts[i].get(t[i], 0) + 1
-        for (i, j) in [(0, 1), (1, 2), (2, 3), (0, 3)]:
+        for (i, j) in [(0, 1), (1, 2), (2, 3), (0, 3), (0, 2), (1, 3)]:
             pair_counts[(i, j, t[i], t[j])] = pair_counts.get((i, j, t[i], t[j]), 0) + 1
+
     ranked_pos = []
+    min_repeat_2x = [[], [], [], []]
+
     for i in range(4):
-        ordered = sorted(pos_counts[i].keys(), key=lambda c: (-pos_counts[i][c], ALL_CARDS.index(c) if c in ALL_CARDS else 99))
+        ordered = sorted(
+            pos_counts[i].keys(),
+            key=lambda c: (-pos_counts[i][c], ALL_CARDS.index(c) if c in ALL_CARDS else 99)
+        )
         for c in ALL_CARDS:
             if c not in ordered:
                 ordered.append(c)
         ranked_pos.append(ordered)
-    top_pairs = sorted(pair_counts.keys(), key=lambda k: -pair_counts[k])
+
+        # קלפים עם רף חזרה מינימלי (בדיוק 2 הופעות באותו מיקום) – מיועדים רק להשלמת כיסוי בשיטות היקרות
+        exact_two = [c for c in ordered if pos_counts[i].get(c, 0) == 2]
+        min_repeat_2x[i] = exact_two
+
+    top_pairs = sorted(pair_counts.keys(), key=lambda k: (-pair_counts[k], k[0], k[1]))
+
     dirs = [
-        {"name": "כיוון א' – הצמדים והמיקומים המובילים", "עלה": ranked_pos[0][:3], "לב": ranked_pos[1][:3], "יהלום": ranked_pos[2][:3], "תלתן": ranked_pos[3][:3]},
-        {"name": "כיוון ב' – מיקומים חוזרים משניים ודמויות", "עלה": [ranked_pos[0][1], ranked_pos[0][0], ranked_pos[0][2]], "לב": [ranked_pos[1][1], ranked_pos[1][0], ranked_pos[1][2]], "יהלום": [ranked_pos[2][1], ranked_pos[2][0], ranked_pos[2][2]], "תלתן": [ranked_pos[3][1], ranked_pos[3][0], ranked_pos[3][2]]},
-        {"name": "כיוון ג' – פריסת עומק מהאוטומטים", "עלה": [ranked_pos[0][2], ranked_pos[0][0], ranked_pos[0][1]], "לב": [ranked_pos[1][2], ranked_pos[1][0], ranked_pos[1][1]], "יהלום": [ranked_pos[2][2], ranked_pos[2][0], ranked_pos[2][1]], "תלתן": [ranked_pos[3][2], ranked_pos[3][0], ranked_pos[3][1]]},
+        {
+            "name": "כיוון א' – העוגנים החזקים (3+ הופעות במיקום)",
+            "עלה": ranked_pos[0][:4],
+            "לב": ranked_pos[1][:4],
+            "יהלום": ranked_pos[2][:4],
+            "תלתן": ranked_pos[3][:4],
+        },
+        {
+            "name": "כיוון ב' – עוגנים + השלמת חזרה מינימלית (2x)",
+            "עלה": [ranked_pos[0][0]] + (min_repeat_2x[0][:3] or ranked_pos[0][1:4]),
+            "לב": [ranked_pos[1][0]] + (min_repeat_2x[1][:3] or ranked_pos[1][1:4]),
+            "יהלום": [ranked_pos[2][0]] + (min_repeat_2x[2][:3] or ranked_pos[2][1:4]),
+            "תלתן": [ranked_pos[3][0]] + (min_repeat_2x[3][:3] or ranked_pos[3][1:4]),
+        },
+        {
+            "name": "כיוון ג' – פריסת עומק וצירופים משניים",
+            "עלה": [ranked_pos[0][1], ranked_pos[0][2], ranked_pos[0][0], ranked_pos[0][3]],
+            "לב": [ranked_pos[1][1], ranked_pos[1][2], ranked_pos[1][0], ranked_pos[1][3]],
+            "יהלום": [ranked_pos[2][1], ranked_pos[2][2], ranked_pos[2][0], ranked_pos[2][3]],
+            "תלתן": [ranked_pos[3][1], ranked_pos[3][2], ranked_pos[3][0], ranked_pos[3][3]],
+        },
     ]
+
     suit_labels = ["מיקום 1 (♠️ עלה)", "מיקום 2 (♥️ לב)", "מיקום 3 (♦️ יהלום)", "מיקום 4 (♣️ תלתן)"]
     c2_list = []
-    for (i, j, c1, c2) in top_pairs[:3]:
-        c2_list.append({"id": len(c2_list) + 1, "title": f"צמד #{len(c2_list) + 1} (חזר {pair_counts[(i, j, c1, c2)]} פעמים באוטומטים)", "positions": f"{suit_labels[i]} + {suit_labels[j]}", "suits": {SUIT_KEYS[i]: c1, SUIT_KEYS[j]: c2}})
+    for (i, j, c1, c2) in top_pairs[:4]:
+        cnt = pair_counts[(i, j, c1, c2)]
+        if cnt >= 3:
+            tag = "חזרה חזקה באוטומטים"
+        elif cnt == 2:
+            tag = "חזרה מינימלית (פעמיים) • לכיסוי רחב בלבד"
+        else:
+            tag = "הופעה בודדת"
+        c2_list.append({
+            "id": len(c2_list) + 1,
+            "title": f"צמד #{len(c2_list) + 1} (חזר {cnt} פעמים • {tag})",
+            "positions": f"{suit_labels[i]} + {suit_labels[j]}",
+            "suits": {SUIT_KEYS[i]: c1, SUIT_KEYS[j]: c2}
+        })
     while len(c2_list) < 3:
         n = len(c2_list)
-        c2_list.append({"id": n + 1, "title": f"צמד #{n + 1} (מוביל לפי מיקום)", "positions": "מיקום 1 (♠️ עלה) + מיקום 2 (♥️ לב)", "suits": {"עלה": ranked_pos[0][n % 3], "לב": ranked_pos[1][n % 3]}})
-    return {"updated_at": _il_today_str(), "tickets_count": len(tickets), "directions": dirs, "c2_pairs": c2_list}
+        c2_list.append({
+            "id": n + 1,
+            "title": f"צמד #{n + 1} (מוביל לפי מיקום)",
+            "positions": "מיקום 1 (♠️ עלה) + מיקום 2 (♥️ לב)",
+            "suits": {"עלה": ranked_pos[0][n % 3], "לב": ranked_pos[1][n % 3]}
+        })
+
+    return {
+        "updated_at": _il_today_str(),
+        "tickets_count": len(tickets),
+        "pos_counts": pos_counts,
+        "ranked_pos": ranked_pos,
+        "min_repeat_2x": min_repeat_2x,
+        "directions": dirs,
+        "c2_pairs": c2_list
+    }
 
 def build_daily_vip():
     global VIP_STATE_CACHE
@@ -130,15 +189,66 @@ def build_daily_vip():
             pass
     st = VIP_STATE_CACHE
     dirs = st.get("directions") or _default_vip_state()["directions"]
+    min_2x = st.get("min_repeat_2x") or [[], [], [], []]
+
     rav_by_amt, c3_by_amt = {}, {}
     for amt in VIP_AMOUNTS:
         r_s, c_s = RAV_SHAPES[amt], C3_SHAPES[amt]
         rav_by_amt[str(amt)], c3_by_amt[str(amt)] = [], []
         active_dirs = dirs[:2] if amt in (60, 120) else dirs[:3]
+
         for idx, d in enumerate(active_dirs, 1):
-            rav_by_amt[str(amt)].append({"id": idx, "direction": d["name"], "price": amt, "layout": "×".join(str(x) for x in r_s), "note": "", "suits": {"עלה": ", ".join(d["עלה"][:r_s[0]]), "לב": ", ".join(d["לב"][:r_s[1]]), "יהלום": ", ".join(d["יהלום"][:r_s[2]]), "תלתן": ", ".join(d["תלתן"][:r_s[3]])}})
-            c3_by_amt[str(amt)].append({"id": idx, "direction": d["name"], "price": amt, "layout": "×".join(str(x) for x in c_s), "note": "שילוב מוגבר" if amt == 120 else "", "suits": {"עלה": ", ".join(d["עלה"][:c_s[0]]), "לב": ", ".join(d["לב"][:c_s[1]]), "תלתן": ", ".join(d["תלתן"][:c_s[2]])}})
-    return {"updated_at": st.get("updated_at") or _il_today_str(), "rav_by_amount": rav_by_amt, "c3_by_amount": c3_by_amt, "c2_pairs": st.get("c2_pairs", [])}
+            sp_list = list(d["עלה"][:r_s[0]])
+            he_list = list(d["לב"][:r_s[1]])
+            di_list = list(d["יהלום"][:r_s[2]])
+            cl_list = list(d["תלתן"][:r_s[3]])
+
+            note_txt = ""
+            # רק בשיטות היקרות (60 ו-120): השלמת כיסוי עם קלפים בעלי הופעה מינימלית (2x)
+            if amt in (60, 120) and idx == 2:
+                added_2x = []
+                suit_lists = [sp_list, he_list, di_list, cl_list]
+                for s_i in range(4):
+                    for cand in min_2x[s_i]:
+                        if cand not in suit_lists[s_i] and len(suit_lists[s_i]) > 1:
+                            suit_lists[s_i][-1] = cand
+                            added_2x.append(f"{SUIT_KEYS[s_i]} {cand}")
+                            break
+                if added_2x:
+                    note_txt = "תוספת כיסוי רחב מהופעה מינימלית (2x): " + " • ".join(added_2x[:3])
+
+            rav_by_amt[str(amt)].append({
+                "id": idx,
+                "direction": d["name"],
+                "price": amt,
+                "layout": "×".join(str(x) for x in r_s),
+                "note": note_txt,
+                "suits": {
+                    "עלה": ", ".join(sp_list),
+                    "לב": ", ".join(he_list),
+                    "יהלום": ", ".join(di_list),
+                    "תלתן": ", ".join(cl_list)
+                }
+            })
+            c3_by_amt[str(amt)].append({
+                "id": idx,
+                "direction": d["name"],
+                "price": amt,
+                "layout": "×".join(str(x) for x in c_s),
+                "note": note_txt or ("שילוב מוגבר" if amt == 120 else ""),
+                "suits": {
+                    "עלה": ", ".join(sp_list[:c_s[0]]),
+                    "לב": ", ".join(he_list[:c_s[1]]),
+                    "תלתן": ", ".join(cl_list[:c_s[2]])
+                }
+            })
+
+    return {
+        "updated_at": st.get("updated_at") or _il_today_str(),
+        "rav_by_amount": rav_by_amt,
+        "c3_by_amount": c3_by_amt,
+        "c2_pairs": st.get("c2_pairs", [])
+    }
 
 @vip_bp.route("/api/vip-methods", methods=["POST"])
 def get_vip_methods():
@@ -172,3 +282,4 @@ def admin_update_vip():
         pass
     saved_gh = _gh_save(GITHUB_VIP_PATH, new_state, f"Update daily VIP ({new_state['updated_at']})")
     return jsonify({"ok": True, "updated_at": new_state["updated_at"], "parsed_count": len(tickets), "saved_cloud": saved_gh, "amounts": VIP_AMOUNTS, "data": build_daily_vip()})
+    
