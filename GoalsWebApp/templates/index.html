@@ -3146,6 +3146,68 @@ window.vipMoveTop();
     });
   })();
 </script>
+    <!-- === FIX NAVIGATION & PREVENT CATEGORY DISAPPEARING === -->
+<script>
+  (function fixSageNavigationIsolation() {
+    const navBar = document.querySelector('.ms-clean-nav');
+    const sageSection = document.getElementById('cat-chance-sages');
+    const sageBtn = document.getElementById('btn-nav-sages');
+
+    if (!navBar || !sageSection || !sageBtn) return;
+
+    // 1. מוודא שהסרגל העליון וכל הכפתורים שלו לעולם לא יוסתרו
+    function keepNavVisible() {
+      let p = navBar;
+      while (p && p !== document.body) {
+        p.classList.remove('ms-hidden-section');
+        if (p.style.display === 'none') p.style.display = '';
+        p = p.parentElement;
+      }
+      Array.from(navBar.children).forEach(btn => {
+        btn.classList.remove('ms-hidden-section');
+        btn.style.display = '';
+      });
+    }
+    keepNavVisible();
+    setInterval(keepNavVisible, 300);
+
+    // 2. החלפת הפעולה של כפתור "חכמי הצ'אנס" לפתיחה נקייה בלי להסתיר את הסרגל
+    const cleanSageBtn = sageBtn.cloneNode(true);
+    sageBtn.parentNode.replaceChild(cleanSageBtn, sageBtn);
+
+    cleanSageBtn.onclick = function() {
+      // הסתרת כל הקטגוריות הפתוחות האחרות בלבד (בלי לגעת בעוטף של הסרגל)
+      document.querySelectorAll('div[id^="cat-"]').forEach(sec => {
+        if (sec.id !== 'cat-chance-sages') {
+          sec.classList.add('ms-hidden-section');
+        }
+      });
+
+      navBar.querySelectorAll('.ms-tab-btn').forEach(b => b.classList.remove('active-tab'));
+      cleanSageBtn.classList.add('active-tab');
+      sageSection.classList.remove('ms-hidden-section');
+      keepNavVisible();
+
+      if (typeof window.loadChanceSages === 'function') {
+        window.loadChanceSages();
+      }
+    };
+
+    // 3. כל לחיצה על כפתור קטגוריה אחר סוגרת את חכמי הצ'אנס ופותחת את הקטגוריה שנבחרה
+    Array.from(navBar.querySelectorAll('.ms-tab-btn')).forEach(btn => {
+      if (btn !== cleanSageBtn) {
+        const txt = (btn.textContent || '').trim();
+        if (!txt.includes('גירוד') && !txt.includes('בעל האתר') && !txt.includes('הורד')) {
+          btn.addEventListener('click', () => {
+            sageSection.classList.add('ms-hidden-section');
+            cleanSageBtn.classList.remove('active-tab');
+            keepNavVisible();
+          });
+        }
+      }
+    });
+  })();
+</script>
     
 </body>
 </html>
