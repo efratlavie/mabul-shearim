@@ -2616,6 +2616,64 @@ window.vipMoveTop();
   })();
 </script>
     
+    <!-- === VIP CHANCE 3 FULL 4-ROW FORM FIX === -->
+<script>
+  (function ensureFull4RowsInChance3() {
+    function patchChance3Cards() {
+      // חיפוש כל כרטיסי השיטות ב-VIP
+      const cards = document.querySelectorAll('[class*="vip"], [id*="vip"]');
+      cards.forEach(container => {
+        const headers = container.querySelectorAll('div, span, h4, h5');
+        headers.forEach(h => {
+          const txt = (h.textContent || '').trim();
+          if ((txt.includes('צ\'אנס 3') || txt.includes('צאנס 3')) && txt.includes('#')) {
+            const cardBox = h.closest('div[style*="border"], div[class*="card"], div[class*="method"]') || h.parentElement;
+            if (!cardBox || cardBox.dataset.c3Patched === '1') return;
+
+            const cardText = cardBox.textContent || '';
+            if (cardText.includes('עלה') && cardText.includes('לב') && cardText.includes('תלתן') && !cardText.includes('יהלום')) {
+              // איתור שורת "לב" ושורת "תלתן" כדי לשכפל ביניהן שורת "יהלום" ריקה (בסיס)
+              const rows = Array.from(cardBox.querySelectorAll('div')).filter(r =>
+                r.children.length >= 2 &&
+                (r.textContent.includes('לב') || r.textContent.includes('תלתן')) &&
+                r.offsetHeight > 28 && r.offsetHeight < 95
+              );
+
+              const heartRow = rows.find(r => r.textContent.includes('לב') && !r.textContent.includes('עלה'));
+              const clubRow = rows.find(r => r.textContent.includes('תלתן') && !r.textContent.includes('לב'));
+
+              if (heartRow && clubRow && heartRow.parentElement === clubRow.parentElement) {
+                const diamondRow = heartRow.cloneNode(true);
+                // ניקוי סימונים שחורים/מוזהבים מהקלפים בשורת היהלום כדי שתישאר ריקה (בסיס)
+                diamondRow.querySelectorAll('*').forEach(el => {
+                  if (el.textContent && el.textContent.trim() === '♥') el.textContent = '♦';
+                  if (el.textContent && el.textContent.includes('לב')) {
+                    el.innerHTML = el.innerHTML.replace('♥', '♦').replace('לב', 'יהלום');
+                  }
+                  if (el.textContent && el.textContent.includes('חיזוק')) {
+                    el.textContent = 'בסיס';
+                  }
+                  const val = (el.textContent || '').trim();
+                  if (['A', 'K', 'Q', 'J', '10', '9', '8', '7'].includes(val)) {
+                    el.style.background = '#ffffff';
+                    el.style.color = '#111827';
+                    el.style.borderColor = '#cbd5e1';
+                    el.classList.remove('active', 'selected', 'picked', 'hot');
+                  }
+                });
+
+                heartRow.parentElement.insertBefore(diamondRow, clubRow);
+                cardBox.dataset.c3Patched = '1';
+              }
+            }
+          }
+        });
+      });
+    }
+
+    setInterval(patchChance3Cards, 600);
+  })();
+</script>
     
 </body>
 </html>
