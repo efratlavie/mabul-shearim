@@ -396,16 +396,28 @@ def process_pais_raw_text(raw_text):
             CHANCE_DATA["total_draws"] = total_parsed
             CHANCE_DATA["status"] = "ready" if total_parsed > 0 else "waiting"
     return total_parsed
-    # --- BLOCK 6 ---
+   # --- BLOCK 6 ---
 def fetch_latest_pais_online():
     local_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "chance_archive.csv")
+    sess = requests.Session()
+    sess.headers.update({
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "he-IL,he;q=0.9,en-US;q=0.8,en;q=0.7",
+        "Referer": "https://pais.co.il"
+    })
+    try:
+        sess.get("https://pais.co.il", timeout=10)
+    except Exception:
+        pass
+
     pais_urls = [
         "https://pais.co.il",
-        "http://pais.co.il"
+        "https://pais.co.il"
     ]
     for url in pais_urls:
         try:
-            resp = requests.get(url, headers=HEADERS, timeout=15)
+            resp = sess.get(url, timeout=15)
             if resp.status_code == 200 and len(resp.content) > 1000:
                 txt = resp.content.decode("cp1255", errors="ignore")
                 if "7" in txt and ("A" in txt or "K" in txt):
@@ -414,6 +426,31 @@ def fetch_latest_pais_online():
                     return process_pais_raw_text(txt)
         except Exception:
             continue
+
+    # מקור גיבוי חי מהאינטרנט במידה ושרת ההורדות של הפיס חוסם IP של Render
+    try:
+        r_html = sess.get("https://pais.co.il", timeout=12)
+        if r_html.status_code == 200:
+            html_txt = r_html.text
+            m_draw = re.search(r"הגרלה\s*(?:מספר|מס'|#)?\s*(\d{5,6})", html_txt)
+            m_date = re.search(r"(\d{2}[./]\d{2}[./]\d{4})", html_txt)
+            cards_found = re.findall(r">\s*(7|8|9|10|J|Q|K|A)\s*<", html_txt, re.IGNORECASE)
+            if m_draw and m_date and len(cards_found) >= 4:
+                draw_id = m_draw.group(1)
+                draw_dt = m_date.group(1).replace(".", "/")
+                # סדר כרטיסים בדף הפיס: תלתן, יהלום, לב, עלה -> בקובץ CSV: יהלום, תלתן, לב, עלה
+                c1, c2, c3, c4 = [x.upper() for x in cards_found[:4]]
+                new_line = f"{draw_dt},{draw_id},{c2},{c1},{c3},{c4}\n"
+                old_txt = ""
+                if os.path.exists(local_path):
+                    with open(local_path, "r", encoding="utf-8-sig", errors="ignore") as f:
+                        old_txt = f.read()
+                if draw_id not in old_txt:
+                    with open(local_path, "w", encoding="utf-8-sig") as f:
+                        f.write(new_line + old_txt)
+                    return process_pais_raw_text(new_line + old_txt)
+    except Exception:
+        pass
     return 0
 
 def update_chance_archive():
@@ -441,7 +478,6 @@ def winner_worker():
             pass
         time.sleep(REFRESH_INTERVAL_SECONDS)
 
-# 7 הגרלות יומיות (א'-ה': 09, 11, 13, 15, 17, 19, 21) בדיוק 12 דק' אחרי ההגרלה + שישי
 REGULAR_DRAW_HOURS = [9, 11, 13, 15, 17, 19, 21]
 TRIGGER_MINUTES = [12]
 FRIDAY_TRIGGERS = [(10, 12), (11, 42), (13, 12), (14, 42), (16, 12)]
@@ -526,9 +562,11 @@ def api_live_chance_board():
                     elif hot_hits >= 3:
                         badge = f"⚡ תפיסת {hot_hits}/4 קלפים חמים!"
 
+                    # ניקוי ויישור התאריך לפורמט נקי DD/MM/YYYY
+                    clean_date = row[0].replace(".", "/").strip()
                     draws_list.append({
-                        "date": row[0],
-                        "draw_num": row[1],
+                        "date": clean_date,
+                        "draw_num": row[1].strip(),
                         "club": c_c,
                         "diamond": d_c,
                         "heart": h_c,
