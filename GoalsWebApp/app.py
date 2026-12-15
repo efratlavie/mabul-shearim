@@ -1,15 +1,27 @@
 # --- BLOCK 1 ---
 import os
 import re
+import csv
+import json
 import time
+import uuid
+import base64
+import random
+import smtplib
 import threading
 import requests
+from email.message import EmailMessage
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
 from flask import Flask, render_template, jsonify, request
 
 app = Flask(__name__)
+
+# כתובת המייל החסויה של המנהלת (נשארת אך ורק בצד השרת ולא נחשפת באתר)
+ADMIN_PRIVATE_EMAIL = os.environ.get("ADMIN_EMAIL", "shoolaefrat@gmail.com")
+SMTP_USER = os.environ.get("SMTP_USER", "shoolaefrat@gmail.com")
+SMTP_PASS = os.environ.get("SMTP_PASS", "")
 
 WINNER_LOCK = threading.Lock()
 CHANCE_LOCK = threading.Lock()
@@ -23,7 +35,6 @@ HEADERS = {
     "Accept": "application/json, text/csv, text/plain, */*",
 }
 
-# רשימת מילות מפתח של ליגות שמופיעות בפועל בתוכניית ווינר ליין בלבד
 WINNER_INCLUDED_KEYWORDS = [
     "israel", "ligat ha'al", "liga leumit", "toto", "state cup",
     "champions league", "europa league", "conference league", "nations league", "world cup", "euro",
@@ -44,7 +55,7 @@ EXCLUDED_LEAGUE_KEYWORDS = [
     "reserve", "reserves", "amateur", "regional", "oberliga", "tercera", "serie c", "serie d",
     "national league", "non league", "primavera", "development"
 ]
-
+# --- BLOCK 2 ---
 TEAM_HE_DICT = {
     "Barcelona": "ברצלונה", "Real Madrid": "ריאל מדריד", "Atletico Madrid": "אתלטיקו מדריד",
     "Malaga": "מלאגה", "Málaga": "מלאגה", "Sevilla": "סביליה", "Valencia": "ולנסיה",
@@ -101,7 +112,7 @@ def to_hebrew(text):
 
 def get_israel_now():
     return datetime.now(timezone.utc) + timedelta(hours=2)
-    # --- BLOCK 2 ---
+    # --- BLOCK 3 ---
 def fetch_all_winner_eligible_games(date_str):
     host = "site.api." + "espn.com"
     url = "https://" + host + "/apis/site/v2/sports/soccer/all/scoreboard?dates=" + date_str
@@ -118,11 +129,8 @@ def fetch_all_winner_eligible_games(date_str):
                 notes = str(ev.get("competitions", [{}])[0].get("notes", "")).lower()
                 full_check = season_slug + " " + league_name + " " + ev_name + " " + notes
 
-                # חסימת ליגות חובבים, נשים, נוער ומילואים
                 if any(bad in full_check for bad in EXCLUDED_LEAGUE_KEYWORDS):
                     continue
-
-                # אישור אך ורק של ליגות שמופיעות בפועל בתוכניית ווינר ליין
                 if not any(good in full_check for good in WINNER_INCLUDED_KEYWORDS):
                     continue
 
@@ -174,7 +182,7 @@ def get_team_recent_stats(team_id):
     g6 = sum(1 for g in goals_list if g == 6)
     g7 = sum(1 for g in goals_list if g >= 7)
     return {"avg": avg_goals, "g6": g6, "g7": g7, "sample": len(goals_list), "high_matches": high_matches[:4]}
-
+    # --- BLOCK 4 ---
 def process_event(ev):
     comp = ev.get("competitions", [{}])[0]
     competitors = comp.get("competitors", [])
@@ -209,18 +217,10 @@ def process_event(ev):
         date_fmt, time_fmt = "", ""
 
     return {
-        "home": home_en,
-        "away": away_en,
-        "league": league_en,
-        "date": date_fmt,
-        "time": time_fmt,
-        "avg": combined_avg,
-        "g6": total_g6,
-        "g7": total_g7,
-        "score": round(score, 2),
-        "h_stats": h_stats,
-        "a_stats": a_stats,
-        "info": ""
+        "home": home_en, "away": away_en, "league": league_en,
+        "date": date_fmt, "time": time_fmt, "avg": combined_avg,
+        "g6": total_g6, "g7": total_g7, "score": round(score, 2),
+        "h_stats": h_stats, "a_stats": a_stats, "info": ""
     }
 
 def build_winner_recommendations():
@@ -270,7 +270,7 @@ def build_winner_recommendations():
         WINNER_DATA["days"] = days_output
         WINNER_DATA["last_updated"] = get_israel_now().strftime("%H:%M:%S")
         WINNER_DATA["status"] = "ready"
-        # --- BLOCK 3 ---
+        # --- BLOCK 5 ---
 def process_pais_raw_text(raw_text):
     valid_cards = {"7", "8", "9", "10", "J", "Q", "K", "A"}
     cutoff_date = get_israel_now() - timedelta(days=730)
@@ -396,8 +396,29 @@ def process_pais_raw_text(raw_text):
             CHANCE_DATA["total_draws"] = total_parsed
             CHANCE_DATA["status"] = "ready" if total_parsed > 0 else "waiting"
     return total_parsed
+    # --- BLOCK 6 ---
+def fetch_latest_pais_online():
+    local_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "chance_archive.csv")
+    pais_urls = [
+        "https://pais.co.il",
+        "http://pais.co.il"
+    ]
+    for url in pais_urls:
+        try:
+            resp = requests.get(url, headers=HEADERS, timeout=15)
+            if resp.status_code == 200 and len(resp.content) > 1000:
+                txt = resp.content.decode("cp1255", errors="ignore")
+                if "7" in txt and ("A" in txt or "K" in txt):
+                    with open(local_path, "w", encoding="utf-8-sig") as f:
+                        f.write(txt)
+                    return process_pais_raw_text(txt)
+        except Exception:
+            continue
+    return 0
 
 def update_chance_archive():
+    if fetch_latest_pais_online() > 10:
+        return
     local_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "chance_archive.csv")
     if os.path.exists(local_path):
         try:
@@ -411,7 +432,7 @@ def update_chance_archive():
         except Exception:
             pass
     process_pais_raw_text("")
-    # --- BLOCK 4 ---
+
 def winner_worker():
     while True:
         try:
@@ -420,8 +441,209 @@ def winner_worker():
             pass
         time.sleep(REFRESH_INTERVAL_SECONDS)
 
+# 7 הגרלות יומיות (א'-ה': 09, 11, 13, 15, 17, 19, 21) בדיוק 12 דק' אחרי ההגרלה + שישי
+REGULAR_DRAW_HOURS = [9, 11, 13, 15, 17, 19, 21]
+TRIGGER_MINUTES = [12]
+FRIDAY_TRIGGERS = [(10, 12), (11, 42), (13, 12), (14, 42), (16, 12)]
+
+def chance_auto_scheduler():
+    last_triggered = ""
+    while True:
+        try:
+            now_il = get_israel_now()
+            is_friday = (now_il.weekday() == 4)
+            is_saturday = (now_il.weekday() == 5)
+            should_run = False
+
+            if not is_saturday:
+                if is_friday:
+                    if (now_il.hour, now_il.minute) in FRIDAY_TRIGGERS:
+                        should_run = True
+                else:
+                    if now_il.hour in REGULAR_DRAW_HOURS and now_il.minute in TRIGGER_MINUTES:
+                        should_run = True
+
+            current_key = f"{now_il.strftime('%Y-%m-%d')}_{now_il.hour}:{now_il.minute}"
+            if should_run and last_triggered != current_key:
+                last_triggered = current_key
+                update_chance_archive()
+        except Exception:
+            pass
+        time.sleep(20)
+
 update_chance_archive()
 threading.Thread(target=winner_worker, daemon=True).start()
+threading.Thread(target=chance_auto_scheduler, daemon=True).start()
+
+@app.route("/api/live-chance-board")
+def api_live_chance_board():
+    valid_cards = {"7", "8", "9", "10", "J", "Q", "K", "A"}
+    draws_list = []
+    now_il = get_israel_now()
+    today_wd = str(now_il.weekday())
+
+    with CHANCE_LOCK:
+        day_info = CHANCE_DATA.get("by_weekday", {}).get(today_wd, {})
+        hot_map = day_info.get("hot", {})
+        reg_5 = day_info.get("regular_5", [])
+
+    local_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "chance_archive.csv")
+    if os.path.exists(local_path):
+        try:
+            with open(local_path, "rb") as f:
+                raw_bytes = f.read(25000)
+            txt = raw_bytes.decode("utf-8-sig", errors="ignore")
+            if "7" not in txt and "A" not in txt:
+                txt = raw_bytes.decode("cp1255", errors="ignore")
+            for line in txt.splitlines():
+                row = [c.strip().strip('"') for c in re.split(r"[,;\t\s]+", line.strip()) if c.strip()]
+                if len(row) < 5:
+                    continue
+                cards = [c.upper() for c in row[2:] if c.upper() in valid_cards]
+                if len(cards) >= 4:
+                    d_c, c_c, h_c, s_c = cards[0], cards[1], cards[2], cards[3]
+                    best_hit = 0
+                    for rec in reg_5:
+                        hits = sum([
+                            1 if rec.get("spade") == s_c else 0,
+                            1 if rec.get("heart") == h_c else 0,
+                            1 if rec.get("diamond") == d_c else 0,
+                            1 if rec.get("club") == c_c else 0,
+                        ])
+                        if hits > best_hit:
+                            best_hit = hits
+                    hot_hits = sum([
+                        1 if s_c in hot_map.get("spade", [])[:2] else 0,
+                        1 if h_c in hot_map.get("heart", [])[:2] else 0,
+                        1 if d_c in hot_map.get("diamond", [])[:2] else 0,
+                        1 if c_c in hot_map.get("club", [])[:2] else 0,
+                    ])
+                    badge = ""
+                    if best_hit == 4:
+                        badge = "🔥 היכל התהילה: 4/4 בול בהמלצות!"
+                    elif best_hit == 3:
+                        badge = "🎯 היכל התהילה: פגיעה 3/4!"
+                    elif hot_hits >= 3:
+                        badge = f"⚡ תפיסת {hot_hits}/4 קלפים חמים!"
+
+                    draws_list.append({
+                        "date": row[0],
+                        "draw_num": row[1],
+                        "club": c_c,
+                        "diamond": d_c,
+                        "heart": h_c,
+                        "spade": s_c,
+                        "hall_badge": badge
+                    })
+                    if len(draws_list) >= 7:
+                        break
+        except Exception:
+            pass
+    return jsonify({"status": "ok", "draws": draws_list})
+    # --- BLOCK 7 ---
+@app.route("/api/scratch-golden-card", methods=["POST"])
+def api_scratch_golden_card():
+    now_il = get_israel_now()
+    wd = str(now_il.weekday())
+    with CHANCE_LOCK:
+        day_info = CHANCE_DATA.get("by_weekday", {}).get(wd, {})
+        hot = day_info.get("hot", {})
+
+    s_pool = hot.get("spade", ["A", "K", "Q", "J"])[:3]
+    h_pool = hot.get("heart", ["A", "K", "Q", "J"])[:3]
+    d_pool = hot.get("diamond", ["A", "K", "Q", "J"])[:3]
+    c_pool = hot.get("club", ["A", "K", "Q", "J"])[:3]
+
+    won_vip = (random.randint(1, 12) == 7)
+    vip_voucher = ""
+    if won_vip:
+        vip_voucher = "VIP30-" + uuid.uuid4().hex[:6].upper()
+        vouchers_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vip_vouchers.json")
+        try:
+            existing = []
+            if os.path.exists(vouchers_file):
+                with open(vouchers_file, "r", encoding="utf-8") as vf:
+                    existing = json.load(vf)
+            existing.append({"code": vip_voucher, "created_at": now_il.strftime("%Y-%m-%d %H:%M:%S")})
+            with open(vouchers_file, "w", encoding="utf-8") as vf:
+                json.dump(existing[-200:], vf, ensure_ascii=False, indent=2)
+        except Exception:
+            pass
+
+    return jsonify({
+        "ok": True,
+        "day_name": day_info.get("name", "היום"),
+        "club": random.choice(c_pool),
+        "diamond": random.choice(d_pool),
+        "heart": random.choice(h_pool),
+        "spade": random.choice(s_pool),
+        "won_vip": won_vip,
+        "vip_voucher": vip_voucher
+    })
+
+@app.route("/api/admin-inbox", methods=["POST"])
+def api_admin_inbox():
+    data = request.get_json(silent=True) or {}
+    sender_name = str(data.get("name", "")).strip()[:60]
+    whatsapp = str(data.get("whatsapp", "")).strip()[:30]
+    msg_type = str(data.get("type", "פנייה כללית")).strip()[:40]
+    message_txt = str(data.get("message", "")).strip()[:1500]
+    screenshot_b64 = str(data.get("screenshot", "")).strip()
+
+    if not whatsapp or not message_txt:
+        return jsonify({"ok": False, "error": "נא למלא מספר וואטסאפ ותוכן הודעה"})
+
+    now_il = get_israel_now().strftime("%Y-%m-%d %H:%M:%S")
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+
+    inbox_file = os.path.join(base_dir, "admin_messages.json")
+    try:
+        msgs = []
+        if os.path.exists(inbox_file):
+            with open(inbox_file, "r", encoding="utf-8") as f:
+                msgs = json.load(f)
+        msgs.append({
+            "time": now_il,
+            "type": msg_type,
+            "name": sender_name,
+            "whatsapp": whatsapp,
+            "message": message_txt,
+            "has_screenshot": bool(screenshot_b64)
+        })
+        with open(inbox_file, "w", encoding="utf-8") as f:
+            json.dump(msgs[-300:], f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
+
+    try:
+        if SMTP_PASS:
+            em = EmailMessage()
+            em["Subject"] = f"📩 הודעה חדשה מהאתר ({msg_type}) - וואטסאפ: {whatsapp}"
+            em["From"] = SMTP_USER
+            em["To"] = ADMIN_PRIVATE_EMAIL
+            body = (
+                f"התקבלה הודעה חדשה באתר מבול שערים וצ'אנס:\n\n"
+                f"זמן שליחה: {now_il}\n"
+                f"סוג פנייה: {msg_type}\n"
+                f"שם/כינוי: {sender_name or 'לא צוין'}\n"
+                f"מספר וואטסאפ: {whatsapp}\n\n"
+                f"תוכן ההודעה:\n{message_txt}\n"
+            )
+            em.set_content(body)
+
+            if screenshot_b64 and "," in screenshot_b64:
+                header, b64_data = screenshot_b64.split(",", 1)
+                img_bytes = base64.b64decode(b64_data)
+                ext = "png" if "png" in header.lower() else "jpg"
+                em.add_attachment(img_bytes, maintype="image", subtype=ext, filename=f"screenshot_{int(time.time())}.{ext}")
+
+            with smtplib.SMTP_SSL("https://gmail.com", 465, timeout=15) as smtp:
+                smtp.login(SMTP_USER, SMTP_PASS)
+                smtp.send_message(em)
+    except Exception as e:
+        print("Mail send notice:", e)
+
+    return jsonify({"ok": True})
 
 @app.route("/")
 def index():
@@ -457,30 +679,28 @@ def api_sync_chance():
     if len(raw_txt) > 200:
         cnt = process_pais_raw_text(raw_txt)
         if cnt > 10:
+            local_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "chance_archive.csv")
+            try:
+                with open(local_path, "w", encoding="utf-8-sig") as f:
+                    f.write(raw_txt)
+            except Exception:
+                pass
             return jsonify({"ok": True, "draws": cnt})
     return jsonify({"ok": False})
+
 from chat_bot import init_chat
 init_chat(app, WINNER_DATA, CHANCE_DATA)
-## === BLOCK 1: REGISTER VIP BLUEPRINT ===
+
 from vip_methods import vip_bp
 app.register_blueprint(vip_bp)
 from app_analytics import analytics_bp
 app.register_blueprint(analytics_bp)
-## === END BLOCK 1 ===
-## === BLOCK: DIRECT CHANCE ARCHIVE API ===
+
 @app.route("/api/chance-archive", methods=["GET"])
 def api_chance_archive():
-    import csv
-    import os
-
     data = globals().get("CHANCE_DATA")
     if isinstance(data, dict) and data.get("by_weekday"):
-        return jsonify({
-            "ok": True,
-            "source": "chance_archive.csv (CHANCE_DATA)",
-            "data": data,
-        })
-
+        return jsonify({"ok": True, "source": "chance_archive.csv (CHANCE_DATA)", "data": data})
     base_dir = os.path.dirname(os.path.abspath(__file__))
     csv_path = os.path.join(base_dir, "chance_archive.csv")
     if os.path.isfile(csv_path):
@@ -488,18 +708,10 @@ def api_chance_archive():
         with open(csv_path, "r", encoding="utf-8-sig") as fh:
             for row in csv.DictReader(fh):
                 rows.append(row)
-        return jsonify({
-            "ok": True,
-            "source": "chance_archive.csv",
-            "data": {"rows": rows},
-        })
+        return jsonify({"ok": True, "source": "chance_archive.csv", "data": {"rows": rows}})
+    return jsonify({"ok": True, "source": "none", "data": data or {}})
 
-    return jsonify({
-        "ok": True,
-        "source": "none",
-        "data": data or {},
-    })
-## === END BLOCK: DIRECT CHANCE ARCHIVE API ===
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port, threaded=True)
+    
