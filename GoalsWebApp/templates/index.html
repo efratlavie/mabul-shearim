@@ -780,7 +780,7 @@
         }
     })();
 
-    setInterval(() => {
+  (function runLiveChatLoop() {
         const secChat = document.getElementById("section-chat");
         const isChatVisible = secChat && (secChat.classList.contains("active") || secChat.offsetParent !== null);
         if (isChatVisible && localStorage.getItem("chat_age_18_ok") === "yes") {
@@ -791,7 +791,8 @@
                 if (res.winner && res.winner.status === "ready") location.reload();
             }).catch(() => {});
         }
-    }, 2500);
+        setTimeout(runLiveChatLoop, 2200);
+    })();
     </script>
     <style>
   #vip-tab-panel, #vip-tab-panel * { box-sizing: border-box; }
