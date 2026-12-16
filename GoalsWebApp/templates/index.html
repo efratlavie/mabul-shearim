@@ -3245,6 +3245,24 @@ window.vipMoveTop();
     }, true);
   })();
 </script>
+    <!-- === REMOVE DUPLICATE DOWNLOAD BUTTON ON MOBILE === -->
+<script>
+  (function dedupeDownloadButtons() {
+    const allBtns = Array.from(document.querySelectorAll('button, a'));
+    const dlBtns = allBtns.filter(el => {
+      if (el.offsetParent === null) return false;
+      const t = (el.textContent || '').trim();
+      return (t.includes('הורד') || t.includes('אפליקציה') || t.includes('אנדרואיד')) && !t.includes('ארכיון');
+    });
+
+    // אם יש יותר מכפתור הורדה גלוי אחד, מסתירים את הכפילות ומשאירים רק אחד
+    if (dlBtns.length > 1) {
+      for (let i = 1; i < dlBtns.length; i++) {
+        dlBtns[i].style.display = 'none';
+      }
+    }
+  })();
+</script>
     
     
 </body>
