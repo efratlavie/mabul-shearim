@@ -3737,6 +3737,106 @@ window.vipMoveTop();
   })();
 </script>
     
+    <!-- === STRICT ONE-CATEGORY-AT-A-TIME LOCK === -->
+<script>
+  (function lockSingleCategoryOnly() {
+    function getMainBlocks() {
+      const nav = document.querySelector('.ms-clean-nav');
+      const sages = document.getElementById('cat-chance-sages');
+
+      // עולה מכותרת ספציפית של קטגוריה אל הקופסה הראשית שלה בדף (שאינה מכילה קטגוריה אחרת)
+      function findRootCard(uniquePhrases, otherPhrases) {
+        const leaf = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span')).find(el => {
+          if (el.children.length > 2) return false;
+          const t = (el.textContent || '').trim();
+          return uniquePhrases.some(p => t.includes(p));
+        });
+        if (!leaf) return null;
+
+        let curr = leaf;
+        let best = leaf;
+        while (curr && curr !== document.body) {
+          if (nav && (curr.contains(nav) || nav.contains(curr))) break;
+          const txt = curr.textContent || '';
+          if (otherPhrases.some(o => txt.includes(o))) break;
+          best = curr;
+          curr = curr.parentElement;
+        }
+        return best;
+      }
+
+      const wPhrases = ['תוכניית ווינר', 'מידע על המשחק', 'מבול שערים – המלצות'];
+      const cPhrases = ['המלצות לפי יום', 'רב-צ\'אנס רגיל', 'צירופים רגילים מומלצים'];
+      const chPhrases = ['חדר קהילה פעיל 24/7', 'הכניסה לחדר הקהילה'];
+      const vPhrases = ['מועדון VIP — שיטות', 'כניסה לשיטת VIP', 'סוג משחק / שיטה'];
+
+      return {
+        winner: findRootCard(wPhrases, [...cPhrases, ...chPhrases, ...vPhrases]),
+        chance: findRootCard(cPhrases, [...wPhrases, ...chPhrases, ...vPhrases]),
+        chat:   findRootCard(chPhrases, [...wPhrases, ...cPhrases, ...vPhrases]),
+        vip:    findRootCard(vPhrases, [...wPhrases, ...cPhrases, ...chPhrases]),
+        sages:  sages
+      };
+    }
+
+    function openOnly(activeKey) {
+      const blocks = getMainBlocks();
+      Object.entries(blocks).forEach(([key, el]) => {
+        if (!el) return;
+        if (key === activeKey) {
+          el.classList.remove('ms-hidden-section');
+          el.style.setProperty('display', 'block', 'important');
+        } else {
+          el.classList.add('ms-hidden-section');
+          el.style.setProperty('display', 'none', 'important');
+        }
+      });
+
+      const nav = document.querySelector('.ms-clean-nav');
+      if (nav) {
+        nav.querySelectorAll('.ms-tab-btn').forEach(b => {
+          const t = (b.textContent || '').trim();
+          const on =
+            (activeKey === 'winner' && t.includes('מבול שערים')) ||
+            (activeKey === 'chance' && t.includes('צ\'אנס ורב')) ||
+            (activeKey === 'chat'   && t.includes('קהילה')) ||
+            (activeKey === 'vip'    && t.includes('VIP') && !t.includes('גירוד')) ||
+            (activeKey === 'sages'  && t.includes('חכמי הצ\'אנס'));
+          b.classList.toggle('active-tab', on);
+        });
+      }
+    }
+
+    // האזנה לכל לחיצה בדף והפעלת הנעילה מיד אחריה
+    document.addEventListener('click', function(e) {
+      const btn = e.target.closest('button, a');
+      if (!btn) return;
+      const t = (btn.textContent || '').trim();
+      if (t.includes('גירוד') || t.includes('בעל האתר') || t.includes('הורד')) return;
+
+      if (btn.closest('.ms-clean-nav') || t === 'צ\'אנס' || t === 'ווינר') {
+        let target = null;
+        if (t.includes('מבול שערים') || t === 'ווינר') target = 'winner';
+        else if (t.includes('צ\'אנס ורב') || t === 'צ\'אנס') target = 'chance';
+        else if (t.includes('קהילה')) target = 'chat';
+        else if (t.includes('VIP')) target = 'vip';
+        else if (t.includes('חכמי הצ\'אנס')) target = 'sages';
+
+        if (target) {
+          openOnly(target);
+          setTimeout(() => openOnly(target), 60);
+          setTimeout(() => openOnly(target), 200);
+        }
+      }
+    }, true);
+
+    // נעילה ראשונית בטעינה על צ'אנס ורב-צ'אנס בלבד
+    window.addEventListener('load', () => {
+      openOnly('chance');
+      setTimeout(() => openOnly('chance'), 200);
+    });
+  })();
+</script>
     
 </body>
 </html>
