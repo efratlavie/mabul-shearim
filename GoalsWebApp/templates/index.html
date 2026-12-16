@@ -4695,6 +4695,85 @@ window.vipMoveTop();
     document.addEventListener('click', () => setTimeout(updateAll, 80));
   })();
 </script>
+    <!-- === RESTORE LIVE VISITS & DOWNLOADS COUNTER INSIDE ROYAL HEADER === -->
+<style>
+  .ms-royal-stats-bar {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 12px !important;
+    flex-wrap: wrap !important;
+    background: rgba(12, 15, 22, 0.9) !important;
+    border: 1.5px solid rgba(212, 175, 55, 0.7) !important;
+    border-radius: 999px !important;
+    padding: 5px 14px !important;
+    margin: 0 auto 10px auto !important;
+    width: fit-content !important;
+    max-width: 100% !important;
+    color: #ffe082 !important;
+    font-size: 12.5px !important;
+    font-weight: 900 !important;
+    box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.85) !important;
+    direction: rtl !important;
+  }
+  .ms-royal-stats-bar span b {
+    color: #ffffff !important;
+    font-size: 13.5px !important;
+  }
+</style>
+
+<script>
+  (function restoreVisitsAndDownloadsCounter() {
+    async function mountStatsInRoyalHeader() {
+      const shell = document.getElementById('ms-royal-shell');
+      const heroPair = document.querySelector('.ms-royal-hero-pair');
+      if (!shell || !heroPair) return;
+
+      let statsBar = document.getElementById('ms-royal-stats-bar');
+      if (!statsBar) {
+        statsBar = document.createElement('div');
+        statsBar.id = 'ms-royal-stats-bar';
+        statsBar.className = 'ms-royal-stats-bar';
+        statsBar.innerHTML = '<span>👁️ כניסות לאתר: <b id="ms-live-visits-num">...</b></span><span>|</span><span>📲 הורדות אפליקציה: <b id="ms-live-dl-num">...</b></span>';
+        shell.insertBefore(statsBar, heroPair);
+      }
+
+      // משיכת הנתונים העדכניים מהשרת (או מההדר הישן)
+      try {
+        const res = await fetch('/api/analytics/stats?_t=' + Date.now(), { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          const vEl = document.getElementById('ms-live-visits-num');
+          const dEl = document.getElementById('ms-live-dl-num');
+          if (vEl && (data.visits !== undefined || data.total_visits !== undefined)) {
+            vEl.textContent = (data.visits ?? data.total_visits).toLocaleString();
+          }
+          if (dEl && (data.downloads !== undefined || data.total_downloads !== undefined)) {
+            dEl.textContent = (data.downloads ?? data.total_downloads).toLocaleString();
+          }
+          return;
+        }
+      } catch (e) {}
+
+      // גיבוי: העתקת הטקסט המדויק מתוך ההדר הישן אם ה-API בשם אחר
+      const oldHeader = document.querySelector('header');
+      if (oldHeader) {
+        const statNode = Array.from(oldHeader.querySelectorAll('div, span')).find(el =>
+          (el.textContent || '').includes('כניסות') || (el.textContent || '').includes('הורדות') || (el.textContent || '').includes('מבקרים')
+        );
+        if (statNode) {
+          statsBar.innerHTML = statNode.innerHTML;
+        }
+      }
+    }
+
+    window.addEventListener('load', () => {
+      mountStatsInRoyalHeader();
+      setTimeout(mountStatsInRoyalHeader, 400);
+    });
+    setTimeout(mountStatsInRoyalHeader, 200);
+  })();
+</script>
     
     
 </body>
