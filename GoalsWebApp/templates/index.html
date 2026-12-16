@@ -3263,6 +3263,66 @@ window.vipMoveTop();
     }
   })();
 </script>
+    <!-- === WINNER TEAM LOGOS & CLEAN HEBREW DISPLAY === -->
+<style>
+  .ms-team-logo-img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    vertical-align: middle;
+    margin-left: 6px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.9);
+    padding: 2px;
+    display: inline-block;
+  }
+</style>
+
+<script>
+  (function attachWinnerTeamLogos() {
+    let _logoMap = {};
+
+    async function fetchTeamLogosMap() {
+      try {
+        const res = await fetch('/api/games');
+        const data = await res.json();
+        const days = (data.winner && data.winner.days) || [];
+        days.forEach(day => {
+          (day.games || []).forEach(g => {
+            if (g.home && g.home_logo) _logoMap[g.home.trim()] = g.home_logo;
+            if (g.away && g.away_logo) _logoMap[g.away.trim()] = g.away_logo;
+          });
+        });
+        applyLogosToDom();
+      } catch (e) {}
+    }
+
+    function applyLogosToDom() {
+      if (!Object.keys(_logoMap).length) return;
+      const nodes = document.querySelectorAll('div, span, h3, h4, b, strong');
+      nodes.forEach(el => {
+        if (el.children.length > 0 || el.dataset.logoAdded === '1') return;
+        const txt = (el.textContent || '').trim();
+        if (_logoMap[txt]) {
+          const img = document.createElement('img');
+          img.src = _logoMap[txt];
+          img.className = 'ms-team-logo-img';
+          img.alt = txt;
+          img.onerror = function() { this.style.display = 'none'; };
+          el.prepend(img);
+          el.dataset.logoAdded = '1';
+        }
+      });
+    }
+
+    fetchTeamLogosMap();
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('button')) {
+        setTimeout(fetchTeamLogosMap, 250);
+      }
+    });
+  })();
+</script>
     
     
 </body>
