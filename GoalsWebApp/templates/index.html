@@ -3792,6 +3792,140 @@ window.vipMoveTop();
     });
   })();
 </script>
+    <!-- === MOBILE & DESKTOP CHANCE MENU TOP PLACEMENT === -->
+<style>
+  .ms-mobile-chance-menu-wrap {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: 100% !important;
+    max-width: 560px !important;
+    margin: 0 auto 14px auto !important;
+    background: linear-gradient(165deg, #181c26 0%, #0a0c10 100%) !important;
+    border: 2px solid #d4af37 !important;
+    border-radius: 18px !important;
+    padding: 12px 14px !important;
+    box-shadow: 0 6px 0 #5c4308, 0 12px 24px rgba(0, 0, 0, 0.85) !important;
+    position: relative !important;
+    inset: auto !important;
+    float: none !important;
+    z-index: 5 !important;
+    box-sizing: border-box !important;
+  }
+  .ms-mobile-chance-menu-title {
+    color: #ffd700 !important;
+    font-weight: 900 !important;
+    font-size: 16px !important;
+    text-align: center !important;
+    margin-bottom: 10px !important;
+  }
+  .ms-mobile-chance-menu-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+  }
+  .ms-mobile-chance-menu-btn {
+    background: linear-gradient(180deg, #232a3b 0%, #121620 100%) !important;
+    color: #ffd700 !important;
+    border: 1.5px solid #d4af37 !important;
+    border-radius: 12px !important;
+    padding: 10px 8px !important;
+    font-weight: 900 !important;
+    font-size: 13.5px !important;
+    box-shadow: 0 3px 0 #07090d !important;
+    cursor: pointer !important;
+    text-align: center !important;
+    width: 100% !important;
+  }
+  .ms-mobile-chance-menu-btn.active-sub {
+    background: linear-gradient(180deg, #ffe066 0%, #d4af37 100%) !important;
+    color: #111111 !important;
+    border-color: #fff3b0 !important;
+  }
+  @media (max-width: 420px) {
+    .ms-mobile-chance-menu-grid {
+      grid-template-columns: 1fr !important;
+    }
+  }
+</style>
+
+<script>
+  (function placeChanceMenuAtTopForMobileAndDesktop() {
+    function setupTopChanceMenu() {
+      // 1. איתור הקופסה הראשית של קטגוריית הצ'אנס החינמית
+      const chancePanel = Array.from(document.querySelectorAll('section, div')).find(el => {
+        if (!el || el === document.body || el.id === 'cat-chance-sages') return false;
+        const t = el.textContent || '';
+        return t.includes('המלצות לפי יום') && t.includes('צירופים רגילים מומלצים') && !t.includes('תוכניית ווינר') && !t.includes('מועדון VIP — שיטות');
+      });
+      if (!chancePanel) return;
+
+      // 2. איתור תיבת "תפריט צ'אנס" המקורית (שמוסתרת בנייד) והעברתה לראש קטגוריית הצ'אנס
+      const origMenuBox = Array.from(document.querySelectorAll('div, aside, nav')).find(el => {
+        if (el.id === 'ms-top-chance-menu-placed') return false;
+        const t = (el.textContent || '').trim();
+        return t.includes('תפריט צ\'אנס') && t.includes('המלצות יומיות רב צ\'אנס') && t.includes('שליפה אקראית') && el.offsetHeight < 400;
+      });
+
+      const origDailyBtn = Array.from(document.querySelectorAll('button, a')).find(el =>
+        !el.closest('#ms-top-chance-menu-placed') && (el.textContent || '').includes('המלצות יומיות רב צ\'אנס')
+      );
+      const origRandomBtn = Array.from(document.querySelectorAll('button, a')).find(el =>
+        !el.closest('#ms-top-chance-menu-placed') && (el.textContent || '').includes('שליפה אקראית')
+      );
+
+      // הסתרת התיבה הצדדית הישנה כדי שלא תהיה כפילות במחשב
+      if (origMenuBox) {
+        origMenuBox.style.setProperty('display', 'none', 'important');
+      }
+
+      // 3. יצירת תפריט צ'אנס בראש קטגוריית הצ'אנס (מעל שורת הימים ו-5 ההמלצות)
+      let topMenu = document.getElementById('ms-top-chance-menu-placed');
+      if (!topMenu) {
+        topMenu = document.createElement('div');
+        topMenu.id = 'ms-top-chance-menu-placed';
+        topMenu.className = 'ms-mobile-chance-menu-wrap';
+        topMenu.innerHTML = `
+          <div class="ms-mobile-chance-menu-title">תפריט צ'אנס</div>
+          <div class="ms-mobile-chance-menu-grid">
+            <button type="button" id="ms-sub-daily-btn" class="ms-mobile-chance-menu-btn active-sub">המלצות יומיות רב צ'אנס</button>
+            <button type="button" id="ms-sub-random-btn" class="ms-mobile-chance-menu-btn">שליפה אקראית</button>
+          </div>
+        `;
+
+        // מיקום בראש קטגוריית הצ'אנס ממש מעל שורת הימים וההמלצות
+        chancePanel.insertBefore(topMenu, chancePanel.firstChild);
+
+        const dailyBtn = document.getElementById('ms-sub-daily-btn');
+        const randomBtn = document.getElementById('ms-sub-random-btn');
+
+        dailyBtn.onclick = function() {
+          dailyBtn.classList.add('active-sub');
+          randomBtn.classList.remove('active-sub');
+          if (origDailyBtn) origDailyBtn.click();
+        };
+
+        randomBtn.onclick = function() {
+          randomBtn.classList.add('active-sub');
+          dailyBtn.classList.remove('active-sub');
+          if (origRandomBtn) origRandomBtn.click();
+        };
+      } else if (topMenu.parentElement !== chancePanel || chancePanel.firstChild !== topMenu) {
+        chancePanel.insertBefore(topMenu, chancePanel.firstChild);
+      }
+    }
+
+    window.addEventListener('load', () => {
+      setupTopChanceMenu();
+      setTimeout(setupTopChanceMenu, 250);
+    });
+    document.addEventListener('click', (e) => {
+      if ((e.target.textContent || '').includes('צ\'אנס')) {
+        setTimeout(setupTopChanceMenu, 80);
+      }
+    });
+  })();
+</script>
     
 </body>
 </html>
