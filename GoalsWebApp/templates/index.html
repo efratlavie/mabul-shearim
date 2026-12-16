@@ -5627,6 +5627,63 @@ window.vipMoveTop();
   })();
 </script>
     
+    <!-- === CLEAN GEOMETRIC HEBREW FONT (HEEBO) & CLEAN SUBTITLE === -->
+<link rel="stylesheet" href="https://googleapis.com">
+
+<style>
+  /* החלת הפונט הנקי והעבה (Heebo) על כל העברית באתר ובכפתורי הקטגוריות */
+  html, body, button, input, select, textarea,
+  .ms-royal-wrapper, .ms-royal-wrapper *,
+  .ms-clean-nav, .ms-clean-nav .ms-tab-btn,
+  .ms-royal-title-text, #ms-clean-free-panel,
+  h1, h2, h3, h4, p, span, div, a {
+    font-family: 'Heebo', Arial, sans-serif !important;
+  }
+
+  /* הדגשה חדה ומקצועית לכפתורי הקטגוריות (תוך שמירה על המסגרת שלהם!) */
+  .ms-clean-nav .ms-tab-btn {
+    font-weight: 800 !important;
+    font-size: 14.5px !important;
+    letter-spacing: -0.2px !important;
+  }
+
+  /* הסרת המסגרת והרקע אך ורק מכותרת המשנה "עולם הצ'אנס והווינר" */
+  .ms-world-subtitle-pill {
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 2px 0 !important;
+    margin: 4px auto 0 auto !important;
+    font-family: 'Heebo', Arial, sans-serif !important;
+    font-weight: 800 !important;
+    font-size: 17px !important;
+    color: #fff3b0 !important;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9) !important;
+  }
+</style>
+
+<script>
+  (function cleanSubtitleOnly() {
+    function stripSubtitleEmojis() {
+      const sub = document.querySelector('.ms-world-subtitle-pill');
+      if (sub) {
+        sub.textContent = "עולם הצ'אנס והווינר";
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', stripSubtitleEmojis);
+    } else {
+      stripSubtitleEmojis();
+    }
+    window.addEventListener('load', () => {
+      stripSubtitleEmojis();
+      setTimeout(stripSubtitleEmojis, 300);
+    });
+  })();
+</script>
     
     
     
