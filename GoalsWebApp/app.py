@@ -690,9 +690,14 @@ def api_scratch_golden_card():
     d_pool = hot.get("diamond", ["A", "K", "Q", "J"])[:3]
     c_pool = hot.get("club", ["A", "K", "Q", "J"])[:3]
 
-    won_vip = (random.randint(1, 12) == 7)
+    now_ts = time.time()
+    st_lock = _get_scratch_lock()
+    can_win_month = (now_ts - float(st_lock.get("last_win_ts", 0))) >= (30 * 24 * 3600)
+    won_vip = can_win_month and (random.randint(1, 250) == 77)
     vip_voucher = ""
     if won_vip:
+        st_lock["last_win_ts"] = now_ts
+        _save_scratch_lock(st_lock)
         vip_voucher = "VIP30-" + uuid.uuid4().hex[:6].upper()
 
     return jsonify({
