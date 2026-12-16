@@ -5384,6 +5384,107 @@ window.vipMoveTop();
     });
   })();
 </script>
+    <!-- === MOBILE RESPONSIVE TUNING + STATS BADGE IN ROYAL HEADER === -->
+<style>
+  .ms-header-stats-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 10px !important;
+    flex-wrap: wrap !important;
+    margin: 8px auto 0 auto !important;
+    padding: 5px 14px !important;
+    background: rgba(10, 12, 18, 0.88) !important;
+    border: 1.5px solid rgba(212, 175, 55, 0.65) !important;
+    border-radius: 999px !important;
+    color: #ffe082 !important;
+    font-family: 'Rubik', 'Varela Round', Arial, sans-serif !important;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.9) !important;
+    direction: rtl !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .ms-header-stats-pill b {
+    color: #ffffff !important;
+    font-weight: 900 !important;
+  }
+
+  /* התאמות רוחב וריווח מוקפדות לנייד */
+  @media (max-width: 480px) {
+    .ms-royal-wrapper {
+      width: calc(100% - 12px) !important;
+      padding: 12px 9px !important;
+      border-radius: 20px !important;
+    }
+    .ms-clean-nav {
+      gap: 7px !important;
+    }
+    .ms-clean-nav .ms-tab-btn {
+      font-size: 12px !important;
+      padding: 7px 8px !important;
+      min-height: 40px !important;
+    }
+    .ms-btn-pill-badge {
+      width: 22px !important;
+      height: 22px !important;
+      font-size: 12.5px !important;
+    }
+    .ms-header-stats-pill {
+      font-size: 11.5px !important;
+      padding: 4px 10px !important;
+      gap: 7px !important;
+    }
+  }
+</style>
+
+<script>
+  (function injectStatsIntoRoyalBanner() {
+    async function renderStatsRow() {
+      const banner = document.querySelector('.ms-royal-crown-banner');
+      if (!banner) return;
+
+      let statsEl = document.getElementById('ms-royal-stats-row');
+      if (!statsEl) {
+        statsEl = document.createElement('div');
+        statsEl.id = 'ms-royal-stats-row';
+        statsEl.className = 'ms-header-stats-pill';
+        statsEl.innerHTML = '<span>👁️ כניסות: <b id="ms-stat-visits">—</b></span><span>•</span><span>📲 הורדות אפליקציה: <b id="ms-stat-downloads">—</b></span>';
+        banner.appendChild(statsEl);
+      }
+
+      // משיכה מ-API של הסטטיסטיקות
+      try {
+        const res = await fetch('/api/analytics/stats?_t=' + Date.now(), { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          const v = data.visits ?? data.total_visits ?? data.views;
+          const d = data.downloads ?? data.total_downloads;
+          if (v !== undefined) document.getElementById('ms-stat-visits').textContent = Number(v).toLocaleString();
+          if (d !== undefined) document.getElementById('ms-stat-downloads').textContent = Number(d).toLocaleString();
+          if (v !== undefined || d !== undefined) return;
+        }
+      } catch (e) {}
+
+      // גיבוי מתוך ההדר המקורי של הדף
+      const oldHeader = document.querySelector('header');
+      if (oldHeader) {
+        const txt = oldHeader.textContent || '';
+        const vMatch = txt.match(/כניסות[:\s]*([\d,]+)/);
+        const dMatch = txt.match(/הורדות[:\s]*([\d,]+)/);
+        if (vMatch) document.getElementById('ms-stat-visits').textContent = vMatch[1];
+        if (dMatch) document.getElementById('ms-stat-downloads').textContent = dMatch[1];
+      }
+    }
+
+    window.addEventListener('load', () => {
+      renderStatsRow();
+      setTimeout(renderStatsRow, 400);
+    });
+    setTimeout(renderStatsRow, 200);
+  })();
+</script>
     
     
 </body>
