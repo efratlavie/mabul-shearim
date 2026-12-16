@@ -3323,6 +3323,73 @@ window.vipMoveTop();
     });
   })();
 </script>
+    <!-- === STRICT SINGLE CATEGORY VIEW (ONE OPEN AT A TIME) === -->
+<script>
+  (function enforceStrictSingleCategory() {
+    const navBar = document.querySelector('.ms-clean-nav');
+    if (!navBar) return;
+
+    function getAllCategoryBoxes() {
+      const boxes = [];
+      // 1. חכמי הצ'אנס
+      const sages = document.getElementById('cat-chance-sages');
+      if (sages) boxes.push({ key: 'חכמי הצ\'אנס', el: sages });
+
+      // 2. שאר הקטגוריות הראשיות בדף (מבול שערים, צ'אנס, קהילה, VIP)
+      const rules = [
+        { key: 'מבול שערים', terms: ['מבול שערים', 'תוכניית ווינר'] },
+        { key: 'צ\'אנס', terms: ['רב-צ\'אנס רגיל', 'טופס כחול', 'המלצות לפי יום'] },
+        { key: 'קהילה', terms: ['חדר קהילה', 'לגילאי 18+ בלבד', 'שאל את הבוט'] },
+        { key: 'VIP', terms: ['מועדון VIP', 'קוד הגישה לקטגוריית'] }
+      ];
+
+      const candidates = Array.from(document.querySelectorAll('section, div.card, div.container > div, div[id]'));
+      rules.forEach(r => {
+        const found = candidates.find(el => {
+          if (el.id === 'cat-chance-sages' || el.classList.contains('ms-clean-nav') || el.classList.contains('ms-modal-overlay')) return false;
+          if (el.contains(navBar)) return false;
+          const txt = el.textContent || '';
+          return r.terms.some(t => txt.includes(t)) && el.offsetHeight > 80 && el.offsetHeight < 4000;
+        });
+        if (found && !boxes.some(b => b.el === found)) {
+          boxes.push({ key: r.key, el: found });
+        }
+      });
+      return boxes;
+    }
+
+    // האזנה לכל לחיצה בסרגל הקטגוריות העליון
+    navBar.addEventListener('click', function(e) {
+      const btn = e.target.closest('.ms-tab-btn');
+      if (!btn) return;
+      const btnText = (btn.textContent || '').trim();
+
+      // כפתורים שלא מחליפים מסך מרכזי (מודאל גירוד, פנייה לבעל האתר, הורדה)
+      if (btnText.includes('גירוד') || btnText.includes('בעל האתר') || btnText.includes('הורד')) {
+        return;
+      }
+
+      setTimeout(() => {
+        const allBoxes = getAllCategoryBoxes();
+        allBoxes.forEach(b => {
+          const isTarget =
+            (btnText.includes('חכמי הצ\'אנס') && b.key === 'חכמי הצ\'אנס') ||
+            (btnText.includes('מבול שערים') && b.key === 'מבול שערים') ||
+            (btnText.includes('צ\'אנס ורב') && b.key === 'צ\'אנס') ||
+            (btnText.includes('קהילה') && b.key === 'קהילה') ||
+            (btnText.includes('VIP') && b.key === 'VIP');
+
+          if (isTarget) {
+            b.el.classList.remove('ms-hidden-section');
+            b.el.style.display = '';
+          } else {
+            b.el.classList.add('ms-hidden-section');
+          }
+        });
+      }, 30);
+    });
+  })();
+</script>
     
     
 </body>
