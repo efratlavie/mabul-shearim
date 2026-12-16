@@ -3551,6 +3551,192 @@ window.vipMoveTop();
     switchCategory('chance');
   });
 </script>
+    <!-- === FINAL UNIFIED FIX: SINGLE CATEGORY + VIP CHANCE 3 FULL 4-ROW FORM === -->
+<style>
+  /* שורה ריקה נעולה בתוך טופס צ'אנס 3 (ללא סימונים) */
+  .ms-c3-blank-suit-row {
+    opacity: 0.92;
+  }
+  .ms-c3-blank-suit-row button,
+  .ms-c3-blank-suit-row div[class*="card"],
+  .ms-c3-blank-suit-row span[class*="card"] {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #111827 !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+  }
+</style>
+
+<script>
+  (function finalUnifiedFix() {
+    const SUITS_ORDER = [
+      { key: 'עלה', glyph: '♠', red: false },
+      { key: 'לב', glyph: '♥', red: true },
+      { key: 'יהלום', glyph: '♦', red: true },
+      { key: 'תלתן', glyph: '♣', red: false }
+    ];
+
+    // 1. השלמת טופס 4 שורות מלא בצ'אנס 3 (מוסיף אוטומטית את הסדרה הרביעית החסרה כשורה ריקה)
+    function completeChance3FullForms() {
+      const badges = Array.from(document.querySelectorAll('div, span')).filter(el =>
+        el.children.length === 0 && el.textContent && el.textContent.includes('טופס 4 מלא')
+      );
+
+      badges.forEach(badge => {
+        let card = badge.parentElement;
+        while (card && card !== document.body && !card.textContent.includes('מחיר שיטה:')) {
+          card = card.parentElement;
+        }
+        if (!card || card.dataset.c3Complete === '1') return;
+
+        // איתור שורות הסדרות הקיימות בכרטיס
+        const allDivs = Array.from(card.querySelectorAll('div'));
+        const existingRows = {};
+        SUITS_ORDER.forEach(s => {
+          const found = allDivs.find(d =>
+            d.textContent.includes(s.key) &&
+            d.textContent.includes('A') &&
+            d.textContent.includes('7') &&
+            SUITS_ORDER.filter(o => o.key !== s.key).every(o => !d.textContent.includes(o.key))
+          );
+          if (found) existingRows[s.key] = found;
+        });
+
+        const presentKeys = Object.keys(existingRows);
+        if (presentKeys.length === 3) {
+          const missingSuit = SUITS_ORDER.find(s => !existingRows[s.key]);
+          const templateRow = existingRows[presentKeys[presentKeys.length - 1]];
+          const rowsParent = templateRow.parentElement;
+
+          if (missingSuit && rowsParent) {
+            const blankRow = templateRow.cloneNode(true);
+            blankRow.classList.add('ms-c3-blank-suit-row');
+
+            // ניקוי מוחלט של כל הסימונים והטקסטים בשורה החדשה
+            blankRow.querySelectorAll('*').forEach(el => {
+              if (el.children.length === 0 && el.textContent) {
+                const t = el.textContent.trim();
+                if (['עלה', 'לב', 'יהלום', 'תלתן'].includes(t)) {
+                  el.textContent = missingSuit.key;
+                  el.style.color = missingSuit.red ? '#d50000' : '#0f172a';
+                } else if (['♠', '♥', '♦', '♣'].includes(t)) {
+                  el.textContent = missingSuit.glyph;
+                  el.style.color = missingSuit.red ? '#d50000' : '#0f172a';
+                  el.style.fontSize = '19px';
+                } else if (t.includes('חיזוק') || t === 'בסיס') {
+                  el.textContent = 'ריק (צ\'אנס 3)';
+                  el.style.background = 'transparent';
+                  el.style.color = '#64748b';
+                  el.style.border = 'none';
+                  el.style.boxShadow = 'none';
+                }
+              }
+
+              // איפוס כל משבצות הקלפים A..7 לצבע לבן (לא מסומן)
+              const val = (el.textContent || '').trim();
+              if (['A', 'K', 'Q', 'J', '10', '9', '8', '7'].includes(val)) {
+                el.style.setProperty('background', '#ffffff', 'important');
+                el.style.setProperty('background-color', '#ffffff', 'important');
+                el.style.setProperty('color', '#111827', 'important');
+                el.style.setProperty('border-color', '#cbd5e1', 'important');
+                if (typeof el.className === 'string') {
+                  el.className = el.className.replace(/\b(active|selected|picked|on|hit|gold|hot|marked)\b/gi, '').trim();
+                }
+              }
+            });
+
+            // הכנסת השורה הריקה בדיוק במיקום הנכון לפי הסדר: עלה -> לב -> יהלום -> תלתן
+            const missingIdx = SUITS_ORDER.findIndex(s => s.key === missingSuit.key);
+            let inserted = false;
+            for (let i = missingIdx + 1; i < SUITS_ORDER.length; i++) {
+              const nextRow = existingRows[SUITS_ORDER[i].key];
+              if (nextRow && nextRow.parentElement === rowsParent) {
+                rowsParent.insertBefore(blankRow, nextRow);
+                inserted = true;
+                break;
+              }
+            }
+            if (!inserted) rowsParent.appendChild(blankRow);
+            card.dataset.c3Complete = '1';
+          }
+        }
+      });
+    }
+
+    // 2. נעילה מוחלטת של מעבר בין קטגוריות (שלא ייפתחו זו על זו לעולם)
+    function getExclusivePanels() {
+      const nav = document.querySelector('.ms-clean-nav');
+      const sages = document.getElementById('cat-chance-sages');
+      const candidates = Array.from(document.querySelectorAll('section, div')).filter(el => {
+        if (!el || el === document.body || el === sages) return false;
+        if (nav && (el.contains(nav) || nav.contains(el))) return false;
+        if (el.classList.contains('ms-modal-overlay') || el.id === 'modal-admin-panel') return false;
+        return true;
+      });
+
+      const findPanel = (inc, exc) => {
+        const list = candidates.filter(el => {
+          const t = el.textContent || '';
+          return inc.some(k => t.includes(k)) && !exc.some(x => t.includes(x));
+        });
+        return list.find(m => !list.some(o => o !== m && m.contains(o))) || null;
+      };
+
+      return {
+        winner: findPanel(['תוכניית ווינר', 'מידע על המשחק'], ['המלצות לפי יום', 'חדר קהילה פעיל 24/7', 'מועדון VIP — שיטות', 'סוג משחק / שיטה']),
+        chance: findPanel(['המלצות לפי יום', 'רב-צ\'אנס רגיל'], ['תוכניית ווינר', 'חדר קהילה פעיל 24/7', 'מועדון VIP — שיטות', 'סוג משחק / שיטה']),
+        chat:   findPanel(['חדר קהילה פעיל 24/7', 'הכניסה לחדר הקהילה'], ['תוכניית ווינר', 'המלצות לפי יום', 'מועדון VIP — שיטות', 'סוג משחק / שיטה']),
+        vip:    findPanel(['מועדון VIP — שיטות', 'סוג משחק / שיטה'], ['תוכניית ווינר', 'המלצות לפי יום', 'חדר קהילה פעיל 24/7']),
+        sages:  sages
+      };
+    }
+
+    function showOnlyOne(targetKey) {
+      const panels = getExclusivePanels();
+      Object.entries(panels).forEach(([k, el]) => {
+        if (!el) return;
+        if (k === targetKey) {
+          el.classList.remove('ms-hidden-section');
+          el.style.setProperty('display', 'block', 'important');
+        } else {
+          el.classList.add('ms-hidden-section');
+          el.style.setProperty('display', 'none', 'important');
+        }
+      });
+      if (targetKey === 'vip') {
+        setTimeout(completeChance3FullForms, 50);
+      }
+    }
+
+    // האזנה לכל לחיצה על כפתורי הסרגל העליון או כפתורי צ'אנס/ווינר
+    document.addEventListener('click', function(e) {
+      const btn = e.target.closest('button, a');
+      if (!btn) return;
+      const t = (btn.textContent || '').trim();
+
+      if (btn.closest('.ms-clean-nav') || t === 'צ\'אנס' || t === 'ווינר') {
+        if (t.includes('גירוד') || t.includes('בעל האתר') || t.includes('הורד')) return;
+        if (t.includes('מבול שערים') || t === 'ווינר') setTimeout(() => showOnlyOne('winner'), 20);
+        else if (t.includes('צ\'אנס ורב') || t === 'צ\'אנס') setTimeout(() => showOnlyOne('chance'), 20);
+        else if (t.includes('קהילה')) setTimeout(() => showOnlyOne('chat'), 20);
+        else if (t.includes('VIP')) setTimeout(() => showOnlyOne('vip'), 20);
+        else if (t.includes('חכמי הצ\'אנס')) setTimeout(() => showOnlyOne('sages'), 20);
+      }
+
+      // אם לחצו בתוך VIP על צ'אנס 3 או על מחיר (30/45/60/120), להשלים מיד את השורה ה-4 הריקה
+      if (t.includes('צ\'אנס 3') || ['30 ₪', '45 ₪', '60 ₪', '120 ₪'].some(p => t.includes(p))) {
+        setTimeout(completeChance3FullForms, 60);
+      }
+    });
+
+    // הצגה ראשונית נקייה של קטגוריה אחת בלבד
+    window.addEventListener('load', () => {
+      setTimeout(() => showOnlyOne('chance'), 150);
+    });
+  })();
+</script>
+    
     
 </body>
 </html>
