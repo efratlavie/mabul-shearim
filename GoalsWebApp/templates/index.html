@@ -3208,6 +3208,44 @@ window.vipMoveTop();
     });
   })();
 </script>
+    <!-- === STOP PAGE JUMPING & STABILIZE LAYOUT === -->
+<style>
+  html, body {
+    overflow-anchor: none !important;
+    scroll-behavior: auto !important;
+  }
+  /* קיבוע גובה של סמלים כדי שהטקסט לא ישנה גובה ויגרום לקפיצה */
+  .ms-vip-big-suit {
+    line-height: 1 !important;
+    vertical-align: baseline !important;
+  }
+</style>
+
+<script>
+  (function stopAllJumpingIntervals() {
+    // ניקוי כל הטיימרים המהירים שרצים ברקע וגורמים לקפיצות מסך
+    const highestId = window.setInterval(() => {}, 99999);
+    for (let i = 1; i <= highestId; i++) {
+      window.clearInterval(i);
+    }
+
+    // החזרת רענון עדין ואיטי (פעם ב-60 שניות בלבד) רק עבור נתוני משחקים ברקע
+    setInterval(() => {
+      if (typeof window.fetchGames === 'function') {
+        window.fetchGames();
+      }
+    }, 60000);
+
+    // מניעת קפיצת גלילה בעת לחיצה על כפתורים או טאבים
+    document.addEventListener('click', function(e) {
+      const btn = e.target.closest('button, a');
+      if (btn && btn.getAttribute('href') === '#') {
+        e.preventDefault();
+      }
+    }, true);
+  })();
+</script>
+    
     
 </body>
 </html>
