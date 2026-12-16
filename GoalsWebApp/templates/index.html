@@ -5571,6 +5571,61 @@ window.vipMoveTop();
     });
   })();
 </script>
+    <!-- === REMOVE TOP BLACK HEADER & SYNC REAL 3-METRIC COUNTER === -->
+<script>
+  (function cleanTopBarAndSyncRealCounters() {
+    function cleanAndSync() {
+      const royalShell = document.getElementById('ms-royal-shell');
+      if (!royalShell) return;
+
+      // 1. העתקת המספרים האמיתיים (כניסות / היום / הורדות אפליקציה) לפני הסתרת השורה הישנה
+      const allBars = Array.from(document.querySelectorAll('div, header, nav, section, p, span'));
+      const origStatsBar = allBars.find(el => {
+        if (royalShell.contains(el) || el.contains(royalShell)) return false;
+        const t = (el.textContent || '').trim();
+        return t.includes('כניסות:') && t.includes('היום:') && t.includes('הורדות אפליקציה:') && t.length < 120;
+      });
+
+      const targetStatsPill = document.getElementById('ms-royal-stats-row');
+      if (origStatsBar && targetStatsPill) {
+        const rawTxt = origStatsBar.textContent || '';
+        const vM = rawTxt.match(/כניסות:\s*([\d,]+)/);
+        const tM = rawTxt.match(/היום:\s*([\d,]+)/);
+        const dM = rawTxt.match(/הורדות אפליקציה:\s*([\d,]+)/);
+
+        if (vM || tM || dM) {
+          targetStatsPill.innerHTML = `
+            <span>👁️ כניסות: <b>${vM ? vM[1] : '0'}</b></span>
+            <span>•</span>
+            <span>📅 היום: <b>${tM ? tM[1] : '0'}</b></span>
+            <span>•</span>
+            <span>📲 הורדות אפליקציה: <b>${dM ? dM[1] : '0'}</b></span>
+          `;
+        }
+      }
+
+      // 2. הסתרה מוחלטת של כל אלמנט שנמצא מעל המעטפת המלכותית החדשה (הפס השחור העליון + המונה הישן)
+      let prev = royalShell.previousElementSibling;
+      while (prev) {
+        if (prev.tagName !== 'SCRIPT' && prev.tagName !== 'STYLE') {
+          prev.style.setProperty('display', 'none', 'important');
+        }
+        prev = prev.previousElementSibling;
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', cleanAndSync);
+    } else {
+      cleanAndSync();
+    }
+    window.addEventListener('load', () => {
+      cleanAndSync();
+      setTimeout(cleanAndSync, 300);
+      setTimeout(cleanAndSync, 900);
+    });
+  })();
+</script>
     
     
     
