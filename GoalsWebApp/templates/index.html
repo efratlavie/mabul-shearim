@@ -5275,6 +5275,116 @@ window.vipMoveTop();
     }, 300);
   })();
 </script>
+    <!-- === LUXURY ROYAL HEADER & SUBTITLE BADGE (NO HERO BUTTONS) === -->
+<style>
+  /* העלמת צמד הכפתורים הלבן והזהב מהכותרת */
+  .ms-royal-hero-pair,
+  #ms-hero-win,
+  #ms-hero-chn {
+    display: none !important;
+  }
+
+  /* כותרת מלכותית יוקרתית ומבריקה */
+  .ms-royal-crown-banner {
+    text-align: center !important;
+    padding: 6px 8px 14px 8px !important;
+    position: relative !important;
+  }
+
+  .ms-royal-top-emblem {
+    font-size: 32px !important;
+    line-height: 1 !important;
+    display: block !important;
+    margin-bottom: 4px !important;
+    filter: drop-shadow(0 3px 10px rgba(255, 215, 0, 0.9)) !important;
+  }
+
+  .ms-royal-title-text {
+    font-family: 'Rubik', 'Varela Round', Arial, sans-serif !important;
+    font-size: 27px !important;
+    font-weight: 900 !important;
+    letter-spacing: 1.5px !important;
+    background: linear-gradient(180deg, #ffffff 0%, #fff099 30%, #ffd700 65%, #a67608 100%) !important;
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    filter: drop-shadow(0 3px 0 #3d2a02) drop-shadow(0 6px 14px rgba(255, 215, 0, 0.45)) !important;
+    display: inline-block !important;
+    line-height: 1.15 !important;
+  }
+
+  /* תגית-על ייצוגית מתחת לכותרת (לא כפתור!) */
+  .ms-world-subtitle-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    margin: 10px auto 2px auto !important;
+    padding: 7px 18px !important;
+    background: linear-gradient(90deg, rgba(212,175,55,0.12) 0%, rgba(255,215,0,0.26) 50%, rgba(212,175,55,0.12) 100%) !important;
+    border-top: 1.5px solid #ffd700 !important;
+    border-bottom: 1.5px solid #ffd700 !important;
+    border-radius: 999px !important;
+    color: #fff3b0 !important;
+    font-family: 'Rubik', 'Varela Round', Arial, sans-serif !important;
+    font-size: 15.5px !important;
+    font-weight: 900 !important;
+    letter-spacing: 0.4px !important;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95) !important;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6), inset 0 0 12px rgba(255, 215, 0, 0.18) !important;
+    pointer-events: none !important;
+    user-select: none !important;
+    cursor: default !important;
+  }
+
+  @media (max-width: 480px) {
+    .ms-royal-title-text {
+      font-size: 23px !important;
+      letter-spacing: 1px !important;
+    }
+    .ms-world-subtitle-pill {
+      font-size: 14px !important;
+      padding: 6px 14px !important;
+    }
+  }
+</style>
+
+<script>
+  (function upgradeRoyalHeaderTitle() {
+    function applyHeaderUpgrade() {
+      // הסרת כפתורי ווינר/צ'אנס העליונים מכל מקום בהדר
+      document.querySelectorAll('button, a').forEach(el => {
+        if (el.closest('.ms-clean-nav') || el.closest('#ms-clean-free-panel')) return;
+        const t = (el.textContent || '').trim();
+        if (t === 'ווינר' || t === 'צ\'אנס') {
+          el.style.setProperty('display', 'none', 'important');
+        }
+      });
+
+      const banner = document.querySelector('.ms-royal-crown-banner');
+      if (banner && !banner.dataset.upgraded) {
+        banner.innerHTML = `
+          <span class="ms-royal-top-emblem">👑</span>
+          <div class="ms-royal-title-text">✨ WINNER &amp; CHANCE ✨</div>
+          <div>
+            <span class="ms-world-subtitle-pill">💎 עולם הצ'אנס והווינר ⚽🃏</span>
+          </div>
+        `;
+        banner.dataset.upgraded = '1';
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', applyHeaderUpgrade);
+    } else {
+      applyHeaderUpgrade();
+    }
+    window.addEventListener('load', () => {
+      applyHeaderUpgrade();
+      setTimeout(applyHeaderUpgrade, 250);
+    });
+  })();
+</script>
+    
     
 </body>
 </html>
