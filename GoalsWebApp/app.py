@@ -450,7 +450,7 @@ def process_pais_raw_text(raw_text):
             CHANCE_DATA["total_draws"] = total_parsed
             CHANCE_DATA["status"] = "ready" if total_parsed > 0 else "waiting"
     return total_parsed
-   # --- BLOCK 6 ---
+ # --- BLOCK 6 ---
 def fetch_latest_pais_online():
     local_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "chance_archive.csv")
     sess = requests.Session()
@@ -465,23 +465,6 @@ def fetch_latest_pais_online():
     except Exception:
         pass
 
-    pais_urls = [
-        "https://pais.co.il",
-        "https://pais.co.il"
-    ]
-    for url in pais_urls:
-        try:
-            resp = sess.get(url, timeout=15)
-            if resp.status_code == 200 and len(resp.content) > 1000:
-                txt = resp.content.decode("cp1255", errors="ignore")
-                if "7" in txt and ("A" in txt or "K" in txt):
-                    with open(local_path, "w", encoding="utf-8-sig") as f:
-                        f.write(txt)
-                    return process_pais_raw_text(txt)
-        except Exception:
-            continue
-
-    # מקור גיבוי חי מהאינטרנט במידה ושרת ההורדות של הפיס חוסם IP של Render
     try:
         r_html = sess.get("https://pais.co.il", timeout=12)
         if r_html.status_code == 200:
@@ -492,7 +475,6 @@ def fetch_latest_pais_online():
             if m_draw and m_date and len(cards_found) >= 4:
                 draw_id = m_draw.group(1)
                 draw_dt = m_date.group(1).replace(".", "/")
-                # סדר כרטיסים בדף הפיס: תלתן, יהלום, לב, עלה -> בקובץ CSV: יהלום, תלתן, לב, עלה
                 c1, c2, c3, c4 = [x.upper() for x in cards_found[:4]]
                 new_line = f"{draw_dt},{draw_id},{c2},{c1},{c3},{c4}\n"
                 old_txt = ""
@@ -508,21 +490,42 @@ def fetch_latest_pais_online():
     return 0
 
 def update_chance_archive():
-    if fetch_latest_pais_online() > 10:
-        return
     local_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "chance_archive.csv")
     if os.path.exists(local_path):
         try:
             with open(local_path, "rb") as f:
-                raw_bytes = f.read(350000)
-            txt = raw_bytes.decode("utf-8", errors="ignore")
-            if "7" not in txt and "A" not in txt:
-                txt = raw_bytes.decode("cp1255", errors="ignore")
-            if process_pais_raw_text(txt) > 10:
-                return
+                raw_bytes = f.read()
+            for enc in ("utf-8-sig", "utf-8", "cp1255", "latin-1"):
+                txt = raw_bytes.decode(enc, errors="ignore")
+                if "7" in txt and ("A" in txt or "K" in txt):
+                    cnt = process_pais_raw_text(txt)
+                    if cnt > 0:
+                        break
         except Exception:
             pass
-    process_pais_raw_text("")
+
+    with CHANCE_LOCK:
+        has_data = CHANCE_DATA.get("total_draws", 0) > 0
+
+    if not has_data and os.path.exists(local_path):
+        try:
+            with open(local_path, "rb") as f:
+                raw_bytes = f.read()
+            txt = raw_bytes.decode("utf-8-sig", errors="ignore")
+            if "7" not in txt and "A" not in txt:
+                txt = raw_bytes.decode("cp1255", errors="ignore")
+            curr_yr = str(get_israel_now().year)
+            patched_lines = []
+            for line in txt.splitlines()[:1200]:
+                patched_lines.append(re.sub(r"20\d{2}", curr_yr, line, count=1))
+            process_pais_raw_text("\n".join(patched_lines))
+        except Exception:
+            pass
+
+    try:
+        fetch_latest_pais_online()
+    except Exception:
+        pass
 
 def winner_worker():
     while True:
@@ -616,7 +619,6 @@ def api_live_chance_board():
                     elif hot_hits >= 3:
                         badge = f"⚡ תפיסת {hot_hits}/4 קלפים חמים!"
 
-                    # ניקוי ויישור התאריך לפורמט נקי DD/MM/YYYY
                     clean_date = row[0].replace(".", "/").strip()
                     draws_list.append({
                         "date": clean_date,
@@ -632,6 +634,7 @@ def api_live_chance_board():
         except Exception:
             pass
     return jsonify({"status": "ok", "draws": draws_list})
+    
 # --- BLOCK 7 ---
 ADMIN_PANEL_PASS = os.environ.get("ADMIN_PASS", "8493")
 ADMIN_MEMORY_CACHE = []
