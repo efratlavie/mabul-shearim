@@ -5522,6 +5522,56 @@ window.vipMoveTop();
     }, true);
   })();
 </script>
+    <!-- === TRANSPARENT HEADER & DIRECT RED BACKGROUND INTEGRATION === -->
+<style>
+  /* 1. העלמת הקובייה השחורה החיצונית מסביב לכפתורים והפיכתה לשקופה על הרקע האדום */
+  #ms-royal-shell,
+  .ms-royal-wrapper {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding-top: 4px !important;
+  }
+
+  /* 2. חיזוק ההצללה של כותרת הכתר והטקסט כך שיבלטו ביוקרה ישירות על הרקע האדום */
+  .ms-royal-crown-banner {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .ms-royal-title-text {
+    filter: drop-shadow(0 3px 0 #2b1d00) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.95)) !important;
+  }
+</style>
+
+<script>
+  (function hideTopBlackBar() {
+    function removeDuplicateTopBlackBanner() {
+      // הסתרת הפס השחור העליון הכפול "WINNER & CHANCE" שנמצא מעל המעטפת הראשית
+      document.querySelectorAll('div, header, nav, section').forEach(el => {
+        if (el.id === 'ms-royal-shell' || el.closest('#ms-royal-shell') || el.contains(document.getElementById('ms-royal-shell'))) {
+          return;
+        }
+        const txt = (el.textContent || '').trim();
+        if (txt === 'WINNER & CHANCE' && el.offsetHeight > 30 && el.offsetHeight < 140) {
+          el.style.setProperty('display', 'none', 'important');
+        }
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', removeDuplicateTopBlackBanner);
+    } else {
+      removeDuplicateTopBlackBanner();
+    }
+    window.addEventListener('load', () => {
+      removeDuplicateTopBlackBanner();
+      setTimeout(removeDuplicateTopBlackBanner, 250);
+    });
+  })();
+</script>
+    
     
     
     
