@@ -4457,6 +4457,244 @@ window.vipMoveTop();
     box-shadow: none !important;
   }
 </style>
+    <!-- === ROYAL 3D DESIGN PART 1: STYLE === -->
+<style>
+  #cat-chance-sages, #btn-nav-sages {
+    display: none !important;
+  }
+  .ms-royal-wrapper {
+    max-width: 480px !important;
+    width: calc(100% - 16px) !important;
+    margin: 12px auto 16px auto !important;
+    padding: 16px 12px 14px 12px !important;
+    background: radial-gradient(circle at 50% 0%, #262b38 0%, #090b10 85%) !important;
+    border: 2.5px solid #e5b842 !important;
+    border-radius: 26px !important;
+    box-shadow: 0 8px 0 #5c4308, 0 18px 36px rgba(0,0,0,0.95), inset 0 0 22px rgba(255,215,0,0.25) !important;
+    direction: rtl !important;
+    box-sizing: border-box !important;
+  }
+  .ms-royal-crown-banner {
+    text-align: center !important;
+    padding: 4px 0 12px 0 !important;
+  }
+  .ms-royal-crown-icon {
+    font-size: 26px !important;
+    display: block !important;
+    line-height: 1 !important;
+    filter: drop-shadow(0 2px 6px rgba(255,215,0,0.8)) !important;
+  }
+  .ms-royal-title-text {
+    font-size: 21px !important;
+    font-weight: 900 !important;
+    background: linear-gradient(180deg, #fff6b3 0%, #ffd700 45%, #b8860b 100%) !important;
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,0.95)) !important;
+    display: inline-block !important;
+    margin-top: 2px !important;
+  }
+  .ms-royal-hero-pair {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px !important;
+    margin-bottom: 11px !important;
+  }
+  .ms-hero-winner-btn {
+    background: linear-gradient(180deg, #323846 0%, #14171f 50%, #07080c 100%) !important;
+    color: #ffffff !important;
+    border: 2.5px solid #e5b842 !important;
+    border-radius: 999px !important;
+    padding: 10px 8px !important;
+    font-size: 17px !important;
+    font-weight: 900 !important;
+    box-shadow: 0 4px 0 #5c4308, 0 6px 14px rgba(0,0,0,0.8), inset 0 2px 2px rgba(255,255,255,0.4) !important;
+    cursor: pointer !important;
+  }
+  .ms-hero-chance-btn {
+    background: linear-gradient(180deg, #c62828 0%, #7f0000 55%, #4a0000 100%) !important;
+    color: #ffffff !important;
+    border: 2.5px solid #e5b842 !important;
+    border-radius: 999px !important;
+    padding: 10px 8px !important;
+    font-size: 17px !important;
+    font-weight: 900 !important;
+    box-shadow: 0 4px 0 #5c4308, 0 6px 14px rgba(0,0,0,0.8), inset 0 2px 2px rgba(255,255,255,0.4) !important;
+    cursor: pointer !important;
+  }
+  .ms-clean-nav {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  .ms-clean-nav .ms-tab-btn {
+    background: linear-gradient(180deg, #2d3342 0%, #141821 52%, #080a0f 100%) !important;
+    color: #ffffff !important;
+    border: 2px solid #d4af37 !important;
+    border-radius: 999px !important;
+    padding: 7px 10px !important;
+    font-weight: 900 !important;
+    font-size: 12.5px !important;
+    line-height: 1.2 !important;
+    box-shadow: 0 3px 0 #5c4308, 0 5px 10px rgba(0,0,0,0.8), inset 0 1px 1px rgba(255,255,255,0.35) !important;
+    cursor: pointer !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    min-height: 42px !important;
+    text-align: right !important;
+  }
+  .ms-clean-nav .ms-tab-btn.active-tab {
+    background: linear-gradient(180deg, #fff099 0%, #d4af37 50%, #8f680c 100%) !important;
+    color: #111111 !important;
+    border-color: #ffffff !important;
+    box-shadow: 0 3px 0 #4d3604, 0 0 14px rgba(255,215,0,0.7) !important;
+  }
+  .ms-clean-nav .ms-tab-btn.ms-full-span {
+    grid-column: 1 / -1 !important;
+  }
+  .ms-btn-pill-badge {
+    width: 24px !important;
+    height: 24px !important;
+    border-radius: 50% !important;
+    background: radial-gradient(circle at 30% 30%, #ffffff, #cbd5e1) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 14px !important;
+    flex-shrink: 0 !important;
+  }
+  .ms-c3-blank-row span span,
+  .ms-c3-blank-row div div div,
+  .ms-c3-blank-row button span,
+  .ms-c3-blank-row i,
+  .ms-c3-blank-row em,
+  .ms-c3-blank-row hr {
+    display: none !important;
+    opacity: 0 !important;
+  }
+  .ms-c3-blank-row button,
+  .ms-c3-blank-row [class*="card"],
+  .ms-c3-blank-row [class*="cell"],
+  .ms-c3-blank-row [class*="box"] {
+    background: #ffffff !important;
+    color: #111827 !important;
+    border: 1.5px solid #cbd5e1 !important;
+    box-shadow: none !important;
+  }
+</style>
+    <!-- === ROYAL 3D DESIGN PART 2: SCRIPT === -->
+<script>
+  (function applyFinalRoyalDesignAndCleanSections() {
+    const MENU_ITEMS = [
+      { match: ['מבול שערים'], label: 'מבול שערים - ווינר', icon: '⚽', order: 1 },
+      { match: ['צ\'אנס ורב', 'המלצות חינמיות'], label: 'המלצות חינמיות לפי ימים', icon: '📅', order: 2 },
+      { match: ['VIP', 'המלצות VIP'], exclude: ['גירוד'], label: 'המלצות VIP למנויים', icon: '👑', order: 3 },
+      { match: ['קהילה', 'צ\'אט הצ\'אנס'], label: 'צ\'אט הצ\'אנס', icon: '💬', order: 4 },
+      { match: ['גירוד'], label: 'כרטיס גירוד זהב (VIP)', icon: '🎫', order: 5 },
+      { match: ['בעל האתר'], label: 'פניה לבעל האתר', icon: '✉️', order: 6 },
+      { match: ['הורד', 'אנדרואיד', 'אפליקציה'], label: 'הורדה לאנדרואיד', icon: '📲', order: 7, full: true }
+    ];
+
+    function updateAll() {
+      const sagesPanel = document.getElementById('cat-chance-sages');
+      if (sagesPanel) sagesPanel.style.setProperty('display', 'none', 'important');
+      const sagesBtn = document.getElementById('btn-nav-sages');
+      if (sagesBtn) sagesBtn.remove();
+
+      const nav = document.querySelector('.ms-clean-nav');
+      if (!nav) return;
+
+      let shell = document.getElementById('ms-royal-shell');
+      if (!shell) {
+        shell = document.createElement('div');
+        shell.id = 'ms-royal-shell';
+        shell.className = 'ms-royal-wrapper';
+        shell.innerHTML = `
+          <div class="ms-royal-crown-banner">
+            <span class="ms-royal-crown-icon">👑</span>
+            <span class="ms-royal-title-text">⚽ 🏆 WINNER &amp; CHANCE 🏆 ⚽</span>
+          </div>
+          <div class="ms-royal-hero-pair">
+            <button type="button" id="ms-hero-win" class="ms-hero-winner-btn">ווינר</button>
+            <button type="button" id="ms-hero-chn" class="ms-hero-chance-btn">צ'אנס</button>
+          </div>
+        `;
+        nav.parentNode.insertBefore(shell, nav);
+        shell.appendChild(nav);
+
+        const oldHeader = document.querySelector('header');
+        if (oldHeader && !oldHeader.contains(shell)) oldHeader.style.display = 'none';
+
+        document.getElementById('ms-hero-win').onclick = () => {
+          const b = Array.from(nav.querySelectorAll('.ms-tab-btn')).find(x => x.textContent.includes('מבול שערים'));
+          if (b) b.click();
+        };
+        document.getElementById('ms-hero-chn').onclick = () => {
+          const b = Array.from(nav.querySelectorAll('.ms-tab-btn')).find(x => x.textContent.includes('המלצות חינמיות'));
+          if (b) b.click();
+        };
+      }
+
+      Array.from(nav.querySelectorAll('.ms-tab-btn')).forEach(btn => {
+        const raw = (btn.textContent || '').trim();
+        if (raw.includes('חכמי הצ\'אנס')) { btn.remove(); return; }
+        if (btn.dataset.royalStyled === '1') return;
+
+        const cfg = MENU_ITEMS.find(c =>
+          c.match.some(m => raw.includes(m)) && !(c.exclude && c.exclude.some(ex => raw.includes(ex)))
+        );
+        if (cfg) {
+          btn.style.order = String(cfg.order);
+          if (cfg.full) btn.classList.add('ms-full-span');
+          btn.innerHTML = `<span style="flex:1;">${cfg.label}</span><span class="ms-btn-pill-badge">${cfg.icon}</span>`;
+          btn.dataset.royalStyled = '1';
+        }
+      });
+
+      document.querySelectorAll('h1, h2, h3, div, span').forEach(el => {
+        if (el.children.length === 0 && el.textContent && el.textContent.includes('חדר קהילה')) {
+          el.textContent = el.textContent.replace('חדר קהילה פעיל 24/7', 'צ\'אט הצ\'אנס פעיל 24/7').replace('חדר קהילה', 'צ\'אט הצ\'אנס');
+        }
+      });
+
+      const chancePanel = Array.from(document.querySelectorAll('section, div')).find(el =>
+        (el.textContent || '').includes('המלצות לפי יום') && (el.textContent || '').includes('צירופים רגילים מומלצים') && !(el.textContent || '').includes('תוכניית ווינר')
+      );
+      if (chancePanel) {
+        const topSubMenu = document.getElementById('ms-top-chance-menu-placed');
+        if (topSubMenu) topSubMenu.style.setProperty('display', 'none', 'important');
+
+        chancePanel.querySelectorAll('button, div').forEach(el => {
+          const t = (el.textContent || '').trim();
+          const hideBtn = el.tagName === 'BUTTON' && (t.includes('טופס כחול') || t.includes('טופס ירוק') || t.includes('שליפה אקראית'));
+          const hideTitle = el.children.length <= 2 && (t.includes('רב-צ\'אנס רגיל (טופס כחול)') || t.includes('צ\'אנס שיטות (טופס ירוק)'));
+          if (hideBtn || hideTitle) {
+            el.style.setProperty('display', 'none', 'important');
+          }
+        });
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', updateAll);
+    } else {
+      updateAll();
+    }
+    window.addEventListener('load', () => {
+      updateAll();
+      setTimeout(updateAll, 250);
+    });
+    document.addEventListener('click', () => setTimeout(updateAll, 80));
+  })();
+</script>
     
     
 </body>
