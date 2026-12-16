@@ -4217,199 +4217,50 @@ window.vipMoveTop();
     }
   })();
 </script>
-<!-- === GUARANTEED LIVE CHAT + DIRECT PHOTO UPLOADER === -->
+<!-- === DIRECT CHAT LIVE POLLING & INSTANT PHOTO UPLOAD === -->
 <script>
-  (function guaranteedChatFix() {
-    let lastSig = '';
+  (function initDirectChatSystem() {
+    let lastHash = '';
 
-    function getSendBtn() {
-      return Array.from(document.querySelectorAll('button')).find(b =>
-        (b.textContent || '').includes('שלח') && b.offsetParent !== null
-      );
+    // 1. איתור תיבת ההודעות הראשית שנמצאת מעל chat-emoji-bar
+    function getMessagesContainer() {
+      const emojiBar = document.getElementById('chat-emoji-bar');
+      if (!emojiBar || !emojiBar.parentElement) return null;
+      return Array.from(emojiBar.parentElement.children).find(el =>
+        el !== emojiBar &&
+        !el.classList.contains('chat-input-area') &&
+        !el.querySelector('input') &&
+        el.offsetHeight >= 120
+      ) || null;
     }
 
-    function getChatInput() {
-      const sendBtn = getSendBtn();
-      if (!sendBtn) return null;
-      const box = sendBtn.parentElement;
-      return box ? box.querySelector('input, textarea') : null;
-    }
-
-    function getNickValue() {
-      const chatInp = getChatInput();
-      const nickInp = Array.from(document.querySelectorAll('input')).find(i =>
-        i !== chatInp && i.offsetParent !== null && i.value && i.value.trim().length > 0 && i.value.trim().length <= 22
-      );
-      return nickInp ? nickInp.value.trim() : 'אורח';
-    }
-
-    // 1. כפתור העלאת תמונה שממוקם ישירות מעל כפתור "שלח ◄" ושולח מיד בלחיצה
-    function ensurePhotoButton() {
-      const sendBtn = getSendBtn();
-      if (!sendBtn || document.getElementById('ms-guaranteed-photo-bar')) return;
-
-      const bar = document.createElement('div');
-      bar.id = 'ms-guaranteed-photo-bar';
-      bar.style.cssText = 'display:flex; align-items:center; gap:8px; margin:6px 0; flex-wrap:wrap; direction:rtl; width:100%;';
-      bar.innerHTML = `
-        <input type="file" id="ms-g-file" accept="image/*" style="display:none;">
-        <button type="button" id="ms-g-btn" style="background:linear-gradient(180deg,#ffe066,#d4af37); color:#111; border:none; border-radius:10px; padding:7px 14px; font-weight:900; font-size:13px; cursor:pointer; box-shadow:0 3px 0 #6e500a;">
-          📸 העלה ושלח טופס צ'אנס / תמונה
-        </button>
-        <span id="ms-g-status" style="font-size:12px; color:#ffd700; font-weight:bold;"></span>
-      `;
-
-      sendBtn.parentElement.insertAdjacentElement('beforebegin', bar);
-
-      const fileEl = document.getElementById('ms-g-file');
-      const btnEl = document.getElementById('ms-g-btn');
-      const statusEl = document.getElementById('ms-g-status');
-
-      btnEl.onclick = () => fileEl.click();
-
-      fileEl.onchange = function() {
-        const file = this.files && this.files[0];
-        if (!file) return;
-        statusEl.textContent = '⏳ מעלה תמונה...';
-
-        const reader = new FileReader();
-        reader.onload = function(ev) {
-          const img = new Image();
-          img.onload = async function() {
-            const c = document.createElement('canvas');
-            const scale = img.width > 720 ? (720 / img.width) : 1;
-            c.width = Math.round(img.width * scale);
-            c.height = Math.round(img.height * scale);
-            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-            const b64 = c.toDataURL('image/jpeg', 0.78);
-
-            const chatInp = getChatInput();
-            const caption = (chatInp && chatInp.value.trim()) ? chatInp.value.trim() : "📸 העלה טופס צ'אנס לחברים:";
-            const nick = getNickValue();
-            const color = localStorage.getItem('ms_chat_user_color') || '#ffd700';
-
-            try {
-              const res = await fetch('/api/chat/send', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ nick, text: caption, color, image: b64 })
-              });
-              const data = await res.json();
-              if (data.ok) {
-                if (chatInp) chatInp.value = '';
-                statusEl.textContent = '✅ נשלח לכולם!';
-                setTimeout(() => { statusEl.textContent = ''; }, 2500);
-                lastSig = '';
-                refreshChatNow();
-              } else {
-                statusEl.textContent = '🚫 ' + (data.error || 'התמונה נחסמה');
-              }
-            } catch (e) {
-              statusEl.textContent = '⚠️ תקלה בשליחה';
-            }
-            fileEl.value = '';
-          };
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
-      };
-    }
-
-    // 2. רענון אוטומטי חי של הצ'אט כל 2.5 שניות + הצגת תמונות ותשובות הבוט לכולם
-    async function refreshChatNow() {
-      const sendBtn = getSendBtn();
-      if (!sendBtn) return;
-
-      try {
-        const res = await fetch('/api/chat/state?nick=' + encodeURIComponent(getNickValue()));
-        const data = await res.json();
-        if (!data || !Array.isArray(data.messages)) return;
-
-        // איתור תיבת ההודעות שמעל אזור הכתיבה
-        let container = sendBtn.parentElement;
-        let msgArea = null;
-        while (container && container !== document.body) {
-          msgArea = Array.from(container.querySelectorAll('div')).find(d =>
-            d.offsetHeight >= 140 && !d.contains(sendBtn) && (d.scrollHeight > d.clientHeight || d.children.length >= 1)
-          );
-          if (msgArea) break;
-          container = container.parentElement;
-        }
-        if (!msgArea) return;
-
-        const sig = data.messages.map(m => m.id + '_' + (m.image ? '1' : '0')).join('|');
-        if (sig === lastSig) return;
-        lastSig = sig;
-
-        msgArea.innerHTML = data.messages.map(m => {
-          const isBot = Boolean(m.is_bot);
-          const col = m.color || (isBot ? '#ffd700' : '#4cc9f0');
-          const imgHtml = (m.image && m.image.startsWith('data:image/'))
-            ? `<div style="margin-top:7px;"><img src="${m.image}" alt="טופס צ'אנס" style="max-width:100%; max-height:240px; border-radius:10px; border:1.5px solid #ffd700; cursor:pointer; display:block;" onclick="window.open(this.src, '_blank')"></div>`
-            : '';
-          return `
-            <div style="background:${isBot ? '#1b1a14' : '#161b26'}; border:1.5px solid ${isBot ? '#d4af37' : 'rgba(139,92,246,0.45)'}; border-radius:14px; padding:10px 13px; margin-bottom:8px; color:#fff; text-align:right; direction:rtl;">
-              <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:900; margin-bottom:4px;">
-                <span style="color:${col};">${m.nick || 'אורח'}</span>
-                <span style="color:#94a3b8; font-weight:normal;">${m.time || ''}</span>
-              </div>
-              <div style="font-size:14px; line-height:1.5; white-space:pre-wrap; word-break:break-word;">${m.text || ''}</div>
-              ${imgHtml}
-            </div>
-          `;
-        }).join('');
-
-        msgArea.scrollTop = msgArea.scrollHeight + 600;
-      } catch (e) {}
-    }
-
-    setInterval(() => {
-      ensurePhotoButton();
-      refreshChatNow();
-    }, 2500);
-
-    document.addEventListener('click', (e) => {
-      if ((e.target.textContent || '').includes('שלח') || (e.target.textContent || '').includes('קהילה')) {
-        setTimeout(() => { ensurePhotoButton(); refreshChatNow(); }, 350);
-        setTimeout(refreshChatNow, 2200);
-        setTimeout(refreshChatNow, 4500);
-      }
-    });
-  })();
-</script>
-    <!-- === REAL-TIME AUTO-SYNC CHAT BOX (NO REFRESH NEEDED) === -->
-<script>
-  (function forceLiveChatBoxSync() {
-    let lastJsonHash = '';
-
-    function findRealMessagesBox() {
-      const allDivs = Array.from(document.querySelectorAll('div'));
-      const candidates = allDivs.filter(d => {
-        if (d.querySelector('input, textarea')) return false;
-        const txt = d.textContent || '';
-        return txt.includes('בוט הקהילה (24/7)') && d.offsetHeight >= 150 && d.offsetHeight <= 650;
-      });
-      // בוחרים את תיבת הגלילה הפנימית ביותר שמכילה את הבועות
-      return candidates[candidates.length - 1] || candidates[0] || null;
-    }
-
-    async function livePullAndRender() {
-      const box = findRealMessagesBox();
+    // 2. רענון אוטומטי חי כל 2 שניות (מציג הודעות, בוט ותמונות בלי לרענן דף!)
+    async function pollChatMessages() {
+      const box = getMessagesContainer();
       if (!box || box.offsetParent === null) return;
 
+      const nickInp = Array.from(document.querySelectorAll('input')).find(i =>
+        i.id !== 'chat-text-input' && i.type !== 'file' && i.value && i.value.trim().length <= 22
+      );
+      const nick = nickInp ? nickInp.value.trim() : 'אורח';
+
       try {
-        const res = await fetch('/api/chat/state?_t=' + Date.now(), { cache: 'no-store' });
+        const res = await fetch('/api/chat/state?nick=' + encodeURIComponent(nick) + '&_t=' + Date.now(), { cache: 'no-store' });
         const data = await res.json();
         if (!data || !Array.isArray(data.messages)) return;
 
-        const hash = data.messages.map(m => String(m.id) + ':' + (m.image ? 'img' : 'txt')).join('|');
-        if (hash === lastJsonHash) return;
-        lastJsonHash = hash;
+        const sig = data.messages.map(m => String(m.id) + '_' + (m.image ? '1' : '0')).join('|');
+        if (sig === lastHash) return;
+        lastHash = sig;
 
         box.innerHTML = data.messages.map(m => {
           const isBot = Boolean(m.is_bot);
           const col = m.color || (isBot ? '#ffd700' : '#4cc9f0');
-          const imgBlock = (m.image && m.image.startsWith('data:image/'))
+          let txt = String(m.text || '');
+          if (txt.toLowerCase().includes('fakepath')) {
+            txt = "📸 העלה טופס צ'אנס לחברים:";
+          }
+          const imgHtml = (m.image && m.image.startsWith('data:image/'))
             ? `<div style="margin-top:8px;"><img src="${m.image}" alt="טופס צ'אנס" style="max-width:100%; max-height:260px; border-radius:10px; border:1.5px solid #ffd700; cursor:pointer; display:block;" onclick="window.open(this.src, '_blank')"></div>`
             : '';
 
@@ -4419,141 +4270,39 @@ window.vipMoveTop();
                 <span style="color:${col};">${m.nick || 'אורח'}</span>
                 <span style="color:#94a3b8; font-weight:normal;">${m.time || ''}</span>
               </div>
-              <div style="font-size:14px; line-height:1.5; white-space:pre-wrap; word-break:break-word;">${m.text || ''}</div>
-              ${imgBlock}
-            </div>
-          `;
-        }).join('');
-
-        box.scrollTop = box.scrollHeight + 800;
-      } catch (e) {}
-    }
-
-    // בדיקה אוטומטית כל 2 שניות ללא קשר לטיימרים קודמים
-    setInterval(livePullAndRender, 2000);
-
-    // רענון מיידי אחרי שליחת הודעה או תמונה
-    document.addEventListener('click', (e) => {
-      if ((e.target.textContent || '').includes('שלח')) {
-        setTimeout(livePullAndRender, 400);
-        setTimeout(livePullAndRender, 1800);
-        setTimeout(livePullAndRender, 3500);
-        setTimeout(livePullAndRender, 5500);
-      }
-    });
-  })();
-</script>
-    <!-- === PERFECT LIVE CHAT ENGINE (AUTO-SCROLL + BOT + CLEAN PHOTO CAPTION) === -->
-<script>
-  (function perfectLiveChatSystem() {
-    let lastRenderedCount = 0;
-    let lastMsgId = '';
-
-    // 1. איתור קבוע של תיבת ההודעות הראשית (לפי המיקום שלה מעל שורת הכתיבה, בלי תלות בטקסט זמני!)
-    function getChatScrollContainer() {
-      const sendBtn = Array.from(document.querySelectorAll('button')).find(b =>
-        (b.textContent || '').includes('שלח') && b.offsetParent !== null
-      );
-      if (!sendBtn) return null;
-
-      let parent = sendBtn.parentElement;
-      while (parent && parent !== document.body) {
-        // מחפשים את האזור הגבוה שמעל סרגל הכלים והקלט
-        const candidates = Array.from(parent.querySelectorAll('div')).filter(div =>
-          !div.contains(sendBtn) &&
-          !div.querySelector('input, textarea') &&
-          div.offsetHeight >= 180 &&
-          div.offsetWidth >= 240
-        );
-        if (candidates.length > 0) {
-          // בוחרים את תיבת הגלילה הראשית (החיצונית מבין התיבות הפנימיות שמכילה את כל הבועות)
-          return candidates[0];
-        }
-        parent = parent.parentElement;
-      }
-      return null;
-    }
-
-    // 2. רענון חי כל 2 שניות: מושך הודעות חדשות, תשובות בוט ותמונות, ומקפיץ אוטומטית לתחתית!
-    async function pollAndRenderChat() {
-      const box = getChatScrollContainer();
-      if (!box) return;
-
-      try {
-        const res = await fetch('/api/chat/state?_nocache=' + Date.now(), { cache: 'no-store' });
-        const data = await res.json();
-        if (!data || !Array.isArray(data.messages)) return;
-
-        const newest = data.messages[data.messages.length - 1];
-        const newestId = newest ? String(newest.id) : '';
-        if (data.messages.length === lastRenderedCount && newestId === lastMsgId) {
-          return;
-        }
-        lastRenderedCount = data.messages.length;
-        lastMsgId = newestId;
-
-        box.style.setProperty('overflow-y', 'auto', 'important');
-        box.style.setProperty('display', 'flex', 'important');
-        box.style.setProperty('flex-direction', 'column', 'important');
-
-        box.innerHTML = data.messages.map(m => {
-          const isBot = Boolean(m.is_bot);
-          const col = m.color || (isBot ? '#ffd700' : '#4cc9f0');
-          // ניקוי מוחלט של C:\fakepath אם השתרבב בטעות
-          let cleanText = String(m.text || '');
-          if (cleanText.toLowerCase().includes('fakepath')) {
-            cleanText = "📸 העלה טופס צ'אנס לחברים:";
-          }
-
-          const imgHtml = (m.image && m.image.startsWith('data:image/'))
-            ? `<div style="margin-top:8px;"><img src="${m.image}" alt="טופס צ'אנס" style="max-width:100%; max-height:260px; border-radius:10px; border:1.5px solid #ffd700; cursor:pointer; display:block;" onclick="window.open(this.src, '_blank')"></div>`
-            : '';
-
-          return `
-            <div style="background:${isBot ? '#1b1a14' : '#161b26'}; border:1.5px solid ${isBot ? '#d4af37' : 'rgba(139,92,246,0.5)'}; border-radius:14px; padding:10px 13px; margin-bottom:8px; color:#fff; text-align:right; direction:rtl; flex-shrink:0;">
-              <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:900; margin-bottom:4px;">
-                <span style="color:${col};">${m.nick || 'אורח'}</span>
-                <span style="color:#94a3b8; font-weight:normal;">${m.time || ''}</span>
-              </div>
-              <div style="font-size:14px; line-height:1.5; white-space:pre-wrap; word-break:break-word;">${cleanText}</div>
+              <div style="font-size:14px; line-height:1.5; white-space:pre-wrap; word-break:break-word;">${txt}</div>
               ${imgHtml}
             </div>
           `;
         }).join('');
 
-        // גלילה אוטומטית לתחתית מיד וגם אחרי טעינת התמונה
         box.scrollTop = box.scrollHeight + 1000;
-        setTimeout(() => { box.scrollTop = box.scrollHeight + 1000; }, 150);
+        setTimeout(() => { box.scrollTop = box.scrollHeight + 1000; }, 120);
       } catch (e) {}
     }
 
-    // 3. כפתור העלאת תמונה נקי מעל "שלח" (ללא fakepath)
-    function mountCleanPhotoBtn() {
-      const sendBtn = Array.from(document.querySelectorAll('button')).find(b =>
-        (b.textContent || '').includes('שלח') && b.offsetParent !== null
-      );
-      if (!sendBtn || document.getElementById('ms-clean-photo-bar')) return;
+    // 3. כפתור העלאת תמונה ממוקם ישירות מעל chat-input-area (ללא fakepath וללא צורך בטקסט)
+    function mountPhotoButton() {
+      const inputArea = document.querySelector('.chat-input-area');
+      if (!inputArea || document.getElementById('ms-direct-photo-row')) return;
 
-      const oldBar = document.getElementById('ms-guaranteed-photo-bar');
-      if (oldBar) oldBar.remove();
-
-      const bar = document.createElement('div');
-      bar.id = 'ms-clean-photo-bar';
-      bar.style.cssText = 'display:flex; align-items:center; gap:8px; margin:6px 0; flex-wrap:wrap; direction:rtl; width:100%;';
-      bar.innerHTML = `
-        <input type="file" id="ms-clean-pic-inp" accept="image/*" style="display:none;">
-        <button type="button" id="ms-clean-pic-btn" style="background:linear-gradient(180deg,#ffe066,#d4af37); color:#111; border:none; border-radius:10px; padding:7px 14px; font-weight:900; font-size:13px; cursor:pointer; box-shadow:0 3px 0 #6e500a;">
+      const row = document.createElement('div');
+      row.id = 'ms-direct-photo-row';
+      row.style.cssText = 'display:flex; align-items:center; gap:8px; margin:6px 0; direction:rtl; width:100%;';
+      row.innerHTML = `
+        <input type="file" id="ms-direct-file-inp" accept="image/*" style="display:none;">
+        <button type="button" id="ms-direct-photo-btn" style="background:linear-gradient(180deg,#ffe066,#d4af37); color:#111; border:none; border-radius:10px; padding:7px 14px; font-weight:900; font-size:13px; cursor:pointer; box-shadow:0 3px 0 #6e500a;">
           📸 העלה ושלח טופס צ'אנס / תמונה
         </button>
-        <span id="ms-clean-pic-status" style="font-size:12px; color:#ffd700; font-weight:bold;"></span>
+        <span id="ms-direct-photo-status" style="font-size:12px; color:#ffd700; font-weight:bold;"></span>
       `;
-      sendBtn.parentElement.insertAdjacentElement('beforebegin', bar);
+      inputArea.insertAdjacentElement('beforebegin', row);
 
-      const fileInp = document.getElementById('ms-clean-pic-inp');
-      const picBtn = document.getElementById('ms-clean-pic-btn');
-      const statusTxt = document.getElementById('ms-clean-pic-status');
+      const fileInp = document.getElementById('ms-direct-file-inp');
+      const btn = document.getElementById('ms-direct-photo-btn');
+      const statusTxt = document.getElementById('ms-direct-photo-status');
 
-      picBtn.onclick = () => fileInp.click();
+      btn.onclick = () => fileInp.click();
 
       fileInp.onchange = function() {
         const file = this.files && this.files[0];
@@ -4571,14 +4320,14 @@ window.vipMoveTop();
             c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
             const b64 = c.toDataURL('image/jpeg', 0.78);
 
-            const chatInp = sendBtn.parentElement.querySelector('input, textarea');
-            let userText = chatInp ? chatInp.value.trim() : '';
-            if (!userText || userText.toLowerCase().includes('fakepath')) {
-              userText = "📸 העלה טופס צ'אנס לחברים:";
+            const textInp = document.getElementById('chat-text-input');
+            let caption = textInp ? textInp.value.trim() : '';
+            if (!caption || caption.toLowerCase().includes('fakepath')) {
+              caption = "📸 העלה טופס צ'אנס לחברים:";
             }
 
             const nickInp = Array.from(document.querySelectorAll('input')).find(i =>
-              i !== chatInp && i.offsetParent !== null && i.value && i.value.trim().length > 0 && i.value.trim().length <= 22
+              i.id !== 'chat-text-input' && i.type !== 'file' && i.value && i.value.trim().length <= 22
             );
             const nick = nickInp ? nickInp.value.trim() : 'אורח';
             const color = localStorage.getItem('ms_chat_user_color') || '#ffd700';
@@ -4587,20 +4336,20 @@ window.vipMoveTop();
               const r = await fetch('/api/chat/send', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ nick, text: userText, color, image: b64 })
+                body: JSON.stringify({ nick, text: caption, color, image: b64 })
               });
               const out = await r.json();
               if (out.ok) {
-                if (chatInp) chatInp.value = '';
-                statusTxt.textContent = '✅ התמונה נשלחה!';
+                if (textInp) textInp.value = '';
+                statusTxt.textContent = '✅ נשלח לכולם!';
                 setTimeout(() => { statusTxt.textContent = ''; }, 2000);
-                lastRenderedCount = 0;
-                pollAndRenderChat();
+                lastHash = '';
+                pollChatMessages();
               } else {
                 statusTxt.textContent = '🚫 ' + (out.error || 'התמונה נחסמה');
               }
             } catch (e) {
-              statusTxt.textContent = '⚠️ תקלה בשליחה';
+              statusTxt.textContent = '⚠️ תקלה בהעלאה';
             }
             fileInp.value = '';
           };
@@ -4610,24 +4359,26 @@ window.vipMoveTop();
       };
     }
 
-    // הפעלה רציפה כל 2 שניות ללא עצירה
-    setInterval(() => {
-      mountCleanPhotoBtn();
-      pollAndRenderChat();
-    }, 2000);
+    // 4. חיבור ישיר לפונקציית sendChatMessage() המקורית שלך כדי שכל לחיצה על "שלח" תרענן מיד את המסך
+    const origSend = window.sendChatMessage;
+    if (typeof origSend === 'function') {
+      window.sendChatMessage = async function() {
+        await origSend.apply(this, arguments);
+        setTimeout(() => { lastHash = ''; pollChatMessages(); }, 350);
+        setTimeout(() => { lastHash = ''; pollChatMessages(); }, 1800);
+        setTimeout(() => { lastHash = ''; pollChatMessages(); }, 3800);
+        setTimeout(() => { lastHash = ''; pollChatMessages(); }, 6000);
+      };
+    }
 
-    // רענון מיידי אחרי שליחת הודעה רגילה כדי שתשובת הבוט תופיע אוטומטית
-    document.addEventListener('click', (e) => {
-      if ((e.target.textContent || '').includes('שלח')) {
-        setTimeout(() => { lastRenderedCount = 0; pollAndRenderChat(); }, 350);
-        setTimeout(() => { lastRenderedCount = 0; pollAndRenderChat(); }, 1800);
-        setTimeout(() => { lastRenderedCount = 0; pollAndRenderChat(); }, 3800);
-        setTimeout(() => { lastRenderedCount = 0; pollAndRenderChat(); }, 6000);
-      }
-    });
+    setInterval(() => {
+      mountPhotoButton();
+      pollChatMessages();
+    }, 2000);
   })();
 </script>
     
+
     
 </body>
 </html>
