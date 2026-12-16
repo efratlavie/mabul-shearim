@@ -268,10 +268,15 @@ def api_chat_send():
     payload = request.get_json(silent=True) or {}
     nick = str(payload.get("nick", "")).strip()[:20] or "אורח"
     text = str(payload.get("text", "")).strip()[:400]
-    color = str(payload.get("color", "#4cc9f0")).strip()[:15]
+    color = str(payload.get("color", "#ffd700")).strip()[:20]
     font = str(payload.get("font", "modern")).strip()[:15]
-    if not text:
+    image = str(payload.get("image", "")).strip()
+    if len(image) > 2500000:
+        image = ""
+    if not text and not image:
         return jsonify({"ok": False, "error": "הודעה ריקה"}), 400
+    if not text and image:
+        text = "📸 העלה טופס צ'אנס לחברים:"
     with CHAT_LOCK:
         CHAT_MESSAGES = _prune_24h(CHAT_MESSAGES)
         ACTIVE_USERS[ip] = {"nick": nick, "last_seen": now_ts}
@@ -291,7 +296,7 @@ def api_chat_send():
             IP_VIOLATIONS[ip] = rec
             add_bot_message(f"המשתמש {nick} הגיע ל-6 הפרות תקנון ({violation}). ההודעה נמחקה והוא הושתק ל-24 שעות")
             return jsonify({"ok": False, "muted": True, "mute_seconds": 86400, "strikes": rec["strikes"]})
-        CHAT_MESSAGES.append({"id": int(now_ts * 1000) + len(CHAT_MESSAGES), "ts": now_ts, "ip": ip, "nick": nick, "color": color, "font": font, "text": text, "time": get_il_now().strftime("%H:%M"), "is_bot": False})
+        CHAT_MESSAGES.append({"id": int(now_ts * 1000) + len(CHAT_MESSAGES), "ts": now_ts, "ip": ip, "nick": nick, "color": color, "font": font, "text": text, "image": image, "time": get_il_now().strftime("%H:%M"), "is_bot": False})
         save_chat_messages(CHAT_MESSAGES)
     threading.Thread(target=async_bot_worker, args=(nick, text), daemon=True).start()
     return jsonify({"ok": True})
