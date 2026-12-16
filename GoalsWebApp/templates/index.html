@@ -3324,7 +3324,233 @@ window.vipMoveTop();
   });
 </script>
     
-    
+    <!-- === FULL RESTORE: ALL CATEGORY BUTTONS + CLEAN SWITCHER === -->
+<style>
+  html, body { overflow-anchor: none !important; }
+  .ms-hidden-section { display: none !important; }
+  .ms-clean-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin: 14px auto;
+    max-width: 960px;
+    padding: 0 10px;
+  }
+  .ms-tab-btn {
+    background: linear-gradient(180deg, #232a3b 0%, #121620 100%);
+    color: #ffd700;
+    border: 1.5px solid #d4af37;
+    border-radius: 14px;
+    padding: 10px 16px;
+    font-weight: 900;
+    font-size: 14px;
+    box-shadow: 0 4px 0 #07090d;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+  .ms-tab-btn.active-tab {
+    background: linear-gradient(180deg, #ffe066 0%, #d4af37 100%);
+    color: #111111;
+    border-color: #fff3b0;
+    box-shadow: 0 4px 0 #6e500a;
+  }
+  .ms-gold-chance-panel {
+    background: linear-gradient(165deg, #151a24 0%, #090b10 100%) !important;
+    border: 2px solid #d4af37 !important;
+    border-radius: 20px !important;
+    box-shadow: 0 8px 0 #6e500a, 0 18px 36px rgba(0,0,0,0.85) !important;
+    color: #ffffff !important;
+  }
+  .ms-gold-chance-header {
+    background: linear-gradient(180deg, #ffe066 0%, #d4af37 55%, #9e7614 100%) !important;
+    color: #111111 !important;
+    border: 1.5px solid #fff3b0 !important;
+    border-radius: 12px !important;
+    font-weight: 900 !important;
+  }
+  .ms-gold-chance-header * { color: #111111 !important; background: transparent !important; }
+  .ms-gold-chance-btn {
+    background: linear-gradient(180deg, #232a3b 0%, #121620 100%) !important;
+    color: #ffd700 !important;
+    border: 1.5px solid #d4af37 !important;
+    border-radius: 10px !important;
+    font-weight: 900 !important;
+  }
+  .ms-gold-chance-item {
+    background: #10141f !important;
+    color: #ffffff !important;
+    border: 1.5px solid rgba(212, 175, 55, 0.7) !important;
+    border-radius: 12px !important;
+  }
+</style>
+
+<script>
+  window.addEventListener('load', function() {
+    // 1. איתור הסרגל הקיים או יצירתו מתחת לכותרת הראשית WINNER & CHANCE
+    let nav = document.querySelector('.ms-clean-nav');
+    if (!nav) {
+      const sageBtn = document.getElementById('btn-nav-sages');
+      if (sageBtn && sageBtn.parentElement) {
+        nav = sageBtn.parentElement;
+        nav.classList.add('ms-clean-nav');
+      } else {
+        nav = document.createElement('div');
+        nav.className = 'ms-clean-nav';
+        const headerEl = document.querySelector('header') || document.body.firstElementChild;
+        if (headerEl) headerEl.insertAdjacentElement('afterend', nav);
+        else document.body.prepend(nav);
+      }
+    }
+
+    // 2. החזרת כל כפתורי הקטגוריות לסרגל העליון אם הם חסרים
+    const requiredButtons = [
+      { key: 'winner', label: '⚽ מבול שערים – ווינר' },
+      { key: 'chance', label: '🃏 צ\'אנס ורב-צ\'אנס' },
+      { key: 'chat',   label: '💬 חדר קהילה 24/7' },
+      { key: 'vip',    label: '👑 מועדון VIP' },
+      { key: 'sages',  label: '🧠 חכמי הצ\'אנס' }
+    ];
+
+    const firstExtraBtn = Array.from(nav.children).find(el => {
+      const t = (el.textContent || '').trim();
+      return t.includes('גירוד') || t.includes('בעל האתר') || t.includes('הורד');
+    });
+
+    requiredButtons.forEach(item => {
+      let existing = Array.from(nav.querySelectorAll('button')).find(b => {
+        const t = (b.textContent || '').trim();
+        return (item.key === 'winner' && t.includes('מבול שערים')) ||
+               (item.key === 'chance' && t.includes('צ\'אנס ורב')) ||
+               (item.key === 'chat'   && t.includes('קהילה')) ||
+               (item.key === 'vip'    && t.includes('VIP') && !t.includes('גירוד')) ||
+               (item.key === 'sages'  && t.includes('חכמי הצ\'אנס'));
+      });
+
+      if (!existing) {
+        existing = document.createElement('button');
+        existing.type = 'button';
+        existing.className = 'ms-tab-btn';
+        existing.textContent = item.label;
+        if (firstExtraBtn) nav.insertBefore(existing, firstExtraBtn);
+        else nav.appendChild(existing);
+      } else {
+        existing.classList.add('ms-tab-btn');
+      }
+
+      existing.onclick = function(e) {
+        e.preventDefault();
+        switchCategory(item.key);
+      };
+    });
+
+    // גם הכפתורים העליונים הגדולים ("צ'אנס" / "ווינר") יעבדו חלק
+    document.querySelectorAll('button, a').forEach(el => {
+      if (nav.contains(el)) return;
+      const t = (el.textContent || '').trim();
+      if (t === 'צ\'אנס') {
+        el.onclick = (e) => { e.preventDefault(); switchCategory('chance'); };
+      } else if (t === 'ווינר') {
+        el.onclick = (e) => { e.preventDefault(); switchCategory('winner'); };
+      }
+    });
+
+    // 3. איתור כל 5 הקטגוריות בדף
+    function getCategoryContainers() {
+      const sages = document.getElementById('cat-chance-sages');
+      const allDivs = Array.from(document.querySelectorAll('section, div')).filter(el => {
+        if (!el || el === document.body || el === sages) return false;
+        if (el.contains(nav) || nav.contains(el)) return false;
+        if (el.classList.contains('ms-modal-overlay') || el.id === 'modal-admin-panel') return false;
+        return true;
+      });
+
+      const findBox = (mustInclude, mustExclude) => {
+        const matches = allDivs.filter(el => {
+          const t = el.textContent || '';
+          return mustInclude.some(m => t.includes(m)) && !mustExclude.some(x => t.includes(x));
+        });
+        return matches.find(m => !matches.some(other => other !== m && m.contains(other))) || null;
+      };
+
+      return {
+        winner: findBox(['תוכניית ווינר', 'מידע על המשחק'], ['המלצות לפי יום', 'חדר קהילה פעיל 24/7', 'מועדון VIP — שיטות']),
+        chance: findBox(['המלצות לפי יום', 'רב-צ\'אנס רגיל (טופס כחול)'], ['תוכניית ווינר', 'חדר קהילה פעיל 24/7', 'מועדון VIP — שיטות']),
+        chat:   findBox(['חדר קהילה פעיל 24/7', 'הכניסה לחדר הקהילה מותרת'], ['תוכניית ווינר', 'המלצות לפי יום', 'מועדון VIP — שיטות']),
+        vip:    findBox(['מועדון VIP — שיטות', 'כניסה לשיטת VIP'], ['תוכניית ווינר', 'המלצות לפי יום', 'חדר קהילה פעיל 24/7']),
+        sages:  sages
+      };
+    }
+
+    function applyGoldChanceStyle(panel) {
+      if (!panel) return;
+      panel.classList.add('ms-gold-chance-panel');
+      panel.querySelectorAll('*').forEach(el => {
+        if (el.tagName === 'IMG' || el.tagName === 'SVG' || el.tagName === 'PATH') return;
+        const st = window.getComputedStyle(el);
+        const m = (st.backgroundColor || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/);
+        const trans = m && m[4] !== undefined && parseFloat(m[4]) === 0;
+        const r = m ? parseInt(m[1], 10) : 0, g = m ? parseInt(m[2], 10) : 0, b = m ? parseInt(m[3], 10) : 0;
+        const isBlue = m && !trans && (b > r + 20 && b > 85);
+        const isLight = m && !trans && (r > 185 && g > 195 && b > 205);
+
+        if (el.tagName === 'BUTTON') {
+          el.classList.toggle('ms-gold-chance-header', Boolean(isBlue));
+          el.classList.toggle('ms-gold-chance-btn', !isBlue);
+          return;
+        }
+        if (isBlue) el.classList.add('ms-gold-chance-header');
+        else if (isLight && el !== panel) el.classList.add('ms-gold-chance-item');
+
+        const cm = (st.color || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        if (cm && parseInt(cm[3], 10) > parseInt(cm[1], 10) + 25 && !el.closest('.ms-gold-chance-header')) {
+          el.style.setProperty('color', '#ffd700', 'important');
+        }
+      });
+    }
+
+    function switchCategory(targetKey) {
+      const boxes = getCategoryContainers();
+      Object.entries(boxes).forEach(([k, el]) => {
+        if (!el) return;
+        if (k === targetKey) {
+          let p = el;
+          while (p && p !== document.body) {
+            p.classList.remove('ms-hidden-section');
+            if (p.style.display === 'none') p.style.display = 'block';
+            p = p.parentElement;
+          }
+          el.classList.remove('ms-hidden-section');
+          el.style.setProperty('display', 'block', 'important');
+          el.style.setProperty('visibility', 'visible', 'important');
+          el.style.setProperty('opacity', '1', 'important');
+          if (k === 'chance') applyGoldChanceStyle(el);
+        } else {
+          el.classList.add('ms-hidden-section');
+          el.style.setProperty('display', 'none', 'important');
+        }
+      });
+
+      nav.querySelectorAll('.ms-tab-btn').forEach(b => {
+        const t = (b.textContent || '').trim();
+        const active =
+          (targetKey === 'winner' && t.includes('מבול שערים')) ||
+          (targetKey === 'chance' && t.includes('צ\'אנס ורב')) ||
+          (targetKey === 'chat'   && t.includes('קהילה')) ||
+          (targetKey === 'vip'    && t.includes('VIP') && !t.includes('גירוד')) ||
+          (targetKey === 'sages'  && t.includes('חכמי הצ\'אנס'));
+        b.classList.toggle('active-tab', active);
+      });
+
+      if (targetKey === 'sages' && typeof window.loadChanceSages === 'function') {
+        window.loadChanceSages();
+      }
+    }
+
+    // פתיחת צ'אנס ורב-צ'אנס כברירת מחדל בעיצוב שחור-זהב
+    switchCategory('chance');
+  });
+</script>
     
 </body>
 </html>
