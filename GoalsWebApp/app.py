@@ -959,6 +959,69 @@ def api_sent_chance_sage():
     _save_sages(items)
     return jsonify({"ok": True, "sent_count": new_cnt})
 
+# === STRICT RARE SCRATCH CARD ODDS (0.4% + MAX 1 WINNER PER 30 DAYS) ===
+SCRATCH_STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scratch_rare_lock.json")
+
+def _get_scratch_lock():
+    if os.path.exists(SCRATCH_STATE_FILE):
+        try:
+            with open(SCRATCH_STATE_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {"last_win_ts": 0, "ips": {}}
+
+def _save_scratch_lock(state):
+    try:
+        with open(SCRATCH_STATE_FILE, "w", encoding="utf-8") as f:
+            json.dump(state, f)
+    except Exception:
+        pass
+
+@app.route("/api/scratch/play", methods=["POST", "GET"])
+def api_strict_rare_scratch():
+    now_ts = time.time()
+    ip = request.headers.get("X-Forwarded-For", request.remote_addr or "0.0.0.0").split(",")[0].strip()
+    state = _get_scratch_lock()
+
+    # 1. הגבלת גירוד אחד ל-24 שעות לכל משתמש
+    last_ip_ts = float(state.get("ips", {}).get(ip, 0))
+    if (now_ts - last_ip_ts) < 86400:
+        return jsonify({
+            "ok": True,
+            "win": False,
+            "symbols": ["🍀", "⚽", "💎"],
+            "message": "כבר גירדת היום! נסה שוב בעוד 24 שעות."
+        })
+
+    state.setdefault("ips", {})[ip] = now_ts
+
+    # 2. תקרה קשיחה: מקסימום זוכה 1 ב-30 ימים + סיכוי נדיר של 1 ל-250 (0.4%)
+    thirty_days = 30 * 24 * 3600
+    can_ever_win = (now_ts - float(state.get("last_win_ts", 0))) >= thirty_days
+    is_jackpot = can_ever_win and (random.randint(1, 250) == 77)
+
+    if is_jackpot:
+        state["last_win_ts"] = now_ts
+        _save_scratch_lock(state)
+        vip_code = "VIP" + str(random.randint(1000, 9999))
+        return jsonify({
+            "ok": True,
+            "win": True,
+            "symbols": ["👑", "👑", "👑"],
+            "code": vip_code,
+            "message": f"מזל טוב! זכית בפרס הנדיר של החודש חינם למנויים — קוד גישה ל-VIP: {vip_code}"
+        })
+
+    _save_scratch_lock(state)
+    lose_sets = [["⚽", "🃏", "🍀"], ["💎", "⚽", "👑"], ["🃏", "👑", "🍀"], ["⚽", "💎", "🃏"]]
+    return jsonify({
+        "ok": True,
+        "win": False,
+        "symbols": random.choice(lose_sets),
+        "message": "לא זכית הפעם! נסה שוב מחר או הצטרף למנויי ה-VIP."
+    })
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port, threaded=True)
