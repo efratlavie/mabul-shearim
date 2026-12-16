@@ -5485,6 +5485,44 @@ window.vipMoveTop();
     setTimeout(renderStatsRow, 200);
   })();
 </script>
+    <!-- === CONNECT LIVE VISITS & DOWNLOADS COUNTER === -->
+<script>
+  (function connectRealSiteStats() {
+    async function hitStats(action) {
+      try {
+        const url = action ? `/api/site-stats?action=${action}&_t=${Date.now()}` : `/api/site-stats?_t=${Date.now()}`;
+        const res = await fetch(url, { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.ok) {
+          const vEl = document.getElementById('ms-stat-visits');
+          const dEl = document.getElementById('ms-stat-downloads');
+          if (vEl && data.visits !== undefined) vEl.textContent = Number(data.visits).toLocaleString();
+          if (dEl && data.downloads !== undefined) dEl.textContent = Number(data.downloads).toLocaleString();
+        }
+      } catch (e) {}
+    }
+
+    // ספירת כניסה אחת בכל טעינת דף ועדכון המספרים מיד
+    const countedThisTab = sessionStorage.getItem('ms_counted_visit');
+    if (!countedThisTab) {
+      sessionStorage.setItem('ms_counted_visit', '1');
+      hitStats('visit');
+    } else {
+      hitStats('');
+    }
+
+    // ספירת הורדה אמיתית בכל לחיצה על כפתור הורדה לאנדרואיד
+    document.addEventListener('click', function(e) {
+      const btn = e.target.closest('button, a');
+      if (!btn) return;
+      const t = (btn.textContent || '').trim();
+      if (t.includes('הורדה לאנדרואיד') || t.includes('הורד אפליקציה')) {
+        hitStats('download');
+      }
+    }, true);
+  })();
+</script>
+    
     
     
 </body>
