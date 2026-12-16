@@ -646,69 +646,152 @@
                     inputEl.disabled = false;
                 }
 
-                const box = document.getElementById("chat-messages-box");
-                const isAtBottom = box.scrollHeight - box.scrollTop <= box.clientHeight + 60;
-                box.innerHTML = "";
-                for (let m of data.messages) {
-                    const bubble = document.createElement("div");
-                    bubble.className = m.is_bot ? "msg-bubble bot-msg" : (m.nick === nick ? "msg-bubble my-msg" : "msg-bubble");
+              const box = document.getElementById("chat-messages-box");
+            const isAtBottom = box.scrollHeight - box.scrollTop <= box.clientHeight + 60;
+            box.innerHTML = "";
+            for (let m of data.messages) {
+                const bubble = document.createElement("div");
+                bubble.className = m.is_bot ? "msg-bubble bot-msg" : (m.nick === nick ? "msg-bubble my-msg" : "msg-bubble");
 
-                    const meta = document.createElement("div");
-                    meta.className = "msg-meta";
-                    const nSpan = document.createElement("span");
-                    nSpan.style.color = m.color;
-                    nSpan.textContent = m.nick;
-                    const tSpan = document.createElement("span");
-                    tSpan.style.cssText = "color:#8d82b8; font-size:11px;";
-                    tSpan.textContent = m.time;
-                    meta.appendChild(nSpan);
-                    meta.appendChild(tSpan);
+                const meta = document.createElement("div");
+                meta.className = "msg-meta";
+                const nSpan = document.createElement("span");
+                nSpan.style.color = m.color || "#ffd700";
+                nSpan.textContent = m.nick;
+                const tSpan = document.createElement("span");
+                tSpan.style.cssText = "color:#8d82b8; font-size:11px;";
+                tSpan.textContent = m.time;
+                meta.appendChild(nSpan);
+                meta.appendChild(tSpan);
+                bubble.appendChild(meta);
 
-                    const txt = document.createElement("div");
-                    const fontCls = m.font === "classic" ? "font-classic" : (m.font === "clean" ? "font-clean" : "font-modern");
-                    txt.className = "msg-text " + fontCls;
-                    txt.textContent = m.text;
-
-                    bubble.appendChild(meta);
-                    bubble.appendChild(txt);
-                    box.appendChild(bubble);
+                let cleanTxt = String(m.text || "");
+                if (cleanTxt.toLowerCase().includes("fakepath")) {
+                    cleanTxt = "📸 העלה טופס צ'אנס לחברים:";
                 }
-                if (isAtBottom || data.messages.length !== lastChatCount) {
-                    box.scrollTop = box.scrollHeight;
-                    lastChatCount = data.messages.length;
+                if (cleanTxt) {
+                    const bodyDiv = document.createElement("div");
+                    bodyDiv.className = "msg-text font-" + (m.font || "modern");
+                    bodyDiv.style.color = m.is_bot ? "#ffffff" : (m.color || "#ffffff");
+                    bodyDiv.textContent = cleanTxt;
+                    bubble.appendChild(bodyDiv);
                 }
-            } catch (e) {}
-        }
 
-        async function sendChatMessage() {
-            const inp = document.getElementById("chat-text-input");
-            const text = inp.value.trim();
-            if (!text) return;
-            const nick = document.getElementById("chat-nick").value.trim() || "אורח";
-            const font = document.getElementById("chat-font").value;
-            localStorage.setItem("chat_nick", nick);
-            inp.value = "";
-            try {
-                await fetch("/api/chat/send", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ nick: nick, text: text, color: chatColor, font: font })
-                });
-                fetchChatState();
-            } catch (e) {}
-        }
+                // הצגת תמונת טופס צ'אנס לכולם בתוך הבועה
+                if (m.image && String(m.image).startsWith("data:image/")) {
+                    const imgWrap = document.createElement("div");
+                    imgWrap.style.marginTop = "8px";
+                    const imgEl = document.createElement("img");
+                    imgEl.src = m.image;
+                    imgEl.alt = "טופס צ'אנס";
+                    imgEl.style.cssText = "max-width:100%; max-height:260px; border-radius:10px; border:1.5px solid #ffd700; cursor:pointer; display:block;";
+                    imgEl.onclick = () => window.open(imgEl.src, "_blank");
+                    imgWrap.appendChild(imgEl);
+                    bubble.appendChild(imgWrap);
+                }
 
-        initChatUI();
-        setInterval(() => {
-            if (document.getElementById("section-chat").classList.contains("active") && localStorage.getItem("chat_age_18_ok") === "yes") {
-                fetchChatState();
+                box.appendChild(bubble);
             }
-            if (document.querySelector(".empty-msg")) {
-                fetch('/api/games').then(r => r.json()).then(res => {
-                    if (res.winner && res.winner.status === "ready") location.reload();
-                }).catch(() => {});
+            if (isAtBottom || data.messages.length <= 20) {
+                box.scrollTop = box.scrollHeight + 500;
             }
-        }, 4000);
+        } catch (e) {}
+    }
+
+    let pendingChatImageB64 = "";
+
+    function triggerChatPhotoSelect() {
+        let fileInp = document.getElementById("chat-hidden-file-inp");
+        if (!fileInp) {
+            fileInp = document.createElement("input");
+            fileInp.type = "file";
+            fileInp.id = "chat-hidden-file-inp";
+            fileInp.accept = "image/*";
+            fileInp.style.display = "none";
+            document.body.appendChild(fileInp);
+            fileInp.onchange = function() {
+                const file = this.files && this.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    const img = new Image();
+                    img.onload = async function() {
+                        const c = document.createElement("canvas");
+                        const scale = img.width > 720 ? (720 / img.width) : 1;
+                        c.width = Math.round(img.width * scale);
+                        c.height = Math.round(img.height * scale);
+                        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+                        pendingChatImageB64 = c.toDataURL("image/jpeg", 0.78);
+                        await sendChatMessage();
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+                this.value = "";
+            };
+        }
+        fileInp.click();
+    }
+
+    async function sendChatMessage() {
+        const inp = document.getElementById("chat-text-input");
+        let text = inp.value.trim();
+        const imageToSend = pendingChatImageB64;
+        pendingChatImageB64 = "";
+
+        if (!text && !imageToSend) return;
+        if (!text && imageToSend) text = "📸 העלה טופס צ'אנס לחברים:";
+
+        const nick = document.getElementById("chat-nick").value.trim() || "אורח";
+        const font = document.getElementById("chat-font").value;
+        localStorage.setItem("chat_nick", nick);
+        inp.value = "";
+        try {
+            const res = await fetch("/api/chat/send", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ nick: nick, text: text, color: chatColor, font: font, image: imageToSend })
+            });
+            const out = await res.json();
+            if (!out.ok && out.error) {
+                alert("🚫 " + out.error);
+            }
+            await fetchChatState();
+            const box = document.getElementById("chat-messages-box");
+            if (box) box.scrollTop = box.scrollHeight + 500;
+            setTimeout(fetchChatState, 1800);
+            setTimeout(fetchChatState, 3800);
+            setTimeout(fetchChatState, 6000);
+        } catch (e) {}
+    }
+
+    initChatUI();
+    (function addBuiltInPhotoBtn() {
+        const area = document.querySelector(".chat-input-area");
+        if (area && !document.getElementById("chat-photo-upload-btn")) {
+            const pBtn = document.createElement("button");
+            pBtn.type = "button";
+            pBtn.id = "chat-photo-upload-btn";
+            pBtn.className = "chat-send-btn";
+            pBtn.style.cssText = "background:linear-gradient(180deg,#ffe066,#d4af37); color:#111; margin-left:6px; white-space:nowrap;";
+            pBtn.textContent = "📸 טופס";
+            pBtn.onclick = triggerChatPhotoSelect;
+            area.insertBefore(pBtn, area.firstChild);
+        }
+    })();
+
+    setInterval(() => {
+        const secChat = document.getElementById("section-chat");
+        const isChatVisible = secChat && (secChat.classList.contains("active") || secChat.offsetParent !== null);
+        if (isChatVisible && localStorage.getItem("chat_age_18_ok") === "yes") {
+            fetchChatState();
+        }
+        if (document.querySelector(".empty-msg")) {
+            fetch('/api/games').then(r => r.json()).then(res => {
+                if (res.winner && res.winner.status === "ready") location.reload();
+            }).catch(() => {});
+        }
+    }, 2500);
     </script>
     <style>
   #vip-tab-panel, #vip-tab-panel * { box-sizing: border-box; }
