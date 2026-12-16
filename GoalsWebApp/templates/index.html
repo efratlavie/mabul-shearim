@@ -4377,6 +4377,72 @@ window.vipMoveTop();
     });
   })();
 </script>
+    <!-- === REAL-TIME AUTO-SYNC CHAT BOX (NO REFRESH NEEDED) === -->
+<script>
+  (function forceLiveChatBoxSync() {
+    let lastJsonHash = '';
+
+    function findRealMessagesBox() {
+      const allDivs = Array.from(document.querySelectorAll('div'));
+      const candidates = allDivs.filter(d => {
+        if (d.querySelector('input, textarea')) return false;
+        const txt = d.textContent || '';
+        return txt.includes('בוט הקהילה (24/7)') && d.offsetHeight >= 150 && d.offsetHeight <= 650;
+      });
+      // בוחרים את תיבת הגלילה הפנימית ביותר שמכילה את הבועות
+      return candidates[candidates.length - 1] || candidates[0] || null;
+    }
+
+    async function livePullAndRender() {
+      const box = findRealMessagesBox();
+      if (!box || box.offsetParent === null) return;
+
+      try {
+        const res = await fetch('/api/chat/state?_t=' + Date.now(), { cache: 'no-store' });
+        const data = await res.json();
+        if (!data || !Array.isArray(data.messages)) return;
+
+        const hash = data.messages.map(m => String(m.id) + ':' + (m.image ? 'img' : 'txt')).join('|');
+        if (hash === lastJsonHash) return;
+        lastJsonHash = hash;
+
+        box.innerHTML = data.messages.map(m => {
+          const isBot = Boolean(m.is_bot);
+          const col = m.color || (isBot ? '#ffd700' : '#4cc9f0');
+          const imgBlock = (m.image && m.image.startsWith('data:image/'))
+            ? `<div style="margin-top:8px;"><img src="${m.image}" alt="טופס צ'אנס" style="max-width:100%; max-height:260px; border-radius:10px; border:1.5px solid #ffd700; cursor:pointer; display:block;" onclick="window.open(this.src, '_blank')"></div>`
+            : '';
+
+          return `
+            <div style="background:${isBot ? '#1b1a14' : '#161b26'}; border:1.5px solid ${isBot ? '#d4af37' : 'rgba(139,92,246,0.5)'}; border-radius:14px; padding:10px 13px; margin-bottom:8px; color:#fff; text-align:right; direction:rtl;">
+              <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:900; margin-bottom:4px;">
+                <span style="color:${col};">${m.nick || 'אורח'}</span>
+                <span style="color:#94a3b8; font-weight:normal;">${m.time || ''}</span>
+              </div>
+              <div style="font-size:14px; line-height:1.5; white-space:pre-wrap; word-break:break-word;">${m.text || ''}</div>
+              ${imgBlock}
+            </div>
+          `;
+        }).join('');
+
+        box.scrollTop = box.scrollHeight + 800;
+      } catch (e) {}
+    }
+
+    // בדיקה אוטומטית כל 2 שניות ללא קשר לטיימרים קודמים
+    setInterval(livePullAndRender, 2000);
+
+    // רענון מיידי אחרי שליחת הודעה או תמונה
+    document.addEventListener('click', (e) => {
+      if ((e.target.textContent || '').includes('שלח')) {
+        setTimeout(livePullAndRender, 400);
+        setTimeout(livePullAndRender, 1800);
+        setTimeout(livePullAndRender, 3500);
+        setTimeout(livePullAndRender, 5500);
+      }
+    });
+  })();
+</script>
     
     
 </body>
