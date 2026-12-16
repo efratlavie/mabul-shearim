@@ -3472,6 +3472,101 @@ window.vipMoveTop();
     openPanel('chance');
   });
 </script>
+    <!-- === LUXURY BLACK & GOLD 3D THEME FOR CHANCE SECTION === -->
+<style>
+  /* מעטפת ראשית של הצ'אנס בשחור-זהב 3D */
+  #chance-section,
+  .chance-card,
+  [id*="chance"]:not(#cat-chance-sages):not(#btn-nav-sages) {
+    background: linear-gradient(165deg, #151a24 0%, #090b10 100%) !important;
+    border: 2px solid #d4af37 !important;
+    border-radius: 22px !important;
+    box-shadow: 0 10px 0 #6e500a, 0 20px 40px rgba(0, 0, 0, 0.9) !important;
+    color: #ffffff !important;
+  }
+
+  /* כותרות ופס כחול פנימי -> הופכים לזהב 3D יוקרתי */
+  #chance-section h2,
+  #chance-section h3,
+  #chance-section .section-header,
+  #chance-section [style*="background:#0056b3"],
+  #chance-section [style*="background: #0056b3"],
+  #chance-section [style*="background:#0d47a1"],
+  #chance-section [style*="background: #0d47a1"],
+  .chance-sub-banner {
+    background: linear-gradient(180deg, #ffe066 0%, #d4af37 55%, #9e7614 100%) !important;
+    color: #111111 !important;
+    border: none !important;
+    border-radius: 14px !important;
+    box-shadow: 0 4px 0 #5c4308 !important;
+    font-weight: 900 !important;
+  }
+
+  /* כפתורי הימים (א' עד שבת) ורענן ארכיון -> שחור 3D וזהב פעיל */
+  #chance-section button,
+  .day-btn,
+  .refresh-btn {
+    background: linear-gradient(180deg, #232a3b 0%, #121620 100%) !important;
+    color: #ffd700 !important;
+    border: 1.5px solid #d4af37 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 4px 0 #07090d !important;
+    font-weight: 900 !important;
+  }
+
+  #chance-section button.active,
+  .day-btn.active {
+    background: linear-gradient(180deg, #ffe066 0%, #d4af37 100%) !important;
+    color: #111111 !important;
+    border-color: #fff3b0 !important;
+    box-shadow: 0 4px 0 #6e500a !important;
+  }
+
+  /* כרטיסיות הצירופים (#1, #2...) -> רקע כהה יוקרתי עם מסגרת זהב */
+  #chance-section .combo-card,
+  #chance-section .rec-item,
+  #chance-section [style*="border: 1px solid"],
+  #chance-section [style*="border:1px solid"] {
+    background: #10141f !important;
+    color: #ffffff !important;
+    border: 1.5px solid rgba(212, 175, 55, 0.7) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 4px 0 #07090e !important;
+  }
+</style>
+
+<script>
+  // ניקוי שאריות צבע כחול inline מתוך קטגוריית הצ'אנס
+  window.addEventListener('load', function() {
+    const chancePanel = Array.from(document.querySelectorAll('section, div')).find(el =>
+      (el.textContent || '').includes('המלצות לפי יום') && (el.textContent || '').includes('צירופים רגילים מומלצים') && el.offsetHeight > 150 && el.offsetHeight < 4000
+    );
+    if (!chancePanel) return;
+
+    chancePanel.style.setProperty('background', 'linear-gradient(165deg, #151a24 0%, #090b10 100%)', 'important');
+    chancePanel.style.setProperty('border', '2px solid #d4af37', 'important');
+    chancePanel.style.setProperty('border-radius', '22px', 'important');
+    chancePanel.style.setProperty('box-shadow', '0 10px 0 #6e500a, 0 20px 40px rgba(0,0,0,0.9)', 'important');
+    chancePanel.style.setProperty('color', '#ffffff', 'important');
+
+    chancePanel.querySelectorAll('*').forEach(el => {
+      const bg = (el.style.backgroundColor || el.style.background || '').toLowerCase();
+      if (bg.includes('005') || bg.includes('0d4') || bg.includes('028') || bg.includes('197') || bg.includes('rgb(0,')) {
+        el.style.setProperty('background', 'linear-gradient(180deg, #ffe066 0%, #d4af37 55%, #9e7614 100%)', 'important');
+        el.style.setProperty('color', '#111111', 'important');
+        el.style.setProperty('border-color', '#d4af37', 'important');
+      } else if (bg.includes('fff') || bg.includes('f8f') || bg.includes('e0f') || bg.includes('rgb(255') || bg.includes('rgb(240')) {
+        el.style.setProperty('background', '#10141f', 'important');
+        el.style.setProperty('color', '#ffffff', 'important');
+        el.style.setProperty('border-color', '#d4af37', 'important');
+      }
+      const col = (el.style.color || '').toLowerCase();
+      if (col.includes('005') || col.includes('0d4') || col.includes('028') || col.includes('197')) {
+        el.style.setProperty('color', '#ffd700', 'important');
+      }
+    });
+  });
+</script>
     
 </body>
 </html>
