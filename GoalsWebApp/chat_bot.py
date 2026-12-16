@@ -190,11 +190,45 @@ def get_candidate_models(api_key, g_host):
     CACHED_MODELS = seen[:8]
     return CACHED_MODELS
 ## === END BLOCK 2 ===
-## === BLOCK 3: GEMINI ENGINE & FLASK ROUTES ===
+## === BLOCK 3: GEMINI ENGINE, IMAGE MODERATION & FLASK ROUTES ===
+def check_image_safety_ai(image_b64):
+    if not image_b64 or not image_b64.startswith("data:image/"):
+        return True
+    api_key = (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
+    if not api_key:
+        return True
+    try:
+        header, b64_data = image_b64.split(",", 1)
+        mime_type = header.split(";")[0].replace("data:", "") or "image/jpeg"
+        g_host = f"generativelanguage{chr(46)}googleapis{chr(46)}com"
+        payload = {
+            "contents": [{
+                "parts": [
+                    {"text": "Reply ONLY with SAFE or UNSAFE. Is this image sexually explicit, nudity, pornography, adult content, or inappropriate NSFW? If it contains any nudity, sexual content, or adult material reply UNSAFE. Otherwise reply SAFE."},
+                    {"inline_data": {"mime_type": mime_type, "data": b64_data}}
+                ]
+            }],
+            "generationConfig": {"temperature": 0.0, "maxOutputTokens": 10}
+        }
+        r = requests.post(
+            f"https://{g_host}/v1beta/models/gemini-2.5-flash:generateContent",
+            json=payload,
+            headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+            timeout=(4, 10)
+        )
+        if r.status_code == 200:
+            cands = r.json().get("candidates") or []
+            parts = (cands[0].get("content", {}).get("parts") or []) if cands else []
+            verdict = "".join(p.get("text", "") for p in parts).strip().upper()
+            if "UNSAFE" in verdict:
+                return False
+    except Exception as e:
+        print("IMG_MOD_ERR:", e, flush=True)
+    return True
+
 def ask_gemini(user_nick, text, req_wd):
     api_key = (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
     if not api_key:
-        print("GEMINI_ERR: Missing API key", flush=True)
         return None
     g_host = f"generativelanguage{chr(46)}googleapis{chr(46)}com"
     payload = {"system_instruction": {"parts": [{"text": build_system_prompt(user_nick, req_wd)}]}, "contents": build_contents(user_nick, text), "generationConfig": {"temperature": 0.7, "maxOutputTokens": 1000}}
@@ -208,10 +242,8 @@ def ask_gemini(user_nick, text, req_wd):
                 ans = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
                 if ans:
                     return ans
-            else:
-                print(f"GEMINI_HTTP_{r.status_code} ({model_name}):", r.text[:200], flush=True)
-        except Exception as e:
-            print(f"GEMINI_EXC ({model_name}):", e, flush=True)
+        except Exception:
+            pass
     return None
 
 def build_bot_reply(user_nick, text):
@@ -229,8 +261,8 @@ def async_bot_worker(user_nick, text):
         if reply:
             with CHAT_LOCK:
                 add_bot_message(reply)
-    except Exception as e:
-        print("BOT_WORKER_ERR:", e, flush=True)
+    except Exception:
+        pass
 
 def init_chat(app, winner_data, chance_data):
     global WINNER_REF, CHANCE_REF, CHAT_MESSAGES
@@ -238,7 +270,7 @@ def init_chat(app, winner_data, chance_data):
     with CHAT_LOCK:
         CHAT_MESSAGES = _prune_24h(CHAT_MESSAGES)
         if not CHAT_MESSAGES:
-            add_bot_message("ברוכים הבאים לחדר הקהילה 24/7 (+18). אפשר לשוחח על כל נושא שבעולם, לשאול כל שאלה ולקבל מידע על ההמלצות החינמיות הפתוחות באתר.")
+            add_bot_message("ברוכים הבאים לחדר הקהילה 24/7 (+18). אפשר לשוחח על כל נושא שבעולם, להעלות טפסי צ'אנס ולקבל מידע על ההמלצות החינמיות הפתוחות באתר.")
     if "chat_bp" not in app.blueprints:
         app.register_blueprint(chat_bp)
 
@@ -275,14 +307,31 @@ def api_chat_send():
         image = ""
     if not text and not image:
         return jsonify({"ok": False, "error": "הודעה ריקה"}), 400
-    if not text and image:
-        text = "📸 העלה טופס צ'אנס לחברים:"
+
     with CHAT_LOCK:
-        CHAT_MESSAGES = _prune_24h(CHAT_MESSAGES)
-        ACTIVE_USERS[ip] = {"nick": nick, "last_seen": now_ts}
         rec = IP_VIOLATIONS.get(ip, {"strikes": 0, "muted_until": 0, "nick": nick})
         if rec["muted_until"] > now_ts:
             return jsonify({"ok": False, "muted": True, "mute_seconds": int(rec["muted_until"] - now_ts), "strikes": rec["strikes"]})
+
+    # בדיקת אבטחה אוטומטית לכל תמונה לפני פרסום: תוכן מיני -> חסימה מיידית ל-24 שעות!
+    if image:
+        is_safe = check_image_safety_ai(image)
+        if not is_safe:
+            with CHAT_LOCK:
+                rec = IP_VIOLATIONS.get(ip, {"strikes": 0, "muted_until": 0, "nick": nick})
+                rec["strikes"] = 6
+                rec["nick"] = nick
+                rec["muted_until"] = now_ts + 86400
+                IP_VIOLATIONS[ip] = rec
+                add_bot_message(f"🚫 המשתמש {nick} ניסה להעלות תמונה לא הולמת / מינית. התמונה נחסמה והמשתמש הורחק ל-24 שעות!")
+            return jsonify({"ok": False, "muted": True, "mute_seconds": 86400, "strikes": 6, "error": "התמונה נחסמה והמשתמש הושתק ל-24 שעות"})
+
+    if not text and image:
+        text = "📸 העלה טופס צ'אנס לחברים:"
+
+    with CHAT_LOCK:
+        CHAT_MESSAGES = _prune_24h(CHAT_MESSAGES)
+        ACTIVE_USERS[ip] = {"nick": nick, "last_seen": now_ts}
         violation = check_message_violation(text)
         if violation:
             rec["strikes"] = rec.get("strikes", 0) + 1
@@ -296,8 +345,22 @@ def api_chat_send():
             IP_VIOLATIONS[ip] = rec
             add_bot_message(f"המשתמש {nick} הגיע ל-6 הפרות תקנון ({violation}). ההודעה נמחקה והוא הושתק ל-24 שעות")
             return jsonify({"ok": False, "muted": True, "mute_seconds": 86400, "strikes": rec["strikes"]})
-        CHAT_MESSAGES.append({"id": int(now_ts * 1000) + len(CHAT_MESSAGES), "ts": now_ts, "ip": ip, "nick": nick, "color": color, "font": font, "text": text, "image": image, "time": get_il_now().strftime("%H:%M"), "is_bot": False})
+
+        CHAT_MESSAGES.append({
+            "id": int(now_ts * 1000) + len(CHAT_MESSAGES),
+            "ts": now_ts,
+            "ip": ip,
+            "nick": nick,
+            "color": color,
+            "font": font,
+            "text": text,
+            "image": image,
+            "time": get_il_now().strftime("%H:%M"),
+            "is_bot": False
+        })
         save_chat_messages(CHAT_MESSAGES)
-    threading.Thread(target=async_bot_worker, args=(nick, text), daemon=True).start()
+
+    if not image:
+        threading.Thread(target=async_bot_worker, args=(nick, text), daemon=True).start()
     return jsonify({"ok": True})
 ## === END BLOCK 3 ===
