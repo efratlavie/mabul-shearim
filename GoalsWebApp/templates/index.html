@@ -4301,9 +4301,8 @@ window.vipMoveTop();
     }
   })();
 </script>
-    <!-- === MOBILE CHAT INPUT FIT + GUARANTEED LIVE LOOP === -->
+    <!-- === 100% DIRECT ZERO-DELAY LIVE CHAT RENDERER === -->
 <style>
-  /* התאמה מלאה של שורת הכתיבה וכפתור השליחה למסך הנייד */
   .chat-input-area {
     display: flex !important;
     flex-wrap: nowrap !important;
@@ -4312,92 +4311,122 @@ window.vipMoveTop();
     width: 100% !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
-    padding: 4px 0 !important;
   }
   #chat-text-input {
     flex: 1 1 auto !important;
     min-width: 0 !important;
-    width: auto !important;
-    max-width: 100% !important;
-    font-size: 16px !important; /* מונע זום אוטומטי מרגיז באייפון/אנדרואיד */
-    box-sizing: border-box !important;
+    font-size: 16px !important;
   }
   .chat-send-btn {
     flex: 0 0 auto !important;
     white-space: nowrap !important;
-    padding: 10px 14px !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    visibility: visible !important;
-    opacity: 1 !important;
   }
 </style>
 
 <script>
-  (function fixMobileChatLayoutAndLiveLoop() {
-    // 1. העברת כפתור "📸 טופס" לשורה נפרדת מעל הקלט כדי ש-"שלח ◄" לעולם לא יברח בנייד
-    function arrangeMobileChatBar() {
+  (function directZeroDelayChat() {
+    // 1. סידור כפתור העלאת תמונת הטופס מעל שורת הקלט כדי שלא ידחוף את "שלח" בנייד
+    function fixPhotoBtnPosition() {
       const area = document.querySelector('.chat-input-area');
       const photoBtn = document.getElementById('chat-photo-upload-btn');
       if (area && photoBtn && photoBtn.parentElement === area) {
-        let topBar = document.getElementById('ms-chat-photo-top-row');
-        if (!topBar) {
-          topBar = document.createElement('div');
-          topBar.id = 'ms-chat-photo-top-row';
-          topBar.style.cssText = 'display:flex; justify-content:flex-start; margin-bottom:6px; width:100%; direction:rtl;';
-          area.insertAdjacentElement('beforebegin', topBar);
+        let topRow = document.getElementById('ms-chat-photo-top-row');
+        if (!topRow) {
+          topRow = document.createElement('div');
+          topRow.id = 'ms-chat-photo-top-row';
+          topRow.style.cssText = 'display:flex; justify-content:flex-start; margin-bottom:6px; width:100%; direction:rtl;';
+          area.insertAdjacentElement('beforebegin', topRow);
         }
         photoBtn.textContent = '📸 העלה טופס צ\'אנס / תמונה';
-        photoBtn.style.width = 'auto';
-        topBar.appendChild(photoBtn);
+        topRow.appendChild(photoBtn);
       }
     }
 
-    // 2. לולאת רענון חסינה שרצה אוטומטית כל 2.5 שניות ללא קאש ומציגה מיד את תשובות הבוט
-    let lastMsgSignature = '';
+    // 2. ציור ישיר ובלתי-תלוי של ההודעות ותשובות הבוט לתוך chat-messages-box כל 1.5 שניות
+    let lastDrawnSig = '';
 
-    async function pullChatNoCache() {
-      arrangeMobileChatBar();
+    async function directDrawMessages() {
+      fixPhotoBtnPosition();
       const box = document.getElementById('chat-messages-box');
-      if (!box || box.offsetParent === null) return;
+      if (!box) return;
 
       const nickEl = document.getElementById('chat-nick');
-      const nick = nickEl ? (nickEl.value.trim() || 'אורח') : 'אורח';
+      const myNick = nickEl ? (nickEl.value.trim() || 'אורח') : 'אורח';
 
       try {
-        const res = await fetch('/api/chat/state?nick=' + encodeURIComponent(nick) + '&_r=' + Date.now(), {
+        const res = await fetch('/api/chat/state?nick=' + encodeURIComponent(myNick) + '&_t=' + Date.now(), {
           cache: 'no-store'
         });
         const data = await res.json();
         if (!data || !Array.isArray(data.messages)) return;
 
-        const sig = data.messages.map(m => String(m.id)).join(',');
-        if (sig === lastMsgSignature) return;
-        lastMsgSignature = sig;
+        // עדכון מונה מחוברים אם קיים
+        const onlineEl = document.getElementById('chat-online-count');
+        if (onlineEl && data.online) onlineEl.textContent = data.online;
 
-        // קריאה לפונקציית הרינדור המקורית או עדכון ישיר
-        if (typeof window.fetchChatState === 'function') {
-          await window.fetchChatState();
+        const sig = data.messages.map(m => String(m.id) + ':' + (m.image ? '1' : '0')).join('|');
+        if (sig === lastDrawnSig) return;
+        lastDrawnSig = sig;
+
+        box.innerHTML = '';
+        for (const m of data.messages) {
+          const bubble = document.createElement('div');
+          bubble.className = m.is_bot ? 'msg-bubble bot-msg' : (m.nick === myNick ? 'msg-bubble my-msg' : 'msg-bubble');
+
+          const meta = document.createElement('div');
+          meta.className = 'msg-meta';
+          const nSpan = document.createElement('span');
+          nSpan.style.color = m.color || '#ffd700';
+          nSpan.textContent = m.nick || 'אורח';
+          const tSpan = document.createElement('span');
+          tSpan.style.cssText = 'color:#8d82b8; font-size:11px;';
+          tSpan.textContent = m.time || '';
+          meta.appendChild(nSpan);
+          meta.appendChild(tSpan);
+          bubble.appendChild(meta);
+
+          let txt = String(m.text || '');
+          if (txt.toLowerCase().includes('fakepath')) txt = "📸 העלה טופס צ'אנס לחברים:";
+          if (txt) {
+            const bodyDiv = document.createElement('div');
+            bodyDiv.className = 'msg-text font-' + (m.font || 'modern');
+            bodyDiv.style.color = m.is_bot ? '#ffffff' : (m.color || '#ffffff');
+            bodyDiv.textContent = txt;
+            bubble.appendChild(bodyDiv);
+          }
+
+          if (m.image && String(m.image).startsWith('data:image/')) {
+            const imgWrap = document.createElement('div');
+            imgWrap.style.marginTop = '8px';
+            const imgEl = document.createElement('img');
+            imgEl.src = m.image;
+            imgEl.alt = 'טופס צ\'אנס';
+            imgEl.style.cssText = 'max-width:100%; max-height:260px; border-radius:10px; border:1.5px solid #ffd700; cursor:pointer; display:block;';
+            imgEl.onclick = () => window.open(imgEl.src, '_blank');
+            imgWrap.appendChild(imgEl);
+            bubble.appendChild(imgWrap);
+          }
+
+          box.appendChild(bubble);
         }
-        box.scrollTop = box.scrollHeight + 800;
+
+        // גלילה אוטומטית מיידית לתחתית כדי שתמיד יראו את תשובת הבוט
+        box.scrollTop = box.scrollHeight + 1000;
       } catch (e) {}
     }
 
-    function loop() {
-      pullChatNoCache().finally(() => {
-        setTimeout(loop, 2500);
-      });
+    function runFastLoop() {
+      directDrawMessages().finally(() => setTimeout(runFastLoop, 1500));
     }
 
-    loop();
+    runFastLoop();
 
-    // רענון מיידי מיד אחרי לחיצה על שלח
+    // משיכה מואצת מיד אחרי לחיצה על "שלח"
     document.addEventListener('click', (e) => {
       if (e.target.closest('.chat-send-btn')) {
-        setTimeout(() => { lastMsgSignature = ''; pullChatNoCache(); }, 350);
-        setTimeout(() => { lastMsgSignature = ''; pullChatNoCache(); }, 2000);
-        setTimeout(() => { lastMsgSignature = ''; pullChatNoCache(); }, 4200);
+        setTimeout(() => { lastDrawnSig = ''; directDrawMessages(); }, 250);
+        setTimeout(() => { lastDrawnSig = ''; directDrawMessages(); }, 1500);
+        setTimeout(() => { lastDrawnSig = ''; directDrawMessages(); }, 3000);
       }
     });
   })();
