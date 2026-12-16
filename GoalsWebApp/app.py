@@ -18,7 +18,6 @@ from flask import Flask, render_template, jsonify, request
 
 app = Flask(__name__)
 
-# כתובת המייל החסויה של המנהלת (נשארת אך ורק בצד השרת ולא נחשפת באתר)
 ADMIN_PRIVATE_EMAIL = os.environ.get("ADMIN_EMAIL", "shoolaefrat@gmail.com")
 SMTP_USER = os.environ.get("SMTP_USER", "shoolaefrat@gmail.com")
 SMTP_PASS = os.environ.get("SMTP_PASS", "")
@@ -30,31 +29,23 @@ WINNER_DATA = {"days": [], "last_updated": None, "status": "initializing"}
 CHANCE_DATA = {"by_weekday": {}, "last_updated": None, "total_draws": 0, "status": "initializing"}
 REFRESH_INTERVAL_SECONDS = 600
 
-HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-    "Accept": "application/json, text/csv, text/plain, */*",
-}
-
-WINNER_INCLUDED_KEYWORDS = [
-    "israel", "ligat ha'al", "liga leumit", "toto", "state cup",
-    "champions league", "europa league", "conference league", "nations league", "world cup", "euro",
-    "premier league", "championship", "league one", "league two", "fa cup", "efl cup",
-    "laliga", "la liga", "segunda", "copa del rey",
-    "serie a", "serie b", "coppa italia",
-    "bundesliga", "2. bundesliga", "dfb-pokal", "dfb pokal",
-    "ligue 1", "ligue 2", "coupe de france",
-    "eredivisie", "eerste divisie", "primeira liga", "pro league", "jupiler",
-    "super lig", "süper lig", "premiership", "scottish",
-    "austrian", "swiss", "super league", "superliga", "eliteserien", "allsvenskan",
-    "serie a", "brasileirao", "liga profesional", "mls", "j1 league", "k league", "a-league"
+USER_AGENTS_POOL = [
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15",
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
 ]
 
-EXCLUDED_LEAGUE_KEYWORDS = [
-    "ncaa", "college", "u17", "u18", "u19", "u20", "u21", "u23", "youth", "academy",
-    "women", "femenina", "femminile", "frauen", "friendly", "club friendlies",
-    "reserve", "reserves", "amateur", "regional", "oberliga", "tercera", "serie c", "serie d",
-    "national league", "non league", "primavera", "development"
-]
+def get_stealth_headers():
+    return {
+        "User-Agent": random.choice(USER_AGENTS_POOL),
+        "Accept": "application/json, text/plain, */*",
+        "Accept-Language": "he-IL,he;q=0.9,en-US;q=0.8,en;q=0.7",
+        "Cache-Control": "no-cache",
+    }
+
+# לא חוסמים יותר ליגות נמוכות, מילואים, נשים, נוער U19/U21 או חובבים! חוסמים רק משחקי אימון לא רשמיים
+EXCLUDED_LEAGUE_KEYWORDS = ["club friendlies", "pre-season", "test match"]
+
 # --- BLOCK 2 ---
 TEAM_HE_DICT = {
     "Barcelona": "ברצלונה", "Real Madrid": "ריאל מדריד", "Atletico Madrid": "אתלטיקו מדריד",
@@ -78,7 +69,9 @@ TEAM_HE_DICT = {
     "Celtic": "סלטיק", "Rangers": "ריינג'רס", "Galatasaray": "גלאטסראיי", "Fenerbahce": "פנרבחצ'ה",
     "Maccabi Tel Aviv": "מכבי תל אביב", "Maccabi Haifa": "מכבי חיפה",
     "Hapoel Beer Sheva": "הפועל באר שבע", "Beitar Jerusalem": "בית\"ר ירושלים",
-    "Hapoel Tel Aviv": "הפועל תל אביב", "Maccabi Netanya": "מכבי נתניה"
+    "Hapoel Tel Aviv": "הפועל תל אביב", "Maccabi Netanya": "מכבי נתניה",
+    "Polokwane City": "פולוקוואנה סיטי", "Golden Arrows": "גולדן ארוז", "Richards Bay": "ריצ'רדס ביי",
+    "Orlando Pirates": "אורלנדו פיראטס"
 }
 
 TRANSLATE_CACHE = dict(TEAM_HE_DICT)
@@ -86,7 +79,8 @@ TRANSLATE_CACHE = dict(TEAM_HE_DICT)
 def to_hebrew(text):
     if not text:
         return ""
-    clean = text.strip()
+    clean = re.sub(r"\b(FC|AFC|CF|SC|AC|AS|SV|VfB|VfL|TSG|1\.\s*FC)\b", "", text, flags=re.IGNORECASE).strip()
+    clean = re.sub(r"\s+", " ", clean)
     if re.search(r"[\u0590-\u05FF]", clean):
         return clean
     if clean in TRANSLATE_CACHE:
@@ -95,30 +89,48 @@ def to_hebrew(text):
         if k.lower() == clean.lower():
             TRANSLATE_CACHE[clean] = v
             return v
+
+    # תרגום תגיות גיל/נשים/מילואים בצורה נקייה
+    suffix = ""
+    base = clean
+    if re.search(r"\(W\)|\bWomen\b|\bFemenina\b|\bFrauen\b|\bFemminile\b", base, re.I):
+        suffix = " (נשים)"
+        base = re.sub(r"\(W\)|\bWomen\b|\bFemenina\b|\bFrauen\b|\bFemminile\b", "", base, flags=re.I).strip()
+    elif re.search(r"\bU21\b|\bU-21\b", base, re.I):
+        suffix = " עד 21"
+        base = re.sub(r"\bU21\b|\bU-21\b", "", base, flags=re.I).strip()
+    elif re.search(r"\bU19\b|\bU-19\b", base, re.I):
+        suffix = " עד 19"
+        base = re.sub(r"\bU19\b|\bU-19\b", "", base, flags=re.I).strip()
+    elif re.search(r"\bII\b|\bB\b|\bReserves\b", base):
+        suffix = " (מילואים)"
+        base = re.sub(r"\bII\b|\bB\b|\bReserves\b", "", base).strip()
+
     try:
         host = "translate." + "googleapis.com"
         url = "https://" + host + "/translate_a/single"
-        params = {"client": "gtx", "sl": "auto", "tl": "iw", "dt": "t", "q": clean}
+        params = {"client": "gtx", "sl": "en", "tl": "iw", "dt": "t", "q": base}
         resp = requests.get(url, params=params, timeout=4)
         if resp.status_code == 200:
             data = resp.json()
-            he_text = "".join([part[0] for part in data[0] if part[0]])
+            he_text = "".join([part[0] for part in data[0] if part[0]]).strip()
             if he_text and re.search(r"[\u0590-\u05FF]", he_text):
-                TRANSLATE_CACHE[clean] = he_text
-                return he_text
+                final_he = he_text + suffix
+                TRANSLATE_CACHE[clean] = final_he
+                return final_he
     except Exception:
         pass
-    return clean
+    return clean + suffix
 
 def get_israel_now():
     return datetime.now(timezone.utc) + timedelta(hours=2)
     # --- BLOCK 3 ---
 def fetch_all_winner_eligible_games(date_str):
     host = "site.api." + "espn.com"
-    url = "https://" + host + "/apis/site/v2/sports/soccer/all/scoreboard?dates=" + date_str
+    url = "https://" + host + "/apis/site/v2/sports/soccer/all/scoreboard?dates=" + date_str + "&limit=300"
     valid_events = []
     try:
-        resp = requests.get(url, headers=HEADERS, timeout=12)
+        resp = requests.get(url, headers=get_stealth_headers(), timeout=14)
         if resp.status_code == 200:
             data = resp.json()
             events = data.get("events", [])
@@ -126,37 +138,60 @@ def fetch_all_winner_eligible_games(date_str):
                 season_slug = str(ev.get("season", {}).get("slug", "")).lower()
                 league_name = str(ev.get("league", {}).get("name", "")).lower()
                 ev_name = str(ev.get("name", "")).lower()
-                notes = str(ev.get("competitions", [{}])[0].get("notes", "")).lower()
-                full_check = season_slug + " " + league_name + " " + ev_name + " " + notes
+                full_check = season_slug + " " + league_name + " " + ev_name
 
                 if any(bad in full_check for bad in EXCLUDED_LEAGUE_KEYWORDS):
                     continue
-                if not any(good in full_check for good in WINNER_INCLUDED_KEYWORDS):
-                    continue
 
-                ev["_league_title"] = (league_name or season_slug.replace("-", " ")).title()
+                raw_league = ev.get("league", {}).get("name") or season_slug.replace("-", " ").title()
+                ev["_league_title"] = raw_league
                 valid_events.append(ev)
     except Exception:
         pass
     return valid_events
 
-def get_team_recent_stats(team_id):
+def get_team_18m_stats(team_id):
     if not team_id:
         return {"avg": 0.0, "g6": 0, "g7": 0, "sample": 0, "high_matches": []}
     host = "site.api." + "espn.com"
-    url = "https://" + host + "/apis/site/v2/sports/soccer/all/teams/" + str(team_id) + "/schedule"
+    cutoff_18m = datetime.now(timezone.utc) - timedelta(days=548)
     goals_list = []
     high_matches = []
-    try:
-        resp = requests.get(url, headers=HEADERS, timeout=7)
-        if resp.status_code == 200:
+    seen_ids = set()
+
+    # סריקת העונה הנוכחית + העונה הקודמת להשלמת 18 חודשים מלאים
+    curr_year = datetime.now(timezone.utc).year
+    urls = [
+        f"https://{host}/apis/site/v2/sports/soccer/all/teams/{team_id}/schedule",
+        f"https://{host}/apis/site/v2/sports/soccer/all/teams/{team_id}/schedule?season={curr_year - 1}"
+    ]
+
+    for url in urls:
+        try:
+            resp = requests.get(url, headers=get_stealth_headers(), timeout=8)
+            if resp.status_code != 200:
+                continue
             events = resp.json().get("events", [])
             for ev in reversed(events):
+                ev_id = str(ev.get("id", ""))
+                if ev_id in seen_ids:
+                    continue
+                seen_ids.add(ev_id)
+
                 comp = ev.get("competitions", [{}])[0]
                 completed = comp.get("status", {}).get("type", {}).get("completed", False)
                 if not completed:
                     continue
-                d_str = ev.get("date", "")[:10]
+
+                raw_d = ev.get("date", "")[:10]
+                try:
+                    ev_dt = datetime.strptime(raw_d, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+                    if ev_dt < cutoff_18m:
+                        continue
+                    d_fmt = ev_dt.strftime("%d.%m.%Y")
+                except Exception:
+                    d_fmt = raw_d
+
                 competitors = comp.get("competitors", [])
                 if len(competitors) == 2:
                     try:
@@ -169,20 +204,23 @@ def get_team_recent_stats(team_id):
                         tot = s1 + s2
                         goals_list.append(tot)
                         if tot >= 6:
-                            high_matches.append((d_str, t1, s1, s2, t2, tot))
+                            high_matches.append((d_fmt, t1, s1, s2, t2, tot))
                     except Exception:
                         continue
-                if len(goals_list) >= 15:
-                    break
-    except Exception:
-        pass
+        except Exception:
+            continue
+
     if not goals_list:
         return {"avg": 0.0, "g6": 0, "g7": 0, "sample": 0, "high_matches": []}
+
     avg_goals = round(sum(goals_list) / len(goals_list), 2)
     g6 = sum(1 for g in goals_list if g == 6)
     g7 = sum(1 for g in goals_list if g >= 7)
-    return {"avg": avg_goals, "g6": g6, "g7": g7, "sample": len(goals_list), "high_matches": high_matches[:4]}
-    # --- BLOCK 4 ---
+    # תיעדוף הצגת משחקי 7+ שערים ראשונים בפירוט
+    high_matches.sort(key=lambda x: (-x[5], x[0]))
+    return {"avg": avg_goals, "g6": g6, "g7": g7, "sample": len(goals_list), "high_matches": high_matches[:5]}
+
+# --- BLOCK 4 ---
 def process_event(ev):
     comp = ev.get("competitions", [{}])[0]
     competitors = comp.get("competitors", [])
@@ -195,17 +233,24 @@ def process_event(ev):
 
     home_en = home_team.get("displayName", "")
     away_en = away_team.get("displayName", "")
+    home_logo = home_team.get("logo") or (home_team.get("logos", [{}])[0].get("href", "") if home_team.get("logos") else "")
+    away_logo = away_team.get("logo") or (away_team.get("logos", [{}])[0].get("href", "") if away_team.get("logos") else "")
     league_en = ev.get("_league_title", "כדורגל")
 
-    h_stats = get_team_recent_stats(home_team.get("id"))
-    a_stats = get_team_recent_stats(away_team.get("id"))
+    h_stats = get_team_18m_stats(home_team.get("id"))
+    a_stats = get_team_18m_stats(away_team.get("id"))
     if h_stats["sample"] == 0 and a_stats["sample"] == 0:
         return None
 
-    combined_avg = round((h_stats["avg"] + a_stats["avg"]) / 2, 2) if (h_stats["sample"] and a_stats["sample"]) else max(h_stats["avg"], a_stats["avg"])
-    total_g6 = h_stats["g6"] + a_stats["g6"]
     total_g7 = h_stats["g7"] + a_stats["g7"]
-    score = (total_g7 * 3.5) + (total_g6 * 1.5) + combined_avg
+    total_g6 = h_stats["g6"] + a_stats["g6"]
+
+    # סינון קשיח: חייב להיות לפחות משחק אחד של 7+ שערים לקבוצות בשנה וחצי האחרונות!
+    if total_g7 < 1:
+        return None
+
+    combined_avg = round((h_stats["avg"] + a_stats["avg"]) / 2, 2) if (h_stats["sample"] and a_stats["sample"]) else max(h_stats["avg"], a_stats["avg"])
+    score = (total_g7 * 6.0) + (total_g6 * 2.0) + combined_avg
 
     raw_date = ev.get("date", "")
     try:
@@ -217,7 +262,9 @@ def process_event(ev):
         date_fmt, time_fmt = "", ""
 
     return {
-        "home": home_en, "away": away_en, "league": league_en,
+        "home": home_en, "away": away_en,
+        "home_logo": home_logo, "away_logo": away_logo,
+        "league": league_en,
         "date": date_fmt, "time": time_fmt, "avg": combined_avg,
         "g6": total_g6, "g7": total_g7, "score": round(score, 2),
         "h_stats": h_stats, "a_stats": a_stats, "info": ""
@@ -232,8 +279,8 @@ def build_winner_recommendations():
         unique_events = fetch_all_winner_eligible_games(espn_date)
 
         valid_games = []
-        with ThreadPoolExecutor(max_workers=3) as executor:
-            futures = [executor.submit(process_event, ev) for ev in unique_events[:75]]
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            futures = [executor.submit(process_event, ev) for ev in unique_events[:140]]
             for f in futures:
                 try:
                     res = f.result()
@@ -250,18 +297,24 @@ def build_winner_recommendations():
             l_he = to_hebrew(g["league"])
             hs = g["h_stats"]
             as_ = g["a_stats"]
+
             lines = [
-                "מסגרת: " + l_he + " (תוכניית ווינר)",
-                h_he + ": " + str(hs["g7"]) + " משחקי 7+ שערים, " + str(hs["g6"]) + " משחקי 6 שערים (ממוצע " + str(hs["avg"]) + ")",
-                a_he + ": " + str(as_["g7"]) + " משחקי 7+ שערים, " + str(as_["g6"]) + " משחקי 6 שערים (ממוצע " + str(as_["avg"]) + ")",
+                f"🏆 ליגה ומסגרת: {l_he}",
+                f"📊 מאזן 18 חודשים אחרונים ({hs['sample'] + as_['sample']} משחקים נבדקו):",
+                f"• {h_he}: {hs['g7']} משחקי 7+ שערים | {hs['g6']} משחקי 6 שערים | ממוצע {hs['avg']} שערים למשחק",
+                f"• {a_he}: {as_['g7']} משחקי 7+ שערים | {as_['g6']} משחקי 6 שערים | ממוצע {as_['avg']} שערים למשחק",
             ]
-            raw_highs = (hs["high_matches"] + as_["high_matches"])[:6]
+            raw_highs = (hs["high_matches"] + as_["high_matches"])
+            raw_highs.sort(key=lambda x: (-x[5], x[0]))
             if raw_highs:
-                lines.append("תוצאות מרובות שערים אחרונות:")
-                for d_s, t1_e, s1_i, s2_i, t2_e, tot_i in raw_highs:
-                    lines.append("• " + d_s + ": " + to_hebrew(t1_e) + " " + str(s1_i) + "-" + str(s2_i) + " " + to_hebrew(t2_e) + " (" + str(tot_i) + " שערים)")
+                lines.append("🔥 תוצאות מרובות שערים בולטות (שנה וחצי אחרונות):")
+                for d_s, t1_e, s1_i, s2_i, t2_e, tot_i in raw_highs[:5]:
+                    tag_7 = "⭐ 7+ שערים!" if tot_i >= 7 else "6 שערים"
+                    lines.append(f"  - {d_s}: {to_hebrew(t1_e)} {s1_i}:{s2_i} {to_hebrew(t2_e)} ({tot_i} שערים • {tag_7})")
+
             g["home"] = h_he
             g["away"] = a_he
+            g["league"] = l_he
             g["info"] = "\n".join(lines)
 
         days_output.append({"date": target_dt.strftime("%d.%m.%Y"), "games": top_5})
@@ -270,6 +323,7 @@ def build_winner_recommendations():
         WINNER_DATA["days"] = days_output
         WINNER_DATA["last_updated"] = get_israel_now().strftime("%H:%M:%S")
         WINNER_DATA["status"] = "ready"
+        
         # --- BLOCK 5 ---
 def process_pais_raw_text(raw_text):
     valid_cards = {"7", "8", "9", "10", "J", "Q", "K", "A"}
