@@ -4301,6 +4301,107 @@ window.vipMoveTop();
     }
   })();
 </script>
+    <!-- === MOBILE CHAT INPUT FIT + GUARANTEED LIVE LOOP === -->
+<style>
+  /* התאמה מלאה של שורת הכתיבה וכפתור השליחה למסך הנייד */
+  .chat-input-area {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 4px 0 !important;
+  }
+  #chat-text-input {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    width: auto !important;
+    max-width: 100% !important;
+    font-size: 16px !important; /* מונע זום אוטומטי מרגיז באייפון/אנדרואיד */
+    box-sizing: border-box !important;
+  }
+  .chat-send-btn {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    padding: 10px 14px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+</style>
+
+<script>
+  (function fixMobileChatLayoutAndLiveLoop() {
+    // 1. העברת כפתור "📸 טופס" לשורה נפרדת מעל הקלט כדי ש-"שלח ◄" לעולם לא יברח בנייד
+    function arrangeMobileChatBar() {
+      const area = document.querySelector('.chat-input-area');
+      const photoBtn = document.getElementById('chat-photo-upload-btn');
+      if (area && photoBtn && photoBtn.parentElement === area) {
+        let topBar = document.getElementById('ms-chat-photo-top-row');
+        if (!topBar) {
+          topBar = document.createElement('div');
+          topBar.id = 'ms-chat-photo-top-row';
+          topBar.style.cssText = 'display:flex; justify-content:flex-start; margin-bottom:6px; width:100%; direction:rtl;';
+          area.insertAdjacentElement('beforebegin', topBar);
+        }
+        photoBtn.textContent = '📸 העלה טופס צ\'אנס / תמונה';
+        photoBtn.style.width = 'auto';
+        topBar.appendChild(photoBtn);
+      }
+    }
+
+    // 2. לולאת רענון חסינה שרצה אוטומטית כל 2.5 שניות ללא קאש ומציגה מיד את תשובות הבוט
+    let lastMsgSignature = '';
+
+    async function pullChatNoCache() {
+      arrangeMobileChatBar();
+      const box = document.getElementById('chat-messages-box');
+      if (!box || box.offsetParent === null) return;
+
+      const nickEl = document.getElementById('chat-nick');
+      const nick = nickEl ? (nickEl.value.trim() || 'אורח') : 'אורח';
+
+      try {
+        const res = await fetch('/api/chat/state?nick=' + encodeURIComponent(nick) + '&_r=' + Date.now(), {
+          cache: 'no-store'
+        });
+        const data = await res.json();
+        if (!data || !Array.isArray(data.messages)) return;
+
+        const sig = data.messages.map(m => String(m.id)).join(',');
+        if (sig === lastMsgSignature) return;
+        lastMsgSignature = sig;
+
+        // קריאה לפונקציית הרינדור המקורית או עדכון ישיר
+        if (typeof window.fetchChatState === 'function') {
+          await window.fetchChatState();
+        }
+        box.scrollTop = box.scrollHeight + 800;
+      } catch (e) {}
+    }
+
+    function loop() {
+      pullChatNoCache().finally(() => {
+        setTimeout(loop, 2500);
+      });
+    }
+
+    loop();
+
+    // רענון מיידי מיד אחרי לחיצה על שלח
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('.chat-send-btn')) {
+        setTimeout(() => { lastMsgSignature = ''; pullChatNoCache(); }, 350);
+        setTimeout(() => { lastMsgSignature = ''; pullChatNoCache(); }, 2000);
+        setTimeout(() => { lastMsgSignature = ''; pullChatNoCache(); }, 4200);
+      }
+    });
+  })();
+</script>
     
     
 </body>
