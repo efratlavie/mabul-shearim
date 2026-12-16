@@ -3567,6 +3567,173 @@ window.vipMoveTop();
     });
   });
 </script>
+    <!-- === FINAL TAB CONTROLLER & BLACK-GOLD CHANCE THEME === -->
+<style>
+  .ms-force-gold-shell {
+    background: linear-gradient(165deg, #151a24 0%, #090b10 100%) !important;
+    border: 2.5px solid #d4af37 !important;
+    border-radius: 22px !important;
+    box-shadow: 0 10px 0 #6e500a, 0 20px 40px rgba(0, 0, 0, 0.9) !important;
+    color: #ffffff !important;
+  }
+  .ms-force-gold-banner {
+    background: linear-gradient(180deg, #ffe066 0%, #d4af37 55%, #9e7614 100%) !important;
+    color: #111111 !important;
+    border: 1.5px solid #fff3b0 !important;
+    border-radius: 14px !important;
+    box-shadow: 0 4px 0 #5c4308 !important;
+    font-weight: 900 !important;
+  }
+  .ms-force-gold-banner * { color: #111111 !important; background: transparent !important; }
+  .ms-force-dark-btn {
+    background: linear-gradient(180deg, #232a3b 0%, #121620 100%) !important;
+    color: #ffd700 !important;
+    border: 1.5px solid #d4af37 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 4px 0 #07090d !important;
+    font-weight: 900 !important;
+  }
+  .ms-force-dark-box {
+    background: #10141f !important;
+    color: #ffffff !important;
+    border: 1.5px solid rgba(212, 175, 55, 0.75) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 4px 0 #07090e !important;
+  }
+</style>
+
+<script>
+  (function initCleanNavigationAndGoldChance() {
+    const navBar = document.querySelector('.ms-clean-nav');
+    if (!navBar) return;
+
+    // איתור כל קטגוריה בנפרד (רק בלוק ששייך בלעדית לאותה קטגוריה ולא למעטפת כללית)
+    function findExclusivePanel(mustHave, mustNotHave) {
+      const candidates = Array.from(document.querySelectorAll('section, div.card, div.tab-content, div[id]')).filter(el => {
+        if (!el || el.id === 'cat-chance-sages' || el.contains(navBar) || navBar.contains(el)) return false;
+        if (el.classList.contains('ms-modal-overlay') || el.id === 'modal-admin-panel') return false;
+        const txt = el.textContent || '';
+        const hasOwn = mustHave.some(k => txt.includes(k));
+        const hasOther = mustNotHave.some(k => txt.includes(k));
+        return hasOwn && !hasOther && txt.length > 50;
+      });
+      // מחזיר את האלמנט הספציפי ביותר (הפנימי ביותר)
+      return candidates[candidates.length - 1] || candidates[0] || null;
+    }
+
+    function getPanels() {
+      return {
+        winner: findExclusivePanel(['מבול שערים', 'תוכניית ווינר', 'מידע על המשחק'], ['מועדון VIP', 'חדר קהילה', 'המלצות לפי יום']),
+        chance: findExclusivePanel(['המלצות לפי יום', 'צירופים רגילים מומלצים', 'רב-צ\'אנס רגיל'], ['מבול שערים', 'מועדון VIP', 'חדר קהילה']),
+        chat:   findExclusivePanel(['חדר קהילה', 'שאל את הבוט', 'מנהלת_הקהילה'], ['מבול שערים', 'מועדון VIP', 'המלצות לפי יום']),
+        vip:    findExclusivePanel(['מועדון VIP', 'קוד הגישה לקטגוריית'], ['מבול שערים', 'חדר קהילה', 'המלצות לפי יום']),
+        sages:  document.getElementById('cat-chance-sages')
+      };
+    }
+
+    function paintChanceGold(shell) {
+      if (!shell) return;
+      shell.classList.add('ms-force-gold-shell');
+      shell.querySelectorAll('*').forEach(el => {
+        if (el.tagName === 'IMG' || el.tagName === 'SVG' || el.tagName === 'PATH') return;
+        const st = window.getComputedStyle(el);
+        const m = (st.backgroundColor || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/);
+        const isTransparent = m && m[4] !== undefined && parseFloat(m[4]) === 0;
+        const r = m ? parseInt(m[1], 10) : 0;
+        const g = m ? parseInt(m[2], 10) : 0;
+        const b = m ? parseInt(m[3], 10) : 0;
+        const isBlue = m && !isTransparent && (b > r + 25 && b > 90);
+        const isLight = m && !isTransparent && (r > 190 && g > 200 && b > 210);
+
+        if (el.tagName === 'BUTTON') {
+          el.classList.toggle('ms-force-gold-banner', Boolean(isBlue));
+          el.classList.toggle('ms-force-dark-btn', !isBlue);
+          return;
+        }
+        if (isBlue) el.classList.add('ms-force-gold-banner');
+        else if (isLight && el !== shell) el.classList.add('ms-force-dark-box');
+
+        const cm = (st.color || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        if (cm && parseInt(cm[3], 10) > parseInt(cm[1], 10) + 25 && !el.closest('.ms-force-gold-banner')) {
+          el.style.setProperty('color', '#ffd700', 'important');
+        }
+      });
+    }
+
+    function switchCategory(targetKey) {
+      const panels = getPanels();
+      Object.keys(panels).forEach(key => {
+        const panel = panels[key];
+        if (!panel) return;
+        if (key === targetKey) {
+          // וידוא שגם הקטגוריה וגם כל מעטפת הורה שלה גלויות
+          let p = panel;
+          while (p && p !== document.body) {
+            p.classList.remove('ms-hidden-section');
+            if (p.style.display === 'none') p.style.display = 'block';
+            p = p.parentElement;
+          }
+          panel.style.setProperty('display', 'block', 'important');
+          panel.style.setProperty('visibility', 'visible', 'important');
+          panel.style.setProperty('opacity', '1', 'important');
+          if (key === 'chance') paintChanceGold(panel);
+        } else {
+          panel.classList.add('ms-hidden-section');
+          panel.style.setProperty('display', 'none', 'important');
+        }
+      });
+
+      navBar.querySelectorAll('.ms-tab-btn').forEach(b => {
+        const t = (b.textContent || '').trim();
+        const isMatch =
+          (targetKey === 'winner' && t.includes('מבול שערים')) ||
+          (targetKey === 'chance' && t.includes('צ\'אנס ורב')) ||
+          (targetKey === 'chat'   && t.includes('קהילה')) ||
+          (targetKey === 'vip'    && t.includes('VIP') && !t.includes('גירוד')) ||
+          (targetKey === 'sages'  && t.includes('חכמי הצ\'אנס'));
+        b.classList.toggle('active-tab', isMatch);
+      });
+
+      if (targetKey === 'sages' && typeof window.loadChanceSages === 'function') {
+        window.loadChanceSages();
+      }
+    }
+
+    // חיבור נקי לכל כפתורי הקטגוריות בסרגל העליון
+    navBar.querySelectorAll('.ms-tab-btn').forEach(btn => {
+      const t = (btn.textContent || '').trim();
+      if (t.includes('גירוד') || t.includes('בעל האתר') || t.includes('הורד')) return;
+
+      const fresh = btn.cloneNode(true);
+      btn.parentNode.replaceChild(fresh, btn);
+
+      fresh.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (t.includes('מבול שערים')) switchCategory('winner');
+        else if (t.includes('צ\'אנס ורב')) switchCategory('chance');
+        else if (t.includes('קהילה')) switchCategory('chat');
+        else if (t.includes('VIP')) switchCategory('vip');
+        else if (t.includes('חכמי הצ\'אנס')) switchCategory('sages');
+      });
+    });
+
+    // צביעה מחדש של הצ'אנס בעת לחיצה על כפתורי הימים (א'-שבת)
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('button') && !e.target.closest('.ms-clean-nav')) {
+        setTimeout(() => {
+          const panels = getPanels();
+          if (panels.chance && panels.chance.style.display !== 'none') {
+            paintChanceGold(panels.chance);
+          }
+        }, 60);
+      }
+    });
+
+    // פתיחת ברירת מחדל של צ'אנס ורב-צ'אנס בשחור-זהב מיד בטעינה
+    setTimeout(() => switchCategory('chance'), 80);
+  })();
+</script>
     
 </body>
 </html>
