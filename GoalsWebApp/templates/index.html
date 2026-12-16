@@ -4975,6 +4975,306 @@ window.vipMoveTop();
   }, 250);
 </script>
     
+    <!-- === CLEAN FREE DAILY RECOMMENDATIONS (PART 1: STYLE) === -->
+<style>
+  /* העלמה מוחלטת של הקופסה הלבנה ושורת 3 הכפתורים שבתמונה */
+  .ms-hide-legacy-chance {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  #ms-clean-free-panel {
+    max-width: 680px;
+    width: calc(100% - 16px);
+    margin: 12px auto 20px auto;
+    padding: 16px 12px;
+    background: linear-gradient(165deg, #151a24 0%, #090b10 100%);
+    border: 2.5px solid #d4af37;
+    border-radius: 22px;
+    box-shadow: 0 8px 0 #5c4308, 0 18px 36px rgba(0, 0, 0, 0.92);
+    color: #ffffff;
+    direction: rtl;
+    box-sizing: border-box;
+    font-family: 'Rubik', 'Varela Round', Arial, sans-serif;
+  }
+
+  .ms-free-days-bar {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+    margin-bottom: 14px;
+  }
+  .ms-free-day-btn {
+    background: linear-gradient(180deg, #283040 0%, #121620 100%);
+    color: #ffd700;
+    border: 1.5px solid #d4af37;
+    border-radius: 11px;
+    padding: 8px 2px;
+    font-weight: 900;
+    font-size: 12.5px;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #07090d;
+    text-align: center;
+  }
+  .ms-free-day-btn.active-day {
+    background: linear-gradient(180deg, #fff099 0%, #d4af37 100%);
+    color: #111111;
+    border-color: #ffffff;
+    box-shadow: 0 3px 0 #4d3604;
+  }
+
+  .ms-daily-combo-card {
+    background: #10141f;
+    border: 1.5px solid rgba(212, 175, 55, 0.75);
+    border-radius: 14px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    box-shadow: 0 3px 0 #07090e;
+  }
+  .ms-daily-suits-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .ms-suit-chip {
+    background: #ffffff;
+    color: #111827;
+    border: 1.5px solid #d4af37;
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-weight: 900;
+    font-size: 13.5px;
+    min-width: 44px;
+    text-align: center;
+  }
+  .ms-suit-chip.red { color: #d50000; }
+</style>
+    <!-- === CLEAN FREE DAILY RECOMMENDATIONS (PART 2: LOGIC) === -->
+<script>
+  (function initCleanFreeRecommendationsAndTabs() {
+    const DAYS_HE = [
+      { wd: '6', name: 'ראשון' },
+      { wd: '0', name: 'שני' },
+      { wd: '1', name: 'שלישי' },
+      { wd: '2', name: 'רביעי' },
+      { wd: '3', name: 'חמישי' },
+      { wd: '4', name: 'שישי' },
+      { wd: '5', name: 'שבת' }
+    ];
+
+    let _cachedByWeekday = null;
+    let _selectedWd = String(new Date().getDay() === 0 ? '6' : new Date().getDay() - 1);
+
+    // 1. העלמה מוחלטת של שורת 3 הכפתורים הישנה ושל קטגוריית הצ'אנס התקועה
+    function purgeLegacyChanceBoxes() {
+      document.querySelectorAll('div, section').forEach(el => {
+        if (el.id === 'ms-clean-free-panel' || el.closest('#ms-clean-free-panel')) return;
+        if (el.id === 'ms-royal-shell' || el.closest('#ms-royal-shell')) return;
+        const t = (el.textContent || '').trim();
+        if (
+          (t.includes('רב-צ\'אנס רגיל (טופס כחול)') && t.includes('בניית טופס אוטומטי אקראי')) ||
+          (t.includes('המלצות לפי יום') && t.includes('צירופים רגילים מומלצים') && !t.includes('תוכניית ווינר'))
+        ) {
+          el.classList.add('ms-hide-legacy-chance');
+          el.style.setProperty('display', 'none', 'important');
+        }
+      });
+    }
+
+    // 2. יצירה ורינדור של תיבת "המלצות חינמיות לפי ימים" (למעלה: טבלת ימים + 5 צירופים | למטה: 3 שיטות 20/30/45)
+    async function renderCleanFreePanel(dayWd) {
+      if (dayWd !== undefined) _selectedWd = String(dayWd);
+      purgeLegacyChanceBoxes();
+
+      let panel = document.getElementById('ms-clean-free-panel');
+      if (!panel) {
+        panel = document.createElement('div');
+        panel.id = 'ms-clean-free-panel';
+        const shell = document.getElementById('ms-royal-shell') || document.querySelector('.ms-clean-nav');
+        if (shell) shell.insertAdjacentElement('afterend', panel);
+        else document.body.appendChild(panel);
+      }
+
+      if (!_cachedByWeekday) {
+        panel.innerHTML = '<div style="text-align:center; color:#ffd700; font-weight:900; padding:18px;">⏳ טוען המלצות מארכיון הצ\'אנס...</div>';
+        try {
+          const res = await fetch('/api/games?_t=' + Date.now());
+          const data = await res.json();
+          _cachedByWeekday = (data.chance && data.chance.by_weekday) || {};
+        } catch (e) {
+          _cachedByWeekday = {};
+        }
+      }
+
+      const dayData = _cachedByWeekday[_selectedWd] || Object.values(_cachedByWeekday)[0] || {};
+      const reg5 = (dayData.regular_5 || []).slice(0, 5);
+      const hot = dayData.hot || {
+        spade: ['A', '10', '8', 'K'],
+        heart: ['Q', '9', '7', 'J'],
+        diamond: ['K', '10', '8', 'A'],
+        club: ['J', '9', '7', 'Q']
+      };
+      const pickCards = (arr, n) => (arr && arr.length >= n ? arr.slice(0, n) : ['A', '10', '8', '7'].slice(0, n));
+
+      const daysBarHtml = DAYS_HE.map(d => `
+        <button type="button" class="ms-free-day-btn ${_selectedWd === d.wd ? 'active-day' : ''}" onclick="window.selectFreeChanceDay('${d.wd}')">
+          ${d.name}
+        </button>
+      `).join('');
+
+      const combos5Html = reg5.length ? reg5.map((c, idx) => `
+        <div class="ms-daily-combo-card">
+          <div style="color:#ffd700; font-weight:900; font-size:13.5px;">צירוף #${idx + 1}</div>
+          <div class="ms-daily-suits-row">
+            <span class="ms-suit-chip">♠ ${c.spade || 'A'}</span>
+            <span class="ms-suit-chip red">♥ ${c.heart || 'K'}</span>
+            <span class="ms-suit-chip red">♦ ${c.diamond || 'Q'}</span>
+            <span class="ms-suit-chip">♣ ${c.club || 'J'}</span>
+          </div>
+        </div>
+      `).join('') : '<div style="text-align:center; color:#cbd5e1; padding:10px;">אין נתונים ליום זה</div>';
+
+      const methods3 = [
+        {
+          title: '🎯 שיטה #1 מארכיון הצ\'אנס • 20 ₪ (4 צירופים × 5 ₪)',
+          rows: [
+            { name: '♠ עלה (2 קלפים)', cards: pickCards(hot.spade, 2), red: false },
+            { name: '♥ לב (2 קלפים)', cards: pickCards(hot.heart, 2), red: true },
+            { name: '♦ יהלום (בסיס)', cards: pickCards(hot.diamond, 1), red: true },
+            { name: '♣ תלתן (בסיס)', cards: pickCards(hot.club, 1), red: false }
+          ]
+        },
+        {
+          title: '🔥 שיטה #2 מארכיון הצ\'אנס • 30 ₪ (6 צירופים × 5 ₪)',
+          rows: [
+            { name: '♠ עלה (3 קלפים)', cards: pickCards(hot.spade, 3), red: false },
+            { name: '♥ לב (2 קלפים)', cards: pickCards(hot.heart, 2), red: true },
+            { name: '♦ יהלום (בסיס)', cards: pickCards(hot.diamond, 1), red: true },
+            { name: '♣ תלתן (בסיס)', cards: pickCards(hot.club, 1), red: false }
+          ]
+        },
+        {
+          title: '👑 שיטה #3 מארכיון הצ\'אנס • 45 ₪ (9 צירופים × 5 ₪)',
+          rows: [
+            { name: '♠ עלה (3 קלפים)', cards: pickCards(hot.spade, 3), red: false },
+            { name: '♥ לב (3 קלפים)', cards: pickCards(hot.heart, 3), red: true },
+            { name: '♦ יהלום (בסיס)', cards: pickCards(hot.diamond, 1), red: true },
+            { name: '♣ תלתן (בסיס)', cards: pickCards(hot.club, 1), red: false }
+          ]
+        }
+      ];
+
+      const methods3Html = methods3.map(m => `
+        <div class="ms-free-m-card">
+          <div style="color:#ffe082; font-weight:900; font-size:13.5px; margin-bottom:6px;">${m.title}</div>
+          ${m.rows.map(r => `
+            <div class="ms-free-m-row">
+              <span style="color:${r.red ? '#d50000' : '#111827'};">${r.name}</span>
+              <div class="ms-free-m-cards">
+                ${r.cards.map(c => `<span class="ms-free-m-pill">${c}</span>`).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `).join('');
+
+      panel.innerHTML = `
+        <div style="color:#ffd700; font-weight:900; font-size:16px; text-align:center; margin-bottom:10px;">
+          📅 המלצות חינמיות לפי ימים • 5 צירופים יומיים
+        </div>
+        <div class="ms-free-days-bar">${daysBarHtml}</div>
+        <div style="margin-bottom:16px;">${combos5Html}</div>
+        <div style="border-top:1.5px dashed rgba(212,175,55,0.5); padding-top:14px;">
+          <div style="color:#ffd700; font-weight:900; font-size:15px; text-align:center; margin-bottom:10px;">
+            📊 3 שיטות מומלצות מארכיון הצ'אנס (20 ₪ / 30 ₪ / 45 ₪)
+          </div>
+          ${methods3Html}
+        </div>
+      `;
+    }
+
+    window.selectFreeChanceDay = function(wd) {
+      renderCleanFreePanel(wd);
+    };
+
+    // 3. שליטה בלעדית בין כל 4 הקטגוריות: אחת בלבד פתוחה בכל רגע נתון!
+    function switchExclusiveCategory(key) {
+      purgeLegacyChanceBoxes();
+      const freePanel = document.getElementById('ms-clean-free-panel');
+      const chatSec = document.getElementById('section-chat');
+      const vipSec = document.getElementById('vip-tab-panel');
+      const winnerSec = Array.from(document.querySelectorAll('section, div')).find(el =>
+        el !== freePanel && el !== chatSec && el !== vipSec &&
+        (el.textContent || '').includes('תוכניית ווינר') && !(el.textContent || '').includes('מועדון VIP — שיטות') && !(el.textContent || '').includes('צ\'אט הצ\'אנס')
+      );
+
+      const map = {
+        chance: freePanel,
+        winner: winnerSec,
+        vip: vipSec,
+        chat: chatSec
+      };
+
+      Object.entries(map).forEach(([k, el]) => {
+        if (!el) return;
+        if (k === key) {
+          el.classList.remove('ms-hidden-section');
+          el.classList.add('active');
+          el.style.setProperty('display', 'block', 'important');
+        } else {
+          el.classList.add('ms-hidden-section');
+          el.classList.remove('active');
+          el.style.setProperty('display', 'none', 'important');
+        }
+      });
+
+      const nav = document.querySelector('.ms-clean-nav');
+      if (nav) {
+        nav.querySelectorAll('.ms-tab-btn').forEach(b => {
+          const t = (b.textContent || '').trim();
+          const isMatch =
+            (key === 'winner' && t.includes('מבול שערים')) ||
+            (key === 'chance' && t.includes('המלצות חינמיות')) ||
+            (key === 'vip'    && t.includes('המלצות VIP')) ||
+            (key === 'chat'   && t.includes('צ\'אט הצ\'אנס'));
+          b.classList.toggle('active-tab', isMatch);
+        });
+      }
+
+      if (key === 'chance') renderCleanFreePanel();
+    }
+
+    // יירוט לחיצות על 4 כפתורי הקטגוריות הראשיות
+    document.addEventListener('click', function(e) {
+      const btn = e.target.closest('.ms-tab-btn');
+      if (!btn || !btn.closest('.ms-clean-nav')) return;
+      const t = (btn.textContent || '').trim();
+      if (t.includes('גירוד') || t.includes('בעל האתר') || t.includes('הורדה')) return;
+
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      if (t.includes('מבול שערים')) switchExclusiveCategory('winner');
+      else if (t.includes('המלצות חינמיות')) switchExclusiveCategory('chance');
+      else if (t.includes('המלצות VIP')) switchExclusiveCategory('vip');
+      else if (t.includes('צ\'אט הצ\'אנס')) switchExclusiveCategory('chat');
+    }, true);
+
+    window.addEventListener('load', () => {
+      renderCleanFreePanel().then(() => switchExclusiveCategory('chance'));
+    });
+    setTimeout(() => {
+      renderCleanFreePanel().then(() => switchExclusiveCategory('chance'));
+    }, 300);
+  })();
+</script>
     
 </body>
 </html>
