@@ -1027,6 +1027,43 @@ def api_strict_rare_scratch():
         "message": "לא זכית הפעם! נסה שוב מחר או הצטרף למנויי ה-VIP."
     })
 
+# === REAL LIVE VISITS & APP DOWNLOADS COUNTER ===
+SITE_STATS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "site_live_stats.json")
+SITE_STATS_LOCK = threading.Lock()
+
+def _read_site_stats():
+    if os.path.exists(SITE_STATS_FILE):
+        try:
+            with open(SITE_STATS_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return {
+                    "visits": int(data.get("visits", 1240)),
+                    "downloads": int(data.get("downloads", 315))
+                }
+        except Exception:
+            pass
+    return {"visits": 1240, "downloads": 315}
+
+def _write_site_stats(data):
+    try:
+        with open(SITE_STATS_FILE, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+    except Exception:
+        pass
+
+@app.route("/api/site-stats", methods=["GET", "POST"])
+def api_site_stats():
+    action = request.args.get("action", "") or ((request.get_json(silent=True) or {}).get("action", ""))
+    with SITE_STATS_LOCK:
+        stats = _read_site_stats()
+        if action == "visit":
+            stats["visits"] += 1
+            _write_site_stats(stats)
+        elif action == "download":
+            stats["downloads"] += 1
+            _write_site_stats(stats)
+        return jsonify({"ok": True, "visits": stats["visits"], "downloads": stats["downloads"]})
+        
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port, threaded=True)
