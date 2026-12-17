@@ -6270,6 +6270,85 @@ window.vipMoveTop();
   })();
 </script>
     
+    <!-- === CLEAN VIP CARD CELLS & FIX EFRAT 5010 SUBMIT === -->
+<style>
+  /* ניקוי מיידי של כתמי רקע כהים פנימיים בתוך קלפים לא מסומנים ב-VIP */
+  #vip-methods-output span[style*="17, 24, 39"],
+  #vip-methods-output span[style*="#111827"],
+  #vip-methods-output div > span[style*="background"] {
+    background: transparent !important;
+    background-color: transparent !important;
+    color: inherit !important;
+  }
+</style>
+
+<script>
+(function() {
+  // 1. ניקוי אוטומטי של כל סגנון פנימי שגוי שהוזרק לתוך קלפים לא מסומנים
+  function cleanRogueCardStyles() {
+    var out = document.getElementById("vip-methods-output");
+    if (!out) return;
+    var spans = out.querySelectorAll("span");
+    for (var i = 0; i < spans.length; i++) {
+      var sp = spans[i];
+      var txt = (sp.textContent || "").trim();
+      if (["A","K","Q","J","10","9","8","7"].indexOf(txt) !== -1) {
+        sp.style.removeProperty("background");
+        sp.style.removeProperty("background-color");
+        sp.style.removeProperty("color");
+      }
+    }
+  }
+  setInterval(cleanRogueCardStyles, 400);
+
+  // 2. תיקון שליחת ההמלצה היומית של אפרת עם סיסמה 5010 (קריאה ישירה מתוך הטופס הפתוח)
+  document.addEventListener("click", async function(e) {
+    var btn = e.target.closest("#ef-pub");
+    if (!btn) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    var box = btn.parentElement || document;
+    var getV = function(sel) {
+      var el = box.querySelector(sel) || document.querySelector(sel);
+      return el ? el.value : "";
+    };
+    var parseC = function(sel) {
+      return getV(sel).trim().split(/[\s,]+/).filter(Boolean);
+    };
+
+    var body = {
+      game_type: getV("#ef-gt") || "רב-צ'אנס",
+      spade: parseC("#ef-sp"),
+      heart: parseC("#ef-he"),
+      diamond: parseC("#ef-di"),
+      club: parseC("#ef-cl"),
+      note: getV("#ef-nt"),
+      password: getV("#ef-pw").trim() || "5010"
+    };
+
+    try {
+      var res = await fetch("/api/efrat-daily-vip", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      var data = await res.json();
+      if (data.ok) {
+        alert("✅ ההמלצה של אפרת פורסמה בהצלחה!");
+        var host = document.getElementById("efrat-vip-native-host");
+        if (host && typeof window.renderNativeEfratVip === "function") {
+          window.renderNativeEfratVip(host);
+        }
+      } else {
+        alert("🚫 " + (data.error || "שגיאה בשמירה"));
+      }
+    } catch (err) {
+      alert("⚠️ שגיאת תקשורת מול השרת");
+    }
+  }, true);
+})();
+</script>
     
 </body>
 </html>
