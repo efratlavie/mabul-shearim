@@ -11,8 +11,9 @@ GITHUB_TOKEN = os.environ.get("GITHUB_TOKEN", "").strip()
 GITHUB_REPO = os.environ.get("GITHUB_REPO", "efratlavie/mabul-shearim").strip()
 GITHUB_VIP_PATH = "vip_daily_data.json"
 LOCAL_VIP_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vip_daily_data.json")
+
 RAV_SHAPES = {30: (3, 2, 1, 1), 45: (3, 3, 1, 1), 60: (3, 2, 2, 1), 120: (3, 2, 2, 2)}
-C3_SHAPES = {30: (3, 2, 1), 45: (3, 3, 1), 60: (3, 2, 2), 120: (3, 3, 2)}
+C3_SHAPES = {30: (3, 2, 1), 45: (3, 3, 1), 60: (3, 2, 2), 120: (4, 3, 2)}
 SUIT_KEYS = ["עלה", "לב", "יהלום", "תלתן"]
 ALL_CARDS = ["10", "Q", "A", "K", "9", "7", "8", "J"]
 
@@ -26,9 +27,9 @@ def _default_vip_state():
         "ranked_pos": [ALL_CARDS[:], ALL_CARDS[:], ALL_CARDS[:], ALL_CARDS[:]],
         "min_repeat_2x": [[], [], [], []],
         "directions": [
-            {"name": "כיוון א' – הצמד המוביל (10+Q / 10+A)", "עלה": ["10", "Q", "A", "K"], "לב": ["Q", "A", "10", "9"], "יהלום": ["Q", "10", "7", "9"], "תלתן": ["Q", "7", "10", "K"]},
-            {"name": "כיוון ב' – קינגים/קצוות (K..7 / Q..7)", "עלה": ["K", "Q", "10", "9"], "לב": ["10", "A", "Q", "J"], "יהלום": ["Q", "10", "9", "8"], "תלתן": ["7", "A", "Q", "10"]},
-            {"name": "כיוון ג' – תשיעיות ואסים (9+A / A..A)", "עלה": ["9", "A", "J", "K"], "לב": ["A", "9", "Q", "8"], "יהלום": ["9", "8", "10", "7"], "תלתן": ["A", "9", "Q", "7"]},
+            {"name": "כיוון א' – העוגנים החזקים + צירוף חוזר מוביל", "עלה": ["10", "Q", "A", "K"], "לב": ["Q", "A", "10", "9"], "יהלום": ["Q", "10", "7", "9"], "תלתן": ["Q", "7", "10", "K"]},
+            {"name": "כיוון ב' – צירופים חוזרים + חיזוק קלף מפתיע (2x במיקום)", "עלה": ["K", "9", "J", "8"], "לב": ["10", "J", "8", "7"], "יהלום": ["8", "K", "J", "A"], "תלתן": ["A", "8", "J", "9"]},
+            {"name": "כיוון ג' – פריסת עומק של מובילי ביניים + חיזוק 2x", "עלה": ["9", "A", "7", "K"], "לב": ["9", "8", "K", "7"], "יהלום": ["9", "A", "8", "K"], "תלתן": ["9", "10", "8", "J"]},
         ],
         "c2_pairs": [
             {"id": 1, "title": "צמד #1 (הכי חוזר באוטומטים)", "positions": "מיקום 1 (♠️ עלה) + מיקום 2 (♥️ לב)", "suits": {"עלה": "10", "לב": "Q"}},
@@ -93,12 +94,29 @@ def parse_automat_tokens(raw_text):
             tickets.append(cards)
     return tickets
     # === VIP BLOCK 2 ===
+def _pick_distinct(primary_list, fallback_list, exclude_set, count=4):
+    res = []
+    for c in primary_list:
+        if c not in exclude_set and c not in res:
+            res.append(c)
+        if len(res) == count:
+            return res
+    for c in fallback_list:
+        if c not in res:
+            res.append(c)
+        if len(res) == count:
+            return res
+    return res[:count]
+
 def analyze_tickets_to_vip(tickets):
     pos_counts = [{}, {}, {}, {}]
     pair_counts = {}
+    full_combo_counts = {}
+
     for t in tickets:
         for i in range(4):
             pos_counts[i][t[i]] = pos_counts[i].get(t[i], 0) + 1
+        full_combo_counts[tuple(t)] = full_combo_counts.get(tuple(t), 0) + 1
         for (i, j) in [(0, 1), (1, 2), (2, 3), (0, 3), (0, 2), (1, 3)]:
             pair_counts[(i, j, t[i], t[j])] = pair_counts.get((i, j, t[i], t[j]), 0) + 1
 
@@ -118,31 +136,47 @@ def analyze_tickets_to_vip(tickets):
         exact_two = [c for c in ordered if pos_counts[i].get(c, 0) == 2]
         min_repeat_2x[i] = exact_two
 
+    top_full_combos = sorted(full_combo_counts.keys(), key=lambda k: (-full_combo_counts[k], k))
     top_pairs = sorted(pair_counts.keys(), key=lambda k: (-pair_counts[k], k[0], k[1]))
 
-    dirs = [
-        {
-            "name": "כיוון א' – העוגנים החזקים (3+ הופעות במיקום)",
-            "עלה": ranked_pos[0][:4],
-            "לב": ranked_pos[1][:4],
-            "יהלום": ranked_pos[2][:4],
-            "תלתן": ranked_pos[3][:4],
-        },
-        {
-            "name": "כיוון ב' – עוגנים + השלמת חזרה מינימלית (2x)",
-            "עלה": [ranked_pos[0][0]] + (min_repeat_2x[0][:3] or ranked_pos[0][1:4]),
-            "לב": [ranked_pos[1][0]] + (min_repeat_2x[1][:3] or ranked_pos[1][1:4]),
-            "יהלום": [ranked_pos[2][0]] + (min_repeat_2x[2][:3] or ranked_pos[2][1:4]),
-            "תלתן": [ranked_pos[3][0]] + (min_repeat_2x[3][:3] or ranked_pos[3][1:4]),
-        },
-        {
-            "name": "כיוון ג' – פריסת עומק וצירופים משניים",
-            "עלה": [ranked_pos[0][1], ranked_pos[0][2], ranked_pos[0][0], ranked_pos[0][3]],
-            "לב": [ranked_pos[1][1], ranked_pos[1][2], ranked_pos[1][0], ranked_pos[1][3]],
-            "יהלום": [ranked_pos[2][1], ranked_pos[2][2], ranked_pos[2][0], ranked_pos[2][3]],
-            "תלתן": [ranked_pos[3][1], ranked_pos[3][2], ranked_pos[3][0], ranked_pos[3][3]],
-        },
-    ]
+    dir1 = {"name": "כיוון א' – העוגנים החזקים + צירוף חוזר מוביל"}
+    for i, sk in enumerate(SUIT_KEYS):
+        base_a = []
+        if top_full_combos and full_combo_counts[top_full_combos[0]] >= 2:
+            base_a.append(top_full_combos[0][i])
+        for c in ranked_pos[i]:
+            if c not in base_a:
+                base_a.append(c)
+            if len(base_a) == 4:
+                break
+        dir1[sk] = base_a
+
+    dir2 = {"name": "כיוון ב' – צירופים חוזרים + חיזוק קלף שעלה פעמיים במיקום (2x)"}
+    for i, sk in enumerate(SUIT_KEYS):
+        used_in_a = set(dir1[sk][:2])
+        cand_b = []
+        if len(top_full_combos) >= 2 and full_combo_counts[top_full_combos[1]] >= 2:
+            c_alt = top_full_combos[1][i]
+            if c_alt not in cand_b:
+                cand_b.append(c_alt)
+        for r2 in min_repeat_2x[i]:
+            if r2 not in cand_b:
+                cand_b.append(r2)
+                break
+        dir2[sk] = _pick_distinct(cand_b + ranked_pos[i][1:], ranked_pos[i], used_in_a, 4)
+
+    dir3 = {"name": "כיוון ג' – פריסת עומק מגוונת + חיזוק חזרה מינימלית (2x)"}
+    for i, sk in enumerate(SUIT_KEYS):
+        used_in_ab = {dir1[sk][0], dir2[sk][0]}
+        cand_c = []
+        if len(min_repeat_2x[i]) >= 2:
+            cand_c.append(min_repeat_2x[i][1])
+        elif min_repeat_2x[i]:
+            cand_c.append(min_repeat_2x[i][0])
+        deep_pool = ranked_pos[i][2:] + ranked_pos[i][:2]
+        dir3[sk] = _pick_distinct(cand_c + deep_pool, ranked_pos[i], used_in_ab, 4)
+
+    dirs = [dir1, dir2, dir3]
 
     suit_labels = ["מיקום 1 (♠️ עלה)", "מיקום 2 (♥️ לב)", "מיקום 3 (♦️ יהלום)", "מיקום 4 (♣️ תלתן)"]
     c2_list = []
@@ -178,7 +212,7 @@ def analyze_tickets_to_vip(tickets):
         "directions": dirs,
         "c2_pairs": c2_list
     }
-# === VIP BLOCK 3 ===
+    # === VIP BLOCK 3 & 4 ===
 def build_daily_vip():
     global VIP_STATE_CACHE
     if os.path.exists(LOCAL_VIP_FILE):
@@ -194,27 +228,30 @@ def build_daily_vip():
     min_2x = st.get("min_repeat_2x") or [[], [], [], []]
     pos_counts = st.get("pos_counts") or [{}, {}, {}, {}]
 
-    # זיהוי 3 הסדרות החזקות ביותר עבור צ'אנס 3 (כדי להשאיר את הרביעית ריקה בטופס שלם)
     suit_scores = [sum(pos_counts[i].values()) if pos_counts[i] else (10 - i) for i in range(4)]
-    # דירוג 3 הסדרות המובילות לפי עוצמת העוגן העליון בכל סדרה
     top_card_scores = [max(pos_counts[i].values()) if pos_counts[i] else (10 - i) for i in range(4)]
     ranked_suits_idx = sorted(range(4), key=lambda i: (-top_card_scores[i], -suit_scores[i], i))
     active_c3_suits = set(ranked_suits_idx[:3])
 
     rav_by_amt, c3_by_amt = {}, {}
     for amt in VIP_AMOUNTS:
-        r_s, c_s = RAV_SHAPES[amt], C3_SHAPES[amt]
+        r_base = list(RAV_SHAPES[amt])
+        c_base = list(C3_SHAPES[amt])
         rav_by_amt[str(amt)], c3_by_amt[str(amt)] = [], []
         active_dirs = dirs[:2] if amt in (60, 120) else dirs[:3]
 
         for idx, d in enumerate(active_dirs, 1):
+            r_s = r_base[:]
+            for _ in range(idx - 1):
+                r_s.append(r_s.pop(0))
+
             sp_list = list(d["עלה"][:r_s[0]])
             he_list = list(d["לב"][:r_s[1]])
             di_list = list(d["יהלום"][:r_s[2]])
             cl_list = list(d["תלתן"][:r_s[3]])
 
             note_txt = ""
-            if amt in (60, 120) and idx == 2:
+            if idx >= 2:
                 added_2x = []
                 suit_lists = [sp_list, he_list, di_list, cl_list]
                 for s_i in range(4):
@@ -224,7 +261,7 @@ def build_daily_vip():
                             added_2x.append(f"{SUIT_KEYS[s_i]} {cand}")
                             break
                 if added_2x:
-                    note_txt = "תוספת כיסוי רחב מהופעה מינימלית (2x): " + " • ".join(added_2x[:3])
+                    note_txt = "חיזוק קלף שעלה פעמיים במיקום (2x): " + " • ".join(added_2x[:3])
 
             rav_by_amt[str(amt)].append({
                 "id": idx,
@@ -240,7 +277,10 @@ def build_daily_vip():
                 }
             })
 
-            # צ'אנס 3: טופס מלא של 4 סדרות, כשרק 3 הסדרות החזקות מסומנות והרביעית ריקה!
+            c_s = c_base[:]
+            for _ in range(idx - 1):
+                c_s.append(c_s.pop(0))
+
             c3_full_suits = {"עלה": "", "לב": "", "יהלום": "", "תלתן": ""}
             c3_counts_iter = iter(c_s)
             for s_i in range(4):
@@ -248,7 +288,7 @@ def build_daily_vip():
                 if s_i in active_c3_suits:
                     cnt_take = next(c3_counts_iter, 1)
                     base_cands = list(d[s_name][:cnt_take])
-                    if amt in (60, 120) and idx == 2 and min_2x[s_i] and len(base_cands) > 1:
+                    if idx >= 2 and min_2x[s_i] and len(base_cands) > 1:
                         for cand in min_2x[s_i]:
                             if cand not in base_cands:
                                 base_cands[-1] = cand
@@ -262,7 +302,7 @@ def build_daily_vip():
                 "direction": d["name"],
                 "price": amt,
                 "layout": "×".join(str(x) for x in c_s) + " (טופס 4 מלא – סדרה 1 ריקה)",
-                "note": note_txt or ("שילוב מוגבר" if amt == 120 else ""),
+                "note": note_txt or ("שילוב 24 צירופים מוגבר" if amt == 120 else ""),
                 "suits": c3_full_suits
             })
 
@@ -272,8 +312,7 @@ def build_daily_vip():
         "c3_by_amount": c3_by_amt,
         "c2_pairs": st.get("c2_pairs", [])
     }
-    
-    # === VIP BLOCK 4 ===
+
 @vip_bp.route("/api/vip-methods", methods=["POST"])
 def get_vip_methods():
     payload = request.get_json(silent=True) or {}
