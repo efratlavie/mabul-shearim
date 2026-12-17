@@ -6252,6 +6252,33 @@ document.addEventListener("click", async function(e) {
   }
 }, true);
 </script>
+    <!-- === RESTORE CARD LETTERS IN CHANCE 3 BLANK ROW === -->
+<style>
+  /* החזרת האותיות A..7 לתוך משבצות השורה הריקה בצ'אנס 3 */
+  .ms-c3-blank-row button,
+  .ms-c3-blank-row [class*="card"],
+  .ms-c3-blank-row [class*="cell"],
+  .ms-c3-blank-row [class*="box"] {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #111827 !important;
+    border: 1.5px solid #cbd5e1 !important;
+    box-shadow: none !important;
+  }
+
+  .ms-c3-blank-row button > span:first-child,
+  .ms-c3-blank-row [class*="card"] > span:first-child,
+  .ms-c3-blank-row [class*="cell"] > span:first-child,
+  .ms-c3-blank-row [class*="box"] > span:first-child,
+  .ms-c3-blank-row button > div:first-child {
+    display: inline-block !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    color: #111827 !important;
+    font-weight: 900 !important;
+    font-size: 13px !important;
+  }
+</style>
     
 </body>
 </html>
