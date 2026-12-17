@@ -6713,6 +6713,45 @@ window.bindEfratBuilderEvents = function(host) {
   setInterval(mountGuideButton, 800);
 })();
 </script>
+
+    <!-- === FORCE MOUNT ANDROID GUIDE BUTTON UNDER DOWNLOAD BUTTON === -->
+<script>
+(function forceAttachAndroidGuideBtn() {
+  function attachNow() {
+    if (document.getElementById("ms-open-android-guide")) return;
+
+    var allBtns = document.querySelectorAll("button, a");
+    var dlBtn = null;
+    for (var i = 0; i < allBtns.length; i++) {
+      var t = (allBtns[i].textContent || "").trim();
+      if (t.indexOf("הורדה לאנדרואיד") !== -1 || t.indexOf("הורד אפליקציה") !== -1) {
+        dlBtn = allBtns[i];
+        break;
+      }
+    }
+    if (!dlBtn) return;
+
+    var guideBtn = document.createElement("button");
+    guideBtn.type = "button";
+    guideBtn.id = "ms-open-android-guide";
+    guideBtn.className = "ms-android-guide-btn";
+    guideBtn.style.cssText = "grid-column:1/-1;width:100%;max-width:460px;margin:8px auto 0 auto;background:linear-gradient(180deg,#1e293b,#0f172a);color:#ffe082;border:1.5px solid #ffd700;border-radius:999px;padding:10px 14px;font-weight:900;font-size:13.5px;cursor:pointer;box-shadow:0 3px 0 #4d3604;display:flex;align-items:center;justify-content:center;gap:8px;order:8;";
+    guideBtn.innerHTML = "<span>❓ לא מצליח להוריד? לחץ כאן להסבר פשוט!</span>";
+    guideBtn.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      var modal = document.getElementById("ms-android-guide-modal");
+      if (modal) modal.style.display = "block";
+    };
+
+    dlBtn.insertAdjacentElement("afterend", guideBtn);
+  }
+
+  attachNow();
+  window.addEventListener("load", attachNow);
+  setInterval(attachNow, 600);
+})();
+</script>
     
 </body>
 </html>
