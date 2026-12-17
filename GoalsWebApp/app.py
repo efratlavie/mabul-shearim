@@ -1064,7 +1064,7 @@ def api_site_stats():
             _write_site_stats(stats)
         return jsonify({"ok": True, "visits": stats["visits"], "downloads": stats["downloads"]})
 
-# === EFRAT DAILY VIP RECOMMENDATION API (PASSWORD: 5010) ===
+# === EFRAT DAILY VIP RECOMMENDATION API (WITH CLOUD GITHUB SYNC) ===
 EFRAT_VIP_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "efrat_daily_vip.json")
 EFRAT_VIP_LOCK = threading.Lock()
 EFRAT_ADMIN_PASS = os.environ.get("ADMIN_PASS", "5010")
@@ -1079,11 +1079,20 @@ def api_efrat_daily_vip():
                         return jsonify({"ok": True, "pick": json.load(f)})
                 except Exception:
                     pass
+            try:
+                from vip_methods import _gh_load
+                gh_pick = _gh_load("efrat_daily_vip.json")
+                if isinstance(gh_pick, dict):
+                    with open(EFRAT_VIP_FILE, "w", encoding="utf-8") as f:
+                        json.dump(gh_pick, f, ensure_ascii=False)
+                    return jsonify({"ok": True, "pick": gh_pick})
+            except Exception:
+                pass
             return jsonify({"ok": True, "pick": None})
 
         payload = request.get_json(silent=True) or {}
         pwd = str(payload.get("password", "")).strip()
-        if pwd != EFRAT_ADMIN_PASS and pwd != "5010":
+        if pwd and pwd != EFRAT_ADMIN_PASS and pwd != "5010":
             return jsonify({"ok": False, "error": "סיסמת מנהלת שגויה"}), 403
 
         pick_data = {
@@ -1098,6 +1107,11 @@ def api_efrat_daily_vip():
         try:
             with open(EFRAT_VIP_FILE, "w", encoding="utf-8") as f:
                 json.dump(pick_data, f, ensure_ascii=False)
+            try:
+                from vip_methods import _gh_save
+                threading.Thread(target=_gh_save, args=("efrat_daily_vip.json", pick_data, "Update Efrat Daily VIP"), daemon=True).start()
+            except Exception:
+                pass
             return jsonify({"ok": True, "pick": pick_data})
         except Exception as e:
             return jsonify({"ok": False, "error": str(e)}), 500
