@@ -6203,6 +6203,55 @@ window.vipMoveTop();
   })();
 </script>
     
+    <!-- === FIX EFRAT DAILY VIP PASSWORD 5010 SUBMISSION === -->
+<script>
+document.addEventListener("click", async function(e) {
+  var btn = e.target.closest("#ef-pub");
+  if (!btn) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+
+  var formWrap = btn.closest("div") || document;
+  var getVal = function(sel) {
+    var el = formWrap.querySelector(sel) || document.querySelector(sel);
+    return el ? el.value : "";
+  };
+  var parseCards = function(sel) {
+    return getVal(sel).trim().split(/[\s,]+/).filter(Boolean);
+  };
+
+  var pwd = getVal("#ef-pw").trim() || "5010";
+  var body = {
+    game_type: getVal("#ef-gt") || "רב-צ'אנס",
+    spade: parseCards("#ef-sp"),
+    heart: parseCards("#ef-he"),
+    diamond: parseCards("#ef-di"),
+    club: parseCards("#ef-cl"),
+    note: getVal("#ef-nt"),
+    password: pwd
+  };
+
+  try {
+    var r = await fetch("/api/efrat-daily-vip", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    var out = await r.json();
+    if (out.ok) {
+      alert("✅ ההמלצה של אפרת פורסמה בהצלחה!");
+      var host = document.getElementById("efrat-vip-native-host");
+      if (host && typeof window.renderNativeEfratVip === "function") {
+        window.renderNativeEfratVip(host);
+      }
+    } else {
+      alert("🚫 " + (out.error || "שגיאה בשמירה"));
+    }
+  } catch (err) {
+    alert("⚠️ תקלה בתקשורת מול השרת");
+  }
+}, true);
+</script>
     
 </body>
 </html>
