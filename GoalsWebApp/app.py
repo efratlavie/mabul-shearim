@@ -1063,7 +1063,45 @@ def api_site_stats():
             stats["downloads"] += 1
             _write_site_stats(stats)
         return jsonify({"ok": True, "visits": stats["visits"], "downloads": stats["downloads"]})
-        
+
+# === EFRAT DAILY VIP RECOMMENDATION API (PASSWORD: 5010) ===
+EFRAT_VIP_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "efrat_daily_vip.json")
+EFRAT_VIP_LOCK = threading.Lock()
+EFRAT_ADMIN_PASS = os.environ.get("ADMIN_PASS", "5010")
+
+@app.route("/api/efrat-daily-vip", methods=["GET", "POST"])
+def api_efrat_daily_vip():
+    with EFRAT_VIP_LOCK:
+        if request.method == "GET":
+            if os.path.exists(EFRAT_VIP_FILE):
+                try:
+                    with open(EFRAT_VIP_FILE, "r", encoding="utf-8") as f:
+                        return jsonify({"ok": True, "pick": json.load(f)})
+                except Exception:
+                    pass
+            return jsonify({"ok": True, "pick": None})
+
+        payload = request.get_json(silent=True) or {}
+        pwd = str(payload.get("password", "")).strip()
+        if pwd != EFRAT_ADMIN_PASS and pwd != "5010":
+            return jsonify({"ok": False, "error": "סיסמת מנהלת שגויה"}), 403
+
+        pick_data = {
+            "game_type": str(payload.get("game_type", "רב-צ'אנס")).strip(),
+            "spade": [c.strip().upper() for c in payload.get("spade", []) if c.strip()],
+            "heart": [c.strip().upper() for c in payload.get("heart", []) if c.strip()],
+            "diamond": [c.strip().upper() for c in payload.get("diamond", []) if c.strip()],
+            "club": [c.strip().upper() for c in payload.get("club", []) if c.strip()],
+            "note": str(payload.get("note", "")).strip()[:250],
+            "date": get_israel_now().strftime("%d.%m.%Y • %H:%M")
+        }
+        try:
+            with open(EFRAT_VIP_FILE, "w", encoding="utf-8") as f:
+                json.dump(pick_data, f, ensure_ascii=False)
+            return jsonify({"ok": True, "pick": pick_data})
+        except Exception as e:
+            return jsonify({"ok": False, "error": str(e)}), 500
+            
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port, threaded=True)
