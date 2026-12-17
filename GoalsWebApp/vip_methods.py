@@ -27,9 +27,9 @@ def _default_vip_state():
         "ranked_pos": [ALL_CARDS[:], ALL_CARDS[:], ALL_CARDS[:], ALL_CARDS[:]],
         "min_repeat_2x": [[], [], [], []],
         "directions": [
-            {"name": "כיוון א' – העוגנים החזקים + צירוף חוזר מוביל", "עלה": ["10", "Q", "A", "K"], "לב": ["Q", "A", "10", "9"], "יהלום": ["Q", "10", "7", "9"], "תלתן": ["Q", "7", "10", "K"]},
-            {"name": "כיוון ב' – צירופים חוזרים + חיזוק קלף מפתיע (2x במיקום)", "עלה": ["K", "9", "J", "8"], "לב": ["10", "J", "8", "7"], "יהלום": ["8", "K", "J", "A"], "תלתן": ["A", "8", "J", "9"]},
-            {"name": "כיוון ג' – פריסת עומק של מובילי ביניים + חיזוק 2x", "עלה": ["9", "A", "7", "K"], "לב": ["9", "8", "K", "7"], "יהלום": ["9", "A", "8", "K"], "תלתן": ["9", "10", "8", "J"]},
+            {"name": "כיוון א' – באנקרים חזקים במיקום + צירוף חוזר מוביל", "עלה": ["10", "Q", "A", "K"], "לב": ["Q", "A", "10", "9"], "יהלום": ["Q", "10", "7", "9"], "תלתן": ["Q", "7", "10", "K"]},
+            {"name": "כיוון ב' – באנקרים + צירוף חוזר שני + חיזוק 2x במיקום", "עלה": ["10", "K", "9", "J"], "לב": ["Q", "10", "J", "8"], "יהלום": ["Q", "8", "K", "J"], "תלתן": ["Q", "A", "8", "J"]},
+            {"name": "כיוון ג' – גיוון משולב (באנקר + צירוף חוזר שלישי + חיזוק 2x)", "עלה": ["10", "9", "A", "7"], "לב": ["A", "9", "8", "K"], "יהלום": ["Q", "9", "A", "8"], "תלתן": ["7", "9", "10", "8"]},
         ],
         "c2_pairs": [
             {"id": 1, "title": "צמד #1 (הכי חוזר באוטומטים)", "positions": "מיקום 1 (♠️ עלה) + מיקום 2 (♥️ לב)", "suits": {"עלה": "10", "לב": "Q"}},
@@ -93,21 +93,7 @@ def parse_automat_tokens(raw_text):
         if len(cards) == 4:
             tickets.append(cards)
     return tickets
-    # === VIP BLOCK 2 ===
-def _pick_distinct(primary_list, fallback_list, exclude_set, count=4):
-    res = []
-    for c in primary_list:
-        if c not in exclude_set and c not in res:
-            res.append(c)
-        if len(res) == count:
-            return res
-    for c in fallback_list:
-        if c not in res:
-            res.append(c)
-        if len(res) == count:
-            return res
-    return res[:count]
-
+    # === VIP BLOCK 2 (BANKERS + DIVERSE DIRECTIONS + 2X BOOST) ===
 def analyze_tickets_to_vip(tickets):
     pos_counts = [{}, {}, {}, {}]
     pair_counts = {}
@@ -133,48 +119,61 @@ def analyze_tickets_to_vip(tickets):
                 ordered.append(c)
         ranked_pos.append(ordered)
 
-        exact_two = [c for c in ordered if pos_counts[i].get(c, 0) == 2]
-        min_repeat_2x[i] = exact_two
+        low_repeats = [c for c in ordered if pos_counts[i].get(c, 0) == 2]
+        if not low_repeats:
+            low_repeats = [c for c in ordered if pos_counts[i].get(c, 0) >= 2][-2:]
+        min_repeat_2x[i] = low_repeats
 
     top_full_combos = sorted(full_combo_counts.keys(), key=lambda k: (-full_combo_counts[k], k))
     top_pairs = sorted(pair_counts.keys(), key=lambda k: (-pair_counts[k], k[0], k[1]))
 
-    dir1 = {"name": "כיוון א' – העוגנים החזקים + צירוף חוזר מוביל"}
+    dir1 = {"name": "כיוון א' – באנקרים חזקים במיקום + צירוף חוזר מוביל"}
     for i, sk in enumerate(SUIT_KEYS):
-        base_a = []
+        banker = ranked_pos[i][0]
+        arr = [banker]
         if top_full_combos and full_combo_counts[top_full_combos[0]] >= 2:
-            base_a.append(top_full_combos[0][i])
-        for c in ranked_pos[i]:
-            if c not in base_a:
-                base_a.append(c)
-            if len(base_a) == 4:
+            if top_full_combos[0][i] not in arr:
+                arr.append(top_full_combos[0][i])
+        for c in ranked_pos[i][1:]:
+            if c not in arr:
+                arr.append(c)
+            if len(arr) == 4:
                 break
-        dir1[sk] = base_a
+        dir1[sk] = arr
 
-    dir2 = {"name": "כיוון ב' – צירופים חוזרים + חיזוק קלף שעלה פעמיים במיקום (2x)"}
+    dir2 = {"name": "כיוון ב' – באנקרים + צירוף חוזר שני + חיזוק 2x במיקום"}
     for i, sk in enumerate(SUIT_KEYS):
-        used_in_a = set(dir1[sk][:2])
-        cand_b = []
+        banker = ranked_pos[i][0]
+        arr = [banker]
         if len(top_full_combos) >= 2 and full_combo_counts[top_full_combos[1]] >= 2:
-            c_alt = top_full_combos[1][i]
-            if c_alt not in cand_b:
-                cand_b.append(c_alt)
-        for r2 in min_repeat_2x[i]:
-            if r2 not in cand_b:
-                cand_b.append(r2)
+            if top_full_combos[1][i] not in arr:
+                arr.append(top_full_combos[1][i])
+        if min_repeat_2x[i] and min_repeat_2x[i][0] not in arr:
+            arr.append(min_repeat_2x[i][0])
+        for c in ranked_pos[i][2:] + ranked_pos[i][1:2]:
+            if c not in arr:
+                arr.append(c)
+            if len(arr) == 4:
                 break
-        dir2[sk] = _pick_distinct(cand_b + ranked_pos[i][1:], ranked_pos[i], used_in_a, 4)
+        dir2[sk] = arr
 
-    dir3 = {"name": "כיוון ג' – פריסת עומק מגוונת + חיזוק חזרה מינימלית (2x)"}
+    dir3 = {"name": "כיוון ג' – גיוון משולב (באנקר + צירוף חוזר שלישי + חיזוק 2x)"}
     for i, sk in enumerate(SUIT_KEYS):
-        used_in_ab = {dir1[sk][0], dir2[sk][0]}
-        cand_c = []
-        if len(min_repeat_2x[i]) >= 2:
-            cand_c.append(min_repeat_2x[i][1])
-        elif min_repeat_2x[i]:
-            cand_c.append(min_repeat_2x[i][0])
-        deep_pool = ranked_pos[i][2:] + ranked_pos[i][:2]
-        dir3[sk] = _pick_distinct(cand_c + deep_pool, ranked_pos[i], used_in_ab, 4)
+        lead = ranked_pos[i][0] if (i % 2 == 0) else ranked_pos[i][1]
+        arr = [lead]
+        if len(top_full_combos) >= 3 and full_combo_counts[top_full_combos[2]] >= 2:
+            if top_full_combos[2][i] not in arr:
+                arr.append(top_full_combos[2][i])
+        if len(min_repeat_2x[i]) >= 2 and min_repeat_2x[i][1] not in arr:
+            arr.append(min_repeat_2x[i][1])
+        elif min_repeat_2x[i] and min_repeat_2x[i][0] not in arr:
+            arr.append(min_repeat_2x[i][0])
+        for c in ranked_pos[i]:
+            if c not in arr:
+                arr.append(c)
+            if len(arr) == 4:
+                break
+        dir3[sk] = arr
 
     dirs = [dir1, dir2, dir3]
 
@@ -182,12 +181,7 @@ def analyze_tickets_to_vip(tickets):
     c2_list = []
     for (i, j, c1, c2) in top_pairs[:4]:
         cnt = pair_counts[(i, j, c1, c2)]
-        if cnt >= 3:
-            tag = "חזרה חזקה באוטומטים"
-        elif cnt == 2:
-            tag = "חזרה מינימלית (פעמיים) • לכיסוי רחב בלבד"
-        else:
-            tag = "הופעה בודדת"
+        tag = "חזרה חזקה באוטומטים" if cnt >= 3 else ("חזרה מינימלית (פעמיים)" if cnt == 2 else "הופעה בודדת")
         c2_list.append({
             "id": len(c2_list) + 1,
             "title": f"צמד #{len(c2_list) + 1} (חזר {cnt} פעמים • {tag})",
@@ -212,7 +206,7 @@ def analyze_tickets_to_vip(tickets):
         "directions": dirs,
         "c2_pairs": c2_list
     }
-    # === VIP BLOCK 3 & 4 ===
+    # === VIP BLOCK 3 & 4 (FIXED COUNTS & ROUTES) ===
 def build_daily_vip():
     global VIP_STATE_CACHE
     if os.path.exists(LOCAL_VIP_FILE):
@@ -227,11 +221,31 @@ def build_daily_vip():
     dirs = st.get("directions") or _default_vip_state()["directions"]
     min_2x = st.get("min_repeat_2x") or [[], [], [], []]
     pos_counts = st.get("pos_counts") or [{}, {}, {}, {}]
+    ranked_pos = st.get("ranked_pos") or [ALL_CARDS[:], ALL_CARDS[:], ALL_CARDS[:], ALL_CARDS[:]]
 
     suit_scores = [sum(pos_counts[i].values()) if pos_counts[i] else (10 - i) for i in range(4)]
     top_card_scores = [max(pos_counts[i].values()) if pos_counts[i] else (10 - i) for i in range(4)]
     ranked_suits_idx = sorted(range(4), key=lambda i: (-top_card_scores[i], -suit_scores[i], i))
     active_c3_suits = set(ranked_suits_idx[:3])
+
+    def _fill_exact_cards(base_list, target_len, suit_idx, add_rare):
+        res = []
+        for c in base_list:
+            if c not in res:
+                res.append(c)
+            if len(res) == target_len:
+                break
+        if add_rare and target_len >= 2 and min_2x[suit_idx]:
+            for cand in min_2x[suit_idx]:
+                if cand not in res:
+                    res[-1] = cand
+                    break
+        for fb in ranked_pos[suit_idx]:
+            if len(res) >= target_len:
+                break
+            if fb not in res:
+                res.append(fb)
+        return res[:target_len]
 
     rav_by_amt, c3_by_amt = {}, {}
     for amt in VIP_AMOUNTS:
@@ -245,23 +259,19 @@ def build_daily_vip():
             for _ in range(idx - 1):
                 r_s.append(r_s.pop(0))
 
-            sp_list = list(d["עלה"][:r_s[0]])
-            he_list = list(d["לב"][:r_s[1]])
-            di_list = list(d["יהלום"][:r_s[2]])
-            cl_list = list(d["תלתן"][:r_s[3]])
+            suit_lists = []
+            added_2x = []
+            for s_i in range(4):
+                s_name = SUIT_KEYS[s_i]
+                before = list(d[s_name][:r_s[s_i]])
+                filled = _fill_exact_cards(d[s_name], r_s[s_i], s_i, idx >= 2)
+                if idx >= 2 and filled != before and r_s[s_i] >= 2:
+                    added_2x.append(f"{s_name} {filled[-1]}")
+                suit_lists.append(filled)
 
             note_txt = ""
-            if idx >= 2:
-                added_2x = []
-                suit_lists = [sp_list, he_list, di_list, cl_list]
-                for s_i in range(4):
-                    for cand in min_2x[s_i]:
-                        if cand not in suit_lists[s_i] and len(suit_lists[s_i]) > 1:
-                            suit_lists[s_i][-1] = cand
-                            added_2x.append(f"{SUIT_KEYS[s_i]} {cand}")
-                            break
-                if added_2x:
-                    note_txt = "חיזוק קלף שעלה פעמיים במיקום (2x): " + " • ".join(added_2x[:3])
+            if idx >= 2 and added_2x:
+                note_txt = "חיזוק קלף שעלה פעמיים במיקום (2x): " + " • ".join(added_2x[:3])
 
             rav_by_amt[str(amt)].append({
                 "id": idx,
@@ -270,10 +280,10 @@ def build_daily_vip():
                 "layout": "×".join(str(x) for x in r_s),
                 "note": note_txt,
                 "suits": {
-                    "עלה": ", ".join(sp_list),
-                    "לב": ", ".join(he_list),
-                    "יהלום": ", ".join(di_list),
-                    "תלתן": ", ".join(cl_list)
+                    "עלה": ", ".join(suit_lists[0]),
+                    "לב": ", ".join(suit_lists[1]),
+                    "יהלום": ", ".join(suit_lists[2]),
+                    "תלתן": ", ".join(suit_lists[3])
                 }
             })
 
@@ -287,13 +297,8 @@ def build_daily_vip():
                 s_name = SUIT_KEYS[s_i]
                 if s_i in active_c3_suits:
                     cnt_take = next(c3_counts_iter, 1)
-                    base_cands = list(d[s_name][:cnt_take])
-                    if idx >= 2 and min_2x[s_i] and len(base_cands) > 1:
-                        for cand in min_2x[s_i]:
-                            if cand not in base_cands:
-                                base_cands[-1] = cand
-                                break
-                    c3_full_suits[s_name] = ", ".join(base_cands)
+                    filled_c3 = _fill_exact_cards(d[s_name], cnt_take, s_i, idx >= 2)
+                    c3_full_suits[s_name] = ", ".join(filled_c3)
                 else:
                     c3_full_suits[s_name] = ""
 
