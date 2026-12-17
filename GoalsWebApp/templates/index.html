@@ -5934,21 +5934,19 @@ window.vipMoveTop();
   }
 </style>
 
-    <!-- === EFRAT DAILY VIP TAB (LOGIC) === -->
+<!-- === EFRAT DAILY VIP TAB (LOGIC PART 1) === -->
 <script>
-  (function initEfratVipCategory() {
-    const ALL_CARDS = ['A', 'K', 'Q', 'J', '10', '9', '8', '7'];
-
-    function calcCombosAndPrice(p) {
+  window.EfratVipHelper = {
+    ALL_CARDS: ['A', 'K', 'Q', 'J', '10', '9', '8', '7'],
+    calcCombosAndPrice: function(p) {
       const counts = [p.spade?.length || 0, p.heart?.length || 0, p.diamond?.length || 0, p.club?.length || 0];
       const active = counts.filter(c => c > 0);
       if (p.game_type === 'צ\'אנס 3' && active.length !== 3) return { combos: 0, price: 0 };
       if (p.game_type !== 'צ\'אנס 3' && active.length !== 4) return { combos: 0, price: 0 };
       const combos = active.reduce((acc, n) => acc * n, 1);
       return { combos, price: combos * 5 };
-    }
-
-    function buildRowHtml(title, isRed, selectedArr, isBlankC3) {
+    },
+    buildRowHtml: function(title, isRed, selectedArr, isBlankC3) {
       const selSet = new Set((selectedArr || []).map(x => x.toUpperCase()));
       const subTxt = isBlankC3
         ? '<div style="font-size:10px;color:#64748b;">ריק (צ\'אנס 3)</div>'
@@ -5960,24 +5958,69 @@ window.vipMoveTop();
             ${subTxt}
           </div>
           <div class="ms-efrat-cells">
-            ${ALL_CARDS.map(c => `<span class="ms-efrat-cell ${(!isBlankC3 && selSet.has(c)) ? 'on' : ''}">${c}</span>`).join('')}
+            ${this.ALL_CARDS.map(c => `<span class="ms-efrat-cell ${(!isBlankC3 && selSet.has(c)) ? 'on' : ''}">${c}</span>`).join('')}
           </div>
         </div>
       `;
-    }
-
-    async function renderEfratPanel() {
+    },
+    getMainArea: function() {
+      const vipPanel = document.getElementById('vip-tab-panel');
+      if (!vipPanel) return null;
+      const layout = vipPanel.querySelector('.vip-layout');
+      const sidebar = vipPanel.querySelector('.vip-sidebar');
+      if (layout && sidebar) {
+        return Array.from(layout.children).find(el => el !== sidebar) || layout;
+      }
+      return vipPanel;
+    },
+    toggleMode: function(showEfrat) {
       const vipPanel = document.getElementById('vip-tab-panel');
       if (!vipPanel) return;
+      const sidebar = vipPanel.querySelector('.vip-sidebar');
+      const mainArea = this.getMainArea();
+      const efratBox = document.getElementById('ms-efrat-daily-box');
+      const efratBtn = document.getElementById('ms-efrat-vip-tab-btn');
+
+      if (sidebar) {
+        Array.from(sidebar.querySelectorAll('div')).forEach(d => {
+          if ((d.textContent || '').includes('2. מחיר שיטה') && d.children.length >= 2 && !d.contains(efratBtn)) {
+            d.style.display = showEfrat ? 'none' : '';
+          }
+        });
+      }
+      if (mainArea) {
+        Array.from(mainArea.children).forEach(child => {
+          if (child.id !== 'ms-efrat-daily-box') {
+            child.style.display = showEfrat ? 'none' : '';
+          }
+        });
+      }
+      if (efratBox) efratBox.style.display = showEfrat ? 'block' : 'none';
+      if (efratBtn) {
+        efratBtn.style.opacity = showEfrat ? '1' : '0.88';
+        efratBtn.style.outline = showEfrat ? '2px solid #ffffff' : 'none';
+      }
+    }
+  };
+</script>
+    <!-- === EFRAT DAILY VIP TAB (LOGIC PART 2) === -->
+<script>
+  (function initEfratVipSidebarCategory() {
+    const H = window.EfratVipHelper;
+    if (!H) return;
+
+    async function renderEfratPanel() {
+      const mainArea = H.getMainArea();
+      if (!mainArea) return;
 
       let box = document.getElementById('ms-efrat-daily-box');
       if (!box) {
         box = document.createElement('div');
         box.id = 'ms-efrat-daily-box';
         box.className = 'ms-efrat-card';
-        vipPanel.appendChild(box);
+        box.style.marginTop = '0';
+        mainArea.appendChild(box);
       }
-      box.style.display = 'block';
 
       let pick = null;
       try {
@@ -5989,7 +6032,7 @@ window.vipMoveTop();
       let ticketHtml = '<div style="text-align:center;color:#cbd5e1;padding:18px;">עדיין לא פורסמה המלצה להיום — לחצי למטה לפרסום מהיר!</div>';
 
       if (pick) {
-        const { combos, price } = calcCombosAndPrice(pick);
+        const { combos, price } = H.calcCombosAndPrice(pick);
         const isC3 = pick.game_type === 'צ\'אנס 3';
         ticketHtml = `
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
@@ -5999,10 +6042,10 @@ window.vipMoveTop();
             <span style="color:#94a3b8;font-size:12px;">עודכן: ${pick.date || ''}</span>
           </div>
           ${pick.note ? `<div style="background:rgba(255,215,0,0.12);border-right:3px solid #ffd700;padding:6px 10px;margin-bottom:8px;font-size:13px;color:#fff3b0;">💬 ${pick.note}</div>` : ''}
-          ${buildRowHtml('♠ עלה', false, pick.spade, isC3 && (!pick.spade || !pick.spade.length))}
-          ${buildRowHtml('♥ לב', true, pick.heart, isC3 && (!pick.heart || !pick.heart.length))}
-          ${buildRowHtml('♦ יהלום', true, pick.diamond, isC3 && (!pick.diamond || !pick.diamond.length))}
-          ${buildRowHtml('♣ תלתן', false, pick.club, isC3 && (!pick.club || !pick.club.length))}
+          ${H.buildRowHtml('♠ עלה', false, pick.spade, isC3 && (!pick.spade || !pick.spade.length))}
+          ${H.buildRowHtml('♥ לב', true, pick.heart, isC3 && (!pick.heart || !pick.heart.length))}
+          ${H.buildRowHtml('♦ יהלום', true, pick.diamond, isC3 && (!pick.diamond || !pick.diamond.length))}
+          ${H.buildRowHtml('♣ תלתן', false, pick.club, isC3 && (!pick.club || !pick.club.length))}
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid rgba(212,175,55,0.4);font-weight:900;">
             <span style="background:#ffd700;color:#111;padding:4px 12px;border-radius:8px;font-size:14px;">מחיר שיטה: ${price} ₪</span>
             <span style="color:#ffe082;font-size:12.5px;">יחידה: 5 ₪</span>
@@ -6062,7 +6105,8 @@ window.vipMoveTop();
         const out = await r.json();
         if (out.ok) {
           alert('✅ ההמלצה של אפרת פורסמה בהצלחה בטופס!');
-          renderEfratPanel();
+          await renderEfratPanel();
+          H.toggleMode(true);
         } else {
           alert('🚫 ' + (out.error || 'שגיאה בשמירה'));
         }
@@ -6073,25 +6117,46 @@ window.vipMoveTop();
       const vipPanel = document.getElementById('vip-tab-panel');
       if (!vipPanel || document.getElementById('ms-efrat-vip-tab-btn')) return;
 
-      const sidebar = vipPanel.querySelector('.vip-sidebar') || vipPanel;
+      const sidebar = vipPanel.querySelector('.vip-sidebar');
+      if (!sidebar) return;
+
+      const chance2Btn = Array.from(sidebar.querySelectorAll('button')).find(b =>
+        (b.textContent || '').includes('צ\'אנס 2')
+      );
+
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.id = 'ms-efrat-vip-tab-btn';
       btn.className = 'ms-efrat-vip-btn';
+      btn.style.marginTop = '6px';
+      btn.style.marginBottom = '0';
       btn.textContent = '👑 ההמלצה היומית של אפרת';
-      btn.onclick = () => {
-        renderEfratPanel();
-        document.getElementById('ms-efrat-daily-box')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      btn.onclick = async () => {
+        await renderEfratPanel();
+        H.toggleMode(true);
       };
-      sidebar.insertBefore(btn, sidebar.firstChild);
+
+      if (chance2Btn && chance2Btn.parentElement) {
+        chance2Btn.insertAdjacentElement('afterend', btn);
+      } else {
+        sidebar.appendChild(btn);
+      }
+
+      Array.from(sidebar.querySelectorAll('button')).forEach(otherBtn => {
+        if (otherBtn.id === 'ms-efrat-vip-tab-btn') return;
+        const txt = (otherBtn.textContent || '').trim();
+        if (txt.includes('שיטות') || txt.includes('צ\'אנס 2')) {
+          otherBtn.addEventListener('click', () => H.toggleMode(false));
+        }
+      });
     }
 
-    setInterval(mountEfratVipTabButton, 1500);
-    document.addEventListener('click', (e) => {
-      if ((e.target.textContent || '').includes('VIP')) {
-        setTimeout(() => { mountEfratVipTabButton(); renderEfratPanel(); }, 150);
-      }
-    });
+    function loopMount() {
+      mountEfratVipTabButton();
+      setTimeout(loopMount, 1200);
+    }
+    loopMount();
   })();
 </script>
     
