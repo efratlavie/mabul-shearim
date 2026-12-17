@@ -6516,6 +6516,64 @@ window.renderNativeEfratVip = async function(host) {
   };
 };
 </script>
+
+    <!-- === NATIVE HOOK FOR VIP 120 ILS 3RD CARD === -->
+<script>
+(function() {
+  var origBuild = window.vipBuildSlipNode;
+  if (typeof origBuild !== "function") return;
+
+  window.vipBuildSlipNode = function(m, mode, dt) {
+    var node = origBuild.apply(this, arguments);
+    try {
+      var txt = node.textContent || "";
+      if (txt.indexOf("מחיר שיטה: 120") !== -1) {
+        var rows = node.querySelectorAll("div");
+        for (var i = 0; i < rows.length; i++) {
+          var r = rows[i];
+          var rt = r.textContent || "";
+          // מוצאים את שורת יהלום שיש בה רק 2 קלפים (חיזוק 2x) כשצריך 3
+          if (rt.indexOf("יהלום") !== -1 && rt.indexOf("חיזוק 2x") !== -1 && rt.indexOf("מחיר שיטה:") === -1) {
+            var cells = r.querySelectorAll("div, span, button");
+            var lit = null, unlit = null;
+            for (var c = 0; c < cells.length; c++) {
+              var el = cells[c];
+              var val = (el.textContent || "").replace(/[-–—\s]/g, "").trim();
+              if (["A","K","Q","J","10","9","8","7"].indexOf(val) === -1) continue;
+              if (el.offsetWidth > 0 && (el.offsetWidth < 18 || el.offsetWidth > 80)) continue;
+              var styleStr = (el.getAttribute("style") || "") + " " + (el.className || "");
+              if (styleStr.indexOf("#111") !== -1 || styleStr.indexOf("#0a0a0a") !== -1 || styleStr.indexOf("#141414") !== -1 || styleStr.indexOf("gold") !== -1 || styleStr.indexOf("#f5d061") !== -1) {
+                lit = el;
+              } else if (!unlit) {
+                unlit = el;
+              }
+            }
+            if (lit && unlit) {
+              unlit.className = lit.className;
+              unlit.style.cssText = lit.style.cssText;
+              var litSub = lit.querySelector("div, span");
+              var unlitSub = unlit.querySelector("div, span");
+              if (litSub && unlitSub) {
+                unlitSub.className = litSub.className;
+                unlitSub.style.cssText = litSub.style.cssText;
+              }
+              var badges = r.querySelectorAll("div, span");
+              for (var b = 0; b < badges.length; b++) {
+                if (badges[b].children.length === 0 && badges[b].textContent.trim() === "חיזוק 2x") {
+                  badges[b].textContent = "חיזוק 3x";
+                }
+              }
+            }
+            break;
+          }
+        }
+      }
+    } catch (e) {}
+    return node;
+  };
+})();
+</script>
+    
     
     
 </body>
