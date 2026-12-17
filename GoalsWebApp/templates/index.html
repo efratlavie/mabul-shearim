@@ -1082,17 +1082,10 @@ window.vipBuildSlipNode = function (m, mode, dt) {
   if (mode === "c2") {
     list = st.data.c2_pairs || new Array();
     mHdr.textContent = "🎯 צ'אנס 2 — 3 צמדים חוזרים לפי מיקום (ללא שיטה)";
-  } else {
+   } else {
     var map = mode === "rav" ? st.data.rav_by_amount : st.data.c3_by_amount;
-    list = map[st.amount] || new Array();
-     if (mode === "rav" && String(st.amount) === "120" && list.length >= 2) {
-    var c2Obj = list[1];
-      var dArr = c2Obj.diamond || c2Obj.diamonds || (c2Obj.suits && c2Obj.suits.diamond);
-      if (Array.isArray(dArr) && dArr.length === 2) {
-        var extraCard = ["A", "K", "Q", "J", "10", "9", "8", "7"].find(function(x) { return dArr.indexOf(x) === -1; });
-        if (extraCard) dArr.push(extraCard);
-      }
-    }
+    var rawList = (map && map[st.amount]) ? map[st.amount] : [];
+    list = typeof window.buildExactVipMethods === "function" ? window.buildExactVipMethods(st, mode, String(st.amount), rawList) : rawList;
     mHdr.textContent = (mode === "rav" ? "שיטות רב-צ'אנס" : "שיטות צ'אנס 3") + " • " + st.amount + " ₪ (" + list.length + " שיטות מהאוטומטים)";
   }
   main.appendChild(mHdr);
@@ -1103,7 +1096,102 @@ window.vipBuildSlipNode = function (m, mode, dt) {
   layout.appendChild(main);
   out.appendChild(layout);
 };
+window.buildExactVipMethods = function(st, mode, amtStr, rawList) {
+  var RULES = {
+    "30":  { count: 3, rav: new Array(3, 2, 1, 1), c3: new Array(3, 2, 1) },
+    "45":  { count: 3, rav: new Array(3, 3, 1, 1), c3: new Array(3, 3, 1) },
+    "60":  { count: 2, rav: new Array(3, 2, 2, 1), c3: new Array(3, 2, 2) },
+    "120": { count: 2, rav: new Array(3, 2, 2, 2), c3: new Array(4, 3, 2) }
+  };
 
+  var rule = RULES[amtStr];
+  if (!rule || !rawList || !rawList.length) return rawList || [];
+
+  var ALL_CARDS = new Array("A", "K", "Q", "J", "10", "9", "8", "7");
+  var SUIT_KEYS = new Array("spade", "heart", "diamond", "club");
+
+  var hotPool = { spade: [], heart: [], diamond: [], club: [] };
+  function collectFromMap(mObj) {
+    if (!mObj) return;
+    Object.keys(mObj).forEach(function(k) {
+      (mObj[k] || []).forEach(function(item) {
+        var src = item.suits || item;
+        SUIT_KEYS.forEach(function(sk) {
+          if (Array.isArray(src[sk])) {
+            src[sk].forEach(function(c) {
+              if (ALL_CARDS.indexOf(c) !== -1 && hotPool[sk].indexOf(c) === -1) {
+                hotPool[sk].push(c);
+              }
+            });
+          }
+        });
+      });
+    });
+  }
+  collectFromMap(st.data && st.data.rav_by_amount);
+  collectFromMap(st.data && st.data.c3_by_amount);
+  SUIT_KEYS.forEach(function(sk) {
+    ALL_CARDS.forEach(function(c) {
+      if (hotPool[sk].indexOf(c) === -1) hotPool[sk].push(c);
+    });
+  });
+
+  var items = [];
+  for (var i = 0; i < rule.count; i++) {
+    var base = rawList[i % rawList.length];
+    items.push(JSON.parse(JSON.stringify(base)));
+  }
+
+  return items.map(function(m, idx) {
+    var targetObj = m.suits ? m.suits : m;
+    var pattern = (mode === "rav" ? rule.rav : rule.c3).slice();
+
+    for (var rot = 0; rot < idx; rot++) {
+      pattern.push(pattern.shift());
+    }
+
+    if (mode === "rav") {
+      SUIT_KEYS.forEach(function(sk, sIdx) {
+        var need = pattern[sIdx];
+        var cur = Array.isArray(targetObj[sk]) ? targetObj[sk].slice() : [];
+        hotPool[sk].forEach(function(c) {
+          if (cur.length < need && cur.indexOf(c) === -1) cur.push(c);
+        });
+        targetObj[sk] = cur.slice(0, need);
+      });
+    } else {
+      var emptySuit = SUIT_KEYS.find(function(sk) {
+        return !Array.isArray(targetObj[sk]) || targetObj[sk].length === 0;
+      }) || "heart";
+
+      var activeIdx = 0;
+      SUIT_KEYS.forEach(function(sk) {
+        if (sk === emptySuit) {
+          targetObj[sk] = [];
+        } else {
+          var need = pattern[activeIdx++];
+          var cur = Array.isArray(targetObj[sk]) ? targetObj[sk].slice() : [];
+          hotPool[sk].forEach(function(c) {
+            if (cur.length < need && cur.indexOf(c) === -1) cur.push(c);
+          });
+          targetObj[sk] = cur.slice(0, need);
+        }
+      });
+    }
+
+    var spreadStr = pattern.join("×");
+    m.price = Number(amtStr);
+    m.combos = Number(amtStr) / 5;
+    if (typeof m.spread === "string") m.spread = spreadStr;
+    if (typeof m.title === "string") {
+      m.title = m.title.replace(/#\d+/, "#" + (idx + 1));
+    }
+    if (typeof m.subtitle === "string") {
+      m.subtitle = m.subtitle.replace(/\d+[×x]\d+[×x]\d+([×x]\d+)?/, spreadStr);
+    }
+    return m;
+  });
+};
 window.openVipNow = async function () {
   var msg = document.getElementById("vip-auth-msg");
   var out = document.getElementById("vip-methods-output");
@@ -6517,106 +6605,6 @@ window.renderNativeEfratVip = async function(host) {
 };
 </script>
 
-<!-- === EXACT 24-COMBO (120 ILS) FIX FOR BOTH RAV-CHANCE (3x2x2x2) & CHANCE-3 (4x3x2) === -->
-<script>
-(function() {
-  var origBuild = window.vipBuildSlipNode;
-  if (typeof origBuild !== "function") return;
-
-  var ALL_CARDS = ["A","K","Q","J","10","9","8","7"];
-
-  function getRowCells(row) {
-    var out = [];
-    var all = row.querySelectorAll("div, span, button");
-    for (var i = 0; i < all.length; i++) {
-      var el = all[i];
-      var val = (el.textContent || "").replace(/[-–—\s]/g, "").trim();
-      if (ALL_CARDS.indexOf(val) === -1) continue;
-      if (el.querySelector("div, span, button") && el.children.length > 1) continue;
-      out.push(el);
-    }
-    return out;
-  }
-
-  function isCellLit(el) {
-    var st = (el.getAttribute("style") || "") + " " + (el.className || "");
-    return st.indexOf("#111") !== -1 || st.indexOf("#0a0a0a") !== -1 || st.indexOf("#141414") !== -1 || st.indexOf("gold") !== -1 || st.indexOf("#f5d061") !== -1;
-  }
-
-  function setRowCount(row, targetCount, litTemplate) {
-    if (!litTemplate) return;
-    var cells = getRowCells(row);
-    var litCells = cells.filter(isCellLit);
-    var unlitCells = cells.filter(function(c) { return !isCellLit(c); });
-
-    while (litCells.length < targetCount && unlitCells.length > 0) {
-      var nextCell = unlitCells.shift();
-      nextCell.className = litTemplate.className;
-      nextCell.style.cssText = litTemplate.style.cssText;
-      var subSrc = litTemplate.querySelector("div, span");
-      var subDst = nextCell.querySelector("div, span");
-      if (subSrc && subDst) {
-        subDst.className = subSrc.className;
-        subDst.style.cssText = subSrc.style.cssText;
-      }
-      litCells.push(nextCell);
-    }
-
-    var badges = row.querySelectorAll("div, span");
-    for (var b = 0; b < badges.length; b++) {
-      if (badges[b].children.length === 0 && /חיזוק\s*\d+x/.test(badges[b].textContent)) {
-        badges[b].textContent = "חיזוק " + litCells.length + "x";
-      }
-    }
-  }
-
-  window.vipBuildSlipNode = function(m, mode, dt) {
-    var node = origBuild.apply(this, arguments);
-    try {
-      var fullTxt = node.textContent || "";
-      if (fullTxt.indexOf("מחיר שיטה: 120") === -1) return node;
-
-      var allDivs = Array.from(node.querySelectorAll("div"));
-      var suitRows = allDivs.filter(function(d) {
-        var t = d.textContent || "";
-        return (t.indexOf("עלה") !== -1 || t.indexOf("לב") !== -1 || t.indexOf("יהלום") !== -1 || t.indexOf("תלתן") !== -1) &&
-               t.indexOf("A") !== -1 && t.indexOf("7") !== -1 && t.indexOf("מחיר שיטה:") === -1 &&
-               t.indexOf("ריק (צ'אנס 3)") === -1;
-      });
-
-      var litSample = null;
-      suitRows.forEach(function(r) {
-        if (!litSample) litSample = getRowCells(r).find(isCellLit);
-      });
-
-      if (mode === "c3" && suitRows.length === 3) {
-        // צ'אנס 3 ב-120 ש"ח = 4 × 3 × 2 = 24 צירופים!
-        setRowCount(suitRows[0], 4, litSample);
-        setRowCount(suitRows[1], 3, litSample);
-        setRowCount(suitRows[2], 2, litSample);
-        allDivs.forEach(function(d) {
-          if (d.children.length === 0 && d.textContent.indexOf("2×3×3") !== -1) {
-            d.textContent = d.textContent.replace("2×3×3", "4×3×2 (24 צירופים)");
-          }
-        });
-      } else if (mode === "rav" && suitRows.length === 4) {
-        // רב-צ'אנס ב-120 ש"ח = 3 × 2 × 2 × 2 = 24 צירופים!
-        setRowCount(suitRows[0], 3, litSample);
-        setRowCount(suitRows[1], 2, litSample);
-        setRowCount(suitRows[2], 2, litSample);
-        setRowCount(suitRows[3], 2, litSample);
-        allDivs.forEach(function(d) {
-          if (d.children.length === 0 && d.textContent.indexOf("2×2×2×3") !== -1) {
-            d.textContent = d.textContent.replace("2×2×2×3", "3×2×2×2 (24 צירופים)");
-          }
-        });
-      }
-    } catch (e) {}
-    return node;
-  };
-})();
-</script>
-    
     
     
     
