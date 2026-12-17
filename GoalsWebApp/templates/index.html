@@ -5685,6 +5685,196 @@ window.vipMoveTop();
   })();
 </script>
     
+    <!-- === FIX VIP 120 ILS 3RD CARD (2x2x2x3 = 24 COMBOS) === -->
+<script>
+  (function completeVip120ThirdCard() {
+    function fix120Spread() {
+      const cards = Array.from(document.querySelectorAll('div')).filter(el =>
+        el.textContent &&
+        el.textContent.includes('מחיר שיטה: 120') &&
+        el.textContent.includes('2×2×2×3') &&
+        el.offsetHeight > 120 &&
+        el.offsetHeight < 650
+      );
+
+      cards.forEach(card => {
+        if (card.dataset.fixed120 === '1') return;
+        if (/חיזוק\s*3x/i.test(card.textContent || '')) {
+          card.dataset.fixed120 = '1';
+          return;
+        }
+
+        const headerTxt = card.textContent || '';
+        const targetSuit = ['יהלום', 'תלתן', 'לב', 'עלה'].find(s => headerTxt.includes(s + ' ')) || 'יהלום';
+
+        const suitRow = Array.from(card.querySelectorAll('div')).find(d =>
+          d.textContent.includes(targetSuit) &&
+          d.textContent.includes('A') &&
+          d.textContent.includes('7') &&
+          !d.textContent.includes('מחיר שיטה:')
+        );
+        if (!suitRow) return;
+
+        const cardCells = Array.from(suitRow.querySelectorAll('button, div, span')).filter(el => {
+          const t = (el.textContent || '').trim();
+          return ['A', 'K', 'Q', 'J', '10', '9', '8', '7'].includes(t) && el.children.length <= 1;
+        });
+
+        const unmarkedCell = cardCells.find(cell => {
+          const bg = window.getComputedStyle(cell).backgroundColor || '';
+          return bg.includes('255, 255, 255') || bg.includes('248, 250, 252') || bg === 'rgba(0, 0, 0, 0)';
+        });
+
+        if (unmarkedCell) {
+          unmarkedCell.style.setProperty('background', '#111827', 'important');
+          unmarkedCell.style.setProperty('background-color', '#111827', 'important');
+          unmarkedCell.style.setProperty('color', '#ffd700', 'important');
+          unmarkedCell.style.setProperty('border-color', '#d4af37', 'important');
+
+          const badge = Array.from(suitRow.querySelectorAll('div, span')).find(el =>
+            el.children.length === 0 && /חיזוק\s*2x/i.test(el.textContent || '')
+          );
+          if (badge) badge.textContent = 'חיזוק 3x';
+          card.dataset.fixed120 = '1';
+        }
+      });
+    }
+
+    window.addEventListener('load', () => {
+      fix120Spread();
+      setTimeout(fix120Spread, 300);
+    });
+    document.addEventListener('click', (e) => {
+      const t = (e.target.textContent || '').trim();
+      if (t.includes('VIP') || t.includes('120') || t.includes('רב-צ\'אנס')) {
+        setTimeout(fix120Spread, 60);
+        setTimeout(fix120Spread, 250);
+      }
+    });
+  })();
+</script>
+    <!-- === STOP CHAT FLICKER & JUMPING ON MOBILE & DESKTOP === -->
+<style>
+  #chat-messages-box {
+    overflow-y: auto !important;
+    overflow-anchor: none !important;
+    scroll-behavior: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+</style>
+
+<script>
+  (function stabilizeChatNoFlicker() {
+    const maxId = window.setInterval(() => {}, 99999);
+    for (let i = 1; i <= maxId; i++) window.clearInterval(i);
+
+    let stableSig = '';
+    let userIsScrollingUp = false;
+
+    function attachScrollWatcher() {
+      const box = document.getElementById('chat-messages-box');
+      if (!box || box.dataset.scrollWatched === '1') return;
+      box.dataset.scrollWatched = '1';
+      box.addEventListener('scroll', () => {
+        const distFromBottom = box.scrollHeight - box.scrollTop - box.clientHeight;
+        userIsScrollingUp = distFromBottom > 90;
+      }, { passive: true });
+    }
+
+    async function renderChatOnlyWhenChanged(forceScrollBottom) {
+      attachScrollWatcher();
+      const box = document.getElementById('chat-messages-box');
+      if (!box || box.offsetParent === null) return;
+
+      const nickEl = document.getElementById('chat-nick');
+      const myNick = nickEl ? (nickEl.value.trim() || 'אורח') : 'אורח';
+
+      try {
+        const res = await fetch('/api/chat/state?nick=' + encodeURIComponent(myNick) + '&_t=' + Date.now(), {
+          cache: 'no-store'
+        });
+        const data = await res.json();
+        if (!data || !Array.isArray(data.messages)) return;
+
+        const onlineEl = document.getElementById('chat-online-count');
+        if (onlineEl && data.online) onlineEl.textContent = data.online;
+
+        const newSig = data.messages.length + ':' + (data.messages[data.messages.length - 1]?.id || '');
+        if (newSig === stableSig && !forceScrollBottom) {
+          return;
+        }
+        const hadPrevious = stableSig !== '';
+        stableSig = newSig;
+
+        const prevScrollTop = box.scrollTop;
+        const frag = document.createDocumentFragment();
+
+        for (const m of data.messages) {
+          const bubble = document.createElement('div');
+          bubble.className = m.is_bot ? 'msg-bubble bot-msg' : (m.nick === myNick ? 'msg-bubble my-msg' : 'msg-bubble');
+
+          const meta = document.createElement('div');
+          meta.className = 'msg-meta';
+          const nSpan = document.createElement('span');
+          nSpan.style.color = m.color || '#ffd700';
+          nSpan.textContent = m.nick || 'אורח';
+          const tSpan = document.createElement('span');
+          tSpan.style.cssText = 'color:#8d82b8; font-size:11px;';
+          tSpan.textContent = m.time || '';
+          meta.appendChild(nSpan);
+          meta.appendChild(tSpan);
+          bubble.appendChild(meta);
+
+          let txt = String(m.text || '');
+          if (txt.toLowerCase().includes('fakepath')) txt = "📸 העלה טופס צ'אנס לחברים:";
+          if (txt) {
+            const bodyDiv = document.createElement('div');
+            bodyDiv.className = 'msg-text font-' + (m.font || 'modern');
+            bodyDiv.style.color = m.is_bot ? '#ffffff' : (m.color || '#ffffff');
+            bodyDiv.textContent = txt;
+            bubble.appendChild(bodyDiv);
+          }
+
+          if (m.image && String(m.image).startsWith('data:image/')) {
+            const imgWrap = document.createElement('div');
+            imgWrap.style.marginTop = '8px';
+            const imgEl = document.createElement('img');
+            imgEl.src = m.image;
+            imgEl.alt = 'טופס צ\'אנס';
+            imgEl.style.cssText = 'max-width:100%; max-height:260px; border-radius:10px; border:1.5px solid #ffd700; cursor:pointer; display:block;';
+            imgEl.onclick = () => window.open(imgEl.src, '_blank');
+            imgWrap.appendChild(imgEl);
+            bubble.appendChild(imgWrap);
+          }
+          frag.appendChild(bubble);
+        }
+
+        box.innerHTML = '';
+        box.appendChild(frag);
+
+        if (!hadPrevious || forceScrollBottom || !userIsScrollingUp) {
+          box.scrollTop = box.scrollHeight + 800;
+        } else {
+          box.scrollTop = prevScrollTop;
+        }
+      } catch (e) {}
+    }
+
+    function safeChatLoop() {
+      renderChatOnlyWhenChanged(false).finally(() => setTimeout(safeChatLoop, 2500));
+    }
+    safeChatLoop();
+
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('.chat-send-btn')) {
+        userIsScrollingUp = false;
+        setTimeout(() => { stableSig = ''; renderChatOnlyWhenChanged(true); }, 300);
+        setTimeout(() => { stableSig = ''; renderChatOnlyWhenChanged(true); }, 1800);
+        setTimeout(() => { stableSig = ''; renderChatOnlyWhenChanged(true); }, 3600);
+      }
+    });
+  })();
+</script>
     
     
 </body>
