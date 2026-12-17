@@ -1092,7 +1092,7 @@ def api_efrat_daily_vip():
 
         payload = request.get_json(silent=True) or {}
         pwd = str(payload.get("password", "")).strip()
-        if pwd and pwd != EFRAT_ADMIN_PASS and pwd != "5010":
+        if pwd != "5010":
             return jsonify({"ok": False, "error": "סיסמת מנהלת שגויה"}), 403
 
         pick_data = {
