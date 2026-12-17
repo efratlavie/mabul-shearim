@@ -6491,6 +6491,228 @@ window.bindEfratBuilderEvents = function(host) {
   }, 500);
 })();
 </script>
+
+    <!-- === APPROVED SIMPLE PEOPLE-FRIENDLY ANDROID & GALAXY GUIDE === -->
+<style>
+  .ms-android-guide-btn {
+    grid-column: 1 / -1 !important;
+    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%) !important;
+    color: #ffe082 !important;
+    border: 1.5px solid #ffd700 !important;
+    border-radius: 999px !important;
+    padding: 9px 14px !important;
+    font-weight: 800 !important;
+    font-size: 13.5px !important;
+    cursor: pointer !important;
+    box-shadow: 0 3px 0 #4d3604 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    text-align: center !important;
+  }
+
+  #ms-android-guide-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    background: rgba(0, 0, 0, 0.88);
+    backdrop-filter: blur(5px);
+    padding: 10px;
+    overflow-y: auto;
+    direction: rtl;
+    font-family: 'Heebo', Arial, sans-serif;
+  }
+
+  .ms-ag-card {
+    max-width: 480px;
+    margin: 12px auto 24px auto;
+    background: linear-gradient(165deg, #171c28 0%, #090b10 100%);
+    border: 2.5px solid #ffd700;
+    border-radius: 22px;
+    padding: 16px 14px;
+    color: #ffffff;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.95);
+  }
+
+  .ms-ag-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .ms-ag-tab {
+    background: #161b26;
+    color: #cbd5e1;
+    border: 1.5px solid #475569;
+    border-radius: 12px;
+    padding: 9px 6px;
+    font-weight: 900;
+    font-size: 13px;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .ms-ag-tab.active {
+    background: linear-gradient(180deg, #ffe066 0%, #d4af37 100%);
+    color: #111111;
+    border-color: #ffffff;
+  }
+
+  .ms-ag-step {
+    background: rgba(255, 255, 255, 0.07);
+    border-right: 4px solid #ffd700;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 9px;
+  }
+
+  .ms-ag-step-title {
+    color: #ffd700;
+    font-weight: 900;
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+
+  .ms-ag-step-desc {
+    color: #f1f5f9;
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+
+  .ms-ag-badge {
+    display: inline-block;
+    background: #0f172a;
+    border: 1px solid #ffd700;
+    color: #ffe082;
+    padding: 3px 9px;
+    border-radius: 8px;
+    font-weight: 900;
+    font-size: 12.5px;
+    margin: 4px 0;
+  }
+</style>
+
+<div id="ms-android-guide-modal">
+  <div class="ms-ag-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <span style="color:#ffd700;font-weight:900;font-size:18px;">📲 איך מתקינים את האפליקציה?</span>
+      <button type="button" id="ms-ag-close" style="background:#ef4444;color:#fff;border:none;border-radius:50%;width:30px;height:30px;font-weight:900;cursor:pointer;">✕</button>
+    </div>
+
+    <div style="color:#e2e8f0;font-size:13.5px;margin-bottom:10px;">
+      הטלפון חוסם הורדות שמחוץ לחנות Google — ככה משחררים את זה ב-10 שניות:
+    </div>
+
+    <div class="ms-ag-tabs">
+      <button type="button" class="ms-ag-tab active" data-ag-pane="easy">⚡ הכי קל (3 שניות!)</button>
+      <button type="button" class="ms-ag-tab" data-ag-pane="galaxy">📱 התקנה לגלקסי / אנדרואיד</button>
+    </div>
+
+    <!-- לשונית 1: הכי קל בלי חסימות -->
+    <div id="ag-pane-easy" class="ms-ag-pane">
+      <div class="ms-ag-step">
+        <div class="ms-ag-step-title">בלי הורדות ובלי הסתבכות — ישר למסך הבית!</div>
+        <div class="ms-ag-step-desc">
+          1. לחצו למעלה בדפדפן על <b>3 הנקודות (⋮)</b>.<br>
+          2. בתפריט שנפתח לחצו על <b>"הוספה למסך הבית"</b>.<br>
+          3. לחצו <b>"התקן"</b> או <b>"הוסף"</b>.<br><br>
+          ✅ <b>זהו!</b> האפליקציה שלנו עכשיו על מסך הבית שלכם וכל עדכון עולה אוטומטית!
+        </div>
+      </div>
+    </div>
+
+    <!-- לשונית 2: התקנה מלאה לגלקסי ואנדרואיד -->
+    <div id="ag-pane-galaxy" class="ms-ag-pane" style="display:none;">
+      <div class="ms-ag-step">
+        <div class="ms-ag-step-title">1. לוחצים "הורד בכל זאת"</div>
+        <div class="ms-ag-step-desc">
+          לוחצים למטה על <b>"הורד את האפליקציה עכשיו"</b>. קופצת אזהרה? לוחצים <b>"הורד בכל זאת"</b>.
+        </div>
+      </div>
+
+      <div class="ms-ag-step">
+        <div class="ms-ag-step-title">2. פותחים את החסימה בטלפון</div>
+        <div class="ms-ag-step-desc">
+          לוחצים על הקובץ שירד למעלה. הטלפון כותב <i>"אין הרשאה"</i>? לוחצים על <b>"הגדרות"</b> ⬅️ ומדליקים את הכפתור <b>"אפשר ממקור זה"</b>.
+        </div>
+      </div>
+
+      <div class="ms-ag-step">
+        <div class="ms-ag-step-title">3. יש לך סמסונג גלקסי וזה עדיין חסום?</div>
+        <div class="ms-ag-step-desc">
+          נכנסים בטלפון ל:<br>
+          <span class="ms-ag-badge">הגדרות ⬅️ אבטחה ופרטיות ⬅️ חסימה אוטומטית</span><br>
+          מכבים את זה (<b>כבוי</b>) ⬅️ חוזרים לקובץ ולוחצים <b>"התקן"</b>!
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:14px;">
+      <button type="button" id="ms-ag-download-now" style="flex:1;background:linear-gradient(180deg,#ffe066,#d4af37);color:#111;border:none;border-radius:12px;padding:11px;font-weight:900;font-size:14.5px;cursor:pointer;">
+        ⬇️ הורד את האפליקציה עכשיו
+      </button>
+      <button type="button" id="ms-ag-close-bottom" style="background:#1e293b;color:#fff;border:1px solid #475569;border-radius:12px;padding:11px 14px;font-weight:800;cursor:pointer;">
+        סגור
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function initSimplePeopleGuide() {
+  function mountGuideButton() {
+    var nav = document.querySelector(".ms-clean-nav");
+    if (!nav || document.getElementById("ms-open-android-guide")) return;
+
+    var dlBtn = Array.from(nav.querySelectorAll(".ms-tab-btn")).find(function(b) {
+      return (b.textContent || "").indexOf("הורדה לאנדרואיד") !== -1;
+    });
+
+    var guideBtn = document.createElement("button");
+    guideBtn.type = "button";
+    guideBtn.id = "ms-open-android-guide";
+    guideBtn.className = "ms-android-guide-btn";
+    guideBtn.style.order = "8";
+    guideBtn.innerHTML = '<span>❓ לא מצליח להוריד? לחץ כאן להסבר פשוט!</span>';
+    guideBtn.onclick = function() {
+      document.getElementById("ms-android-guide-modal").style.display = "block";
+    };
+
+    if (dlBtn) dlBtn.insertAdjacentElement("afterend", guideBtn);
+    else nav.appendChild(guideBtn);
+  }
+
+  var modal = document.getElementById("ms-android-guide-modal");
+  document.getElementById("ms-ag-close").onclick = function() { modal.style.display = "none"; };
+  document.getElementById("ms-ag-close-bottom").onclick = function() { modal.style.display = "none"; };
+  modal.onclick = function(e) { if (e.target === modal) modal.style.display = "none"; };
+
+  modal.querySelectorAll(".ms-ag-tab").forEach(function(tab) {
+    tab.onclick = function() {
+      modal.querySelectorAll(".ms-ag-tab").forEach(function(t) { t.classList.remove("active"); });
+      this.classList.add("active");
+      var target = this.dataset.agPane;
+      modal.querySelectorAll(".ms-ag-pane").forEach(function(p) {
+        p.style.display = (p.id === "ag-pane-" + target) ? "block" : "none";
+      });
+    };
+  });
+
+  document.getElementById("ms-ag-download-now").onclick = function() {
+    modal.style.display = "none";
+    var nav = document.querySelector(".ms-clean-nav");
+    var dlBtn = nav && Array.from(nav.querySelectorAll(".ms-tab-btn")).find(function(b) {
+      return (b.textContent || "").indexOf("הורדה לאנדרואיד") !== -1;
+    });
+    if (dlBtn) dlBtn.click();
+  };
+
+  setInterval(mountGuideButton, 800);
+})();
+</script>
     
 </body>
 </html>
