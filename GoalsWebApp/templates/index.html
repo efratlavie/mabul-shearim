@@ -6160,6 +6160,91 @@ window.vipMoveTop();
   })();
 </script>
     
-    
+    <!-- === FIX VIP 120 ILS 3RD CARD (EXACT 2x2x2x3 = 24 COMBOS) === -->
+<script>
+  (function fixVip120CardAuto() {
+    function patchVip120Cards() {
+      const vipPanel = document.getElementById('vip-tab-panel');
+      if (!vipPanel) return;
+
+      const cards = Array.from(vipPanel.querySelectorAll('div')).filter(el =>
+        el.textContent &&
+        el.textContent.includes('מחיר שיטה: 120') &&
+        el.textContent.includes('2×2×2×3') &&
+        el.offsetHeight > 120 &&
+        el.offsetHeight < 700
+      );
+
+      cards.forEach(card => {
+        if (card.dataset.vip120Done === '1') return;
+        const twoXMatches = (card.textContent.match(/חיזוק\s*2x/gi) || []).length;
+        if (twoXMatches < 4) {
+          card.dataset.vip120Done = '1';
+          return;
+        }
+
+        // איתור הסדרה שבה חסר הקלף ה-3 (לפי הכותרת למשל "יהלום")
+        const targetSuit = ['יהלום', 'תלתן', 'לב', 'עלה'].find(s => (card.textContent || '').includes(s + ' ')) || 'יהלום';
+        const suitRow = Array.from(card.querySelectorAll('div')).find(d =>
+          d.textContent.includes(targetSuit) &&
+          d.textContent.includes('A') &&
+          d.textContent.includes('7') &&
+          !d.textContent.includes('מחיר שיטה:')
+        );
+        if (!suitRow) return;
+
+        // איתור 8 משבצות הקלפים בשורה
+        const cells = Array.from(suitRow.querySelectorAll('button, div, span')).filter(el => {
+          const t = (el.textContent || '').trim();
+          return ['A', 'K', 'Q', 'J', '10', '9', '8', '7'].includes(t) && el.children.length <= 1;
+        });
+
+        // מציאת משבצת אחת שכבר מסומנת (כדי להעתיק ממנה את העיצוב המדויק + הפס הצהוב) ומשבצת אחת ריקה
+        const selectedCell = cells.find(c => {
+          const bg = window.getComputedStyle(c).backgroundColor || '';
+          return !bg.includes('255, 255, 255') && !bg.includes('248, 250, 252') && bg !== 'rgba(0, 0, 0, 0)';
+        });
+        const emptyCell = cells.find(c => c !== selectedCell && (
+          (window.getComputedStyle(c).backgroundColor || '').includes('255, 255, 255') ||
+          (window.getComputedStyle(c).backgroundColor || '').includes('248, 250, 252')
+        ));
+
+        if (selectedCell && emptyCell) {
+          emptyCell.className = selectedCell.className;
+          emptyCell.style.cssText = selectedCell.style.cssText;
+          emptyCell.style.setProperty('background', '#111827', 'important');
+          emptyCell.style.setProperty('color', '#ffd700', 'important');
+          emptyCell.style.setProperty('border-color', '#d4af37', 'important');
+
+          // העתקת הפס הצהוב הפנימי אם קיים
+          const selInner = selectedCell.querySelector('span, div');
+          const empInner = emptyCell.querySelector('span, div');
+          if (selInner && empInner) {
+            empInner.className = selInner.className;
+            empInner.style.cssText = selInner.style.cssText;
+            empInner.style.setProperty('background', '#ffd700', 'important');
+          }
+
+          // עדכון התגית מ-"חיזוק 2x" ל-"חיזוק 3x"
+          const badge = Array.from(suitRow.querySelectorAll('div, span')).find(el =>
+            el.children.length === 0 && /חיזוק\s*2x/i.test(el.textContent || '')
+          );
+          if (badge) badge.textContent = 'חיזוק 3x';
+
+          card.dataset.vip120Done = '1';
+        }
+      });
+    }
+
+    // מעקב אוטומטי על פאנל ה-VIP כך שבכל לחיצה על 120 ₪ התיקון מופעל מיד
+    const observer = new MutationObserver(() => patchVip120Cards());
+    window.addEventListener('load', () => {
+      patchVip120Cards();
+      const vp = document.getElementById('vip-tab-panel');
+      if (vp) observer.observe(vp, { childList: true, subtree: true });
+    });
+    document.addEventListener('click', () => setTimeout(patchVip120Cards, 80));
+  })();
+</script>
 </body>
 </html>
