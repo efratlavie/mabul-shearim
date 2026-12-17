@@ -6246,5 +6246,193 @@ window.vipMoveTop();
     document.addEventListener('click', () => setTimeout(patchVip120Cards, 80));
   })();
 </script>
+    <!-- === EFRAT DAILY VIP SIDEBAR BUTTON & PANEL (STANDALONE) === -->
+<script>
+  (function addEfratVipSidebarButtonStandalone() {
+    const ALL_CARDS = ['A', 'K', 'Q', 'J', '10', '9', '8', '7'];
+
+    function calcPrice(p) {
+      const counts = [p.spade?.length || 0, p.heart?.length || 0, p.diamond?.length || 0, p.club?.length || 0];
+      const active = counts.filter(c => c > 0);
+      if (p.game_type === "צ'אנס 3" && active.length !== 3) return { combos: 0, price: 0 };
+      if (p.game_type !== "צ'אנס 3" && active.length !== 4) return { combos: 0, price: 0 };
+      const combos = active.reduce((a, b) => a * b, 1);
+      return { combos, price: combos * 5 };
+    }
+
+    function suitRow(title, isRed, arr, isBlank) {
+      const set = new Set((arr || []).map(x => x.toUpperCase()));
+      const sub = isBlank ? '<div style="font-size:10px;color:#64748b;">ריק (צ\'אנס 3)</div>' : `<div style="font-size:10px;color:#475569;">${set.size} קלפים</div>`;
+      return `
+        <div class="ms-efrat-suit-row" style="${isBlank ? 'opacity:0.9;' : ''}">
+          <div style="min-width:62px;">
+            <div style="font-weight:900;font-size:13px;color:${isRed ? '#d50000' : '#111827'};">${title}</div>
+            ${sub}
+          </div>
+          <div class="ms-efrat-cells">
+            ${ALL_CARDS.map(c => `<span class="ms-efrat-cell ${(!isBlank && set.has(c)) ? 'on' : ''}">${c}</span>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function getMainBox() {
+      const vp = document.getElementById('vip-tab-panel');
+      if (!vp) return null;
+      const layout = vp.querySelector('.vip-layout');
+      const sb = vp.querySelector('.vip-sidebar');
+      return (layout && sb) ? (Array.from(layout.children).find(c => c !== sb) || layout) : vp;
+    }
+
+    function switchEfratView(show) {
+      const vp = document.getElementById('vip-tab-panel');
+      if (!vp) return;
+      const sb = vp.querySelector('.vip-sidebar');
+      const main = getMainBox();
+      const box = document.getElementById('ms-efrat-daily-box');
+
+      if (sb) {
+        Array.from(sb.querySelectorAll('div')).forEach(d => {
+          if ((d.textContent || '').includes('2. מחיר שיטה') && d.children.length >= 2) {
+            d.style.display = show ? 'none' : '';
+          }
+        });
+      }
+      if (main) {
+        Array.from(main.children).forEach(ch => {
+          if (ch.id !== 'ms-efrat-daily-box') ch.style.display = show ? 'none' : '';
+        });
+      }
+      if (box) box.style.display = show ? 'block' : 'none';
+    }
+
+    async function openEfratPanel() {
+      const main = getMainBox();
+      if (!main) return;
+
+      let box = document.getElementById('ms-efrat-daily-box');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'ms-efrat-daily-box';
+        box.className = 'ms-efrat-card';
+        box.style.marginTop = '0';
+        main.appendChild(box);
+      }
+
+      let pick = null;
+      try {
+        const res = await fetch('/api/efrat-daily-vip?_t=' + Date.now(), { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.ok) pick = data.pick;
+      } catch (e) {}
+
+      let bodyHtml = '<div style="text-align:center;color:#cbd5e1;padding:18px;">עדיין לא פורסמה המלצה להיום — לחצי למטה לפרסום מהיר!</div>';
+      if (pick) {
+        const { combos, price } = calcPrice(pick);
+        const c3 = pick.game_type === "צ'אנס 3";
+        bodyHtml = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+            <span style="background:#ffd700;color:#111;padding:3px 10px;border-radius:999px;font-weight:900;font-size:12.5px;">👑 ${pick.game_type} • ${combos} צירופים</span>
+            <span style="color:#94a3b8;font-size:12px;">עודכן: ${pick.date || ''}</span>
+          </div>
+          ${pick.note ? `<div style="background:rgba(255,215,0,0.12);border-right:3px solid #ffd700;padding:6px 10px;margin-bottom:8px;font-size:13px;color:#fff3b0;">💬 ${pick.note}</div>` : ''}
+          ${suitRow('♠ עלה', false, pick.spade, c3 && (!pick.spade || !pick.spade.length))}
+          ${suitRow('♥ לב', true, pick.heart, c3 && (!pick.heart || !pick.heart.length))}
+          ${suitRow('♦ יהלום', true, pick.diamond, c3 && (!pick.diamond || !pick.diamond.length))}
+          ${suitRow('♣ תלתן', false, pick.club, c3 && (!pick.club || !pick.club.length))}
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid rgba(212,175,55,0.4);font-weight:900;">
+            <span style="background:#ffd700;color:#111;padding:4px 12px;border-radius:8px;font-size:14px;">מחיר שיטה: ${price} ₪</span>
+            <span style="color:#ffe082;font-size:12.5px;">יחידה: 5 ₪</span>
+          </div>
+        `;
+      }
+
+      box.innerHTML = `
+        <div style="text-align:center;color:#ffd700;font-weight:900;font-size:17px;margin-bottom:10px;">👑 ההמלצה היומית של אפרת (VIP) 👑</div>
+        ${bodyHtml}
+        <div style="margin-top:12px;text-align:left;">
+          <button type="button" id="ef-toggle-btn" style="background:#1e293b;color:#ffd700;border:1px solid #d4af37;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;">🔐 עדכון המלצת אפרת (מנהלת)</button>
+        </div>
+        <div id="ef-form-box" style="display:none;margin-top:10px;padding:10px;background:#0f131c;border:1px solid #d4af37;border-radius:12px;">
+          <select id="ef-t" style="width:100%;padding:7px;margin-bottom:6px;border-radius:8px;font-weight:bold;">
+            <option value="רב-צ'אנס">רב-צ'אנס (4 סדרות)</option>
+            <option value="צ'אנס 3">צ'אנס 3 (3 סדרות + 1 ריקה)</option>
+          </select>
+          <input id="ef-s" placeholder="♠ עלה (למשל: A K)" style="width:100%;padding:7px;margin-bottom:5px;border-radius:8px;">
+          <input id="ef-h" placeholder="♥ לב (למשל: Q 10)" style="width:100%;padding:7px;margin-bottom:5px;border-radius:8px;">
+          <input id="ef-d" placeholder="♦ יהלום (למשל: 9 8)" style="width:100%;padding:7px;margin-bottom:5px;border-radius:8px;">
+          <input id="ef-c" placeholder="♣ תלתן (למשל: 7)" style="width:100%;padding:7px;margin-bottom:5px;border-radius:8px;">
+          <input id="ef-n" placeholder="הערה קצרה למנויים (אופציונלי)" style="width:100%;padding:7px;margin-bottom:5px;border-radius:8px;">
+          <input id="ef-p" type="password" placeholder="סיסמת מנהלת (5010)" style="width:100%;padding:7px;margin-bottom:8px;border-radius:8px;">
+          <button type="button" id="ef-submit" style="width:100%;background:linear-gradient(180deg,#ffe066,#d4af37);color:#111;border:none;border-radius:10px;padding:9px;font-weight:900;cursor:pointer;">✅ פרסם המלצה בטופס VIP</button>
+        </div>
+      `;
+
+      document.getElementById('ef-toggle-btn').onclick = () => {
+        const f = document.getElementById('ef-form-box');
+        f.style.display = f.style.display === 'none' ? 'block' : 'none';
+      };
+
+      document.getElementById('ef-submit').onclick = async () => {
+        const parse = (id) => document.getElementById(id).value.trim().split(/[\s,]+/).filter(Boolean);
+        const r = await fetch('/api/efrat-daily-vip', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            game_type: document.getElementById('ef-t').value,
+            spade: parse('ef-s'),
+            heart: parse('ef-h'),
+            diamond: parse('ef-d'),
+            club: parse('ef-c'),
+            note: document.getElementById('ef-n').value,
+            password: document.getElementById('ef-p').value
+          })
+        });
+        const out = await r.json();
+        if (out.ok) {
+          alert('✅ ההמלצה של אפרת פורסמה בהצלחה!');
+          await openEfratPanel();
+          switchEfratView(true);
+        } else {
+          alert('🚫 ' + (out.error || 'שגיאה'));
+        }
+      };
+
+      switchEfratView(true);
+    }
+
+    function injectBtn() {
+      const vp = document.getElementById('vip-tab-panel');
+      if (!vp || document.getElementById('ms-efrat-vip-tab-btn')) return;
+      const sb = vp.querySelector('.vip-sidebar');
+      if (!sb) return;
+
+      const c2 = Array.from(sb.querySelectorAll('button')).find(b => (b.textContent || '').includes("צ'אנס 2"));
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'ms-efrat-vip-tab-btn';
+      btn.className = 'ms-efrat-vip-btn';
+      btn.style.marginTop = '8px';
+      btn.textContent = '👑 ההמלצה היומית של אפרת';
+      btn.onclick = openEfratPanel;
+
+      if (c2 && c2.parentElement) c2.insertAdjacentElement('afterend', btn);
+      else sb.appendChild(btn);
+
+      Array.from(sb.querySelectorAll('button')).forEach(b => {
+        if (b.id !== 'ms-efrat-vip-tab-btn') {
+          b.addEventListener('click', () => switchEfratView(false));
+        }
+      });
+    }
+
+    function tick() {
+      injectBtn();
+      setTimeout(tick, 1000);
+    }
+    tick();
+  })();
+</script>
+    
 </body>
 </html>
