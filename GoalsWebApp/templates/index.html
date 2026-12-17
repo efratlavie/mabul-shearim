@@ -6517,62 +6517,106 @@ window.renderNativeEfratVip = async function(host) {
 };
 </script>
 
-    <!-- === NATIVE HOOK FOR VIP 120 ILS 3RD CARD === -->
+<!-- === EXACT 24-COMBO (120 ILS) FIX FOR BOTH RAV-CHANCE (3x2x2x2) & CHANCE-3 (4x3x2) === -->
 <script>
 (function() {
   var origBuild = window.vipBuildSlipNode;
   if (typeof origBuild !== "function") return;
 
+  var ALL_CARDS = ["A","K","Q","J","10","9","8","7"];
+
+  function getRowCells(row) {
+    var out = [];
+    var all = row.querySelectorAll("div, span, button");
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      var val = (el.textContent || "").replace(/[-–—\s]/g, "").trim();
+      if (ALL_CARDS.indexOf(val) === -1) continue;
+      if (el.querySelector("div, span, button") && el.children.length > 1) continue;
+      out.push(el);
+    }
+    return out;
+  }
+
+  function isCellLit(el) {
+    var st = (el.getAttribute("style") || "") + " " + (el.className || "");
+    return st.indexOf("#111") !== -1 || st.indexOf("#0a0a0a") !== -1 || st.indexOf("#141414") !== -1 || st.indexOf("gold") !== -1 || st.indexOf("#f5d061") !== -1;
+  }
+
+  function setRowCount(row, targetCount, litTemplate) {
+    if (!litTemplate) return;
+    var cells = getRowCells(row);
+    var litCells = cells.filter(isCellLit);
+    var unlitCells = cells.filter(function(c) { return !isCellLit(c); });
+
+    while (litCells.length < targetCount && unlitCells.length > 0) {
+      var nextCell = unlitCells.shift();
+      nextCell.className = litTemplate.className;
+      nextCell.style.cssText = litTemplate.style.cssText;
+      var subSrc = litTemplate.querySelector("div, span");
+      var subDst = nextCell.querySelector("div, span");
+      if (subSrc && subDst) {
+        subDst.className = subSrc.className;
+        subDst.style.cssText = subSrc.style.cssText;
+      }
+      litCells.push(nextCell);
+    }
+
+    var badges = row.querySelectorAll("div, span");
+    for (var b = 0; b < badges.length; b++) {
+      if (badges[b].children.length === 0 && /חיזוק\s*\d+x/.test(badges[b].textContent)) {
+        badges[b].textContent = "חיזוק " + litCells.length + "x";
+      }
+    }
+  }
+
   window.vipBuildSlipNode = function(m, mode, dt) {
     var node = origBuild.apply(this, arguments);
     try {
-      var txt = node.textContent || "";
-      if (txt.indexOf("מחיר שיטה: 120") !== -1) {
-        var rows = node.querySelectorAll("div");
-        for (var i = 0; i < rows.length; i++) {
-          var r = rows[i];
-          var rt = r.textContent || "";
-          // מוצאים את שורת יהלום שיש בה רק 2 קלפים (חיזוק 2x) כשצריך 3
-          if (rt.indexOf("יהלום") !== -1 && rt.indexOf("חיזוק 2x") !== -1 && rt.indexOf("מחיר שיטה:") === -1) {
-            var cells = r.querySelectorAll("div, span, button");
-            var lit = null, unlit = null;
-            for (var c = 0; c < cells.length; c++) {
-              var el = cells[c];
-              var val = (el.textContent || "").replace(/[-–—\s]/g, "").trim();
-              if (["A","K","Q","J","10","9","8","7"].indexOf(val) === -1) continue;
-              if (el.offsetWidth > 0 && (el.offsetWidth < 18 || el.offsetWidth > 80)) continue;
-              var styleStr = (el.getAttribute("style") || "") + " " + (el.className || "");
-              if (styleStr.indexOf("#111") !== -1 || styleStr.indexOf("#0a0a0a") !== -1 || styleStr.indexOf("#141414") !== -1 || styleStr.indexOf("gold") !== -1 || styleStr.indexOf("#f5d061") !== -1) {
-                lit = el;
-              } else if (!unlit) {
-                unlit = el;
-              }
-            }
-            if (lit && unlit) {
-              unlit.className = lit.className;
-              unlit.style.cssText = lit.style.cssText;
-              var litSub = lit.querySelector("div, span");
-              var unlitSub = unlit.querySelector("div, span");
-              if (litSub && unlitSub) {
-                unlitSub.className = litSub.className;
-                unlitSub.style.cssText = litSub.style.cssText;
-              }
-              var badges = r.querySelectorAll("div, span");
-              for (var b = 0; b < badges.length; b++) {
-                if (badges[b].children.length === 0 && badges[b].textContent.trim() === "חיזוק 2x") {
-                  badges[b].textContent = "חיזוק 3x";
-                }
-              }
-            }
-            break;
+      var fullTxt = node.textContent || "";
+      if (fullTxt.indexOf("מחיר שיטה: 120") === -1) return node;
+
+      var allDivs = Array.from(node.querySelectorAll("div"));
+      var suitRows = allDivs.filter(function(d) {
+        var t = d.textContent || "";
+        return (t.indexOf("עלה") !== -1 || t.indexOf("לב") !== -1 || t.indexOf("יהלום") !== -1 || t.indexOf("תלתן") !== -1) &&
+               t.indexOf("A") !== -1 && t.indexOf("7") !== -1 && t.indexOf("מחיר שיטה:") === -1 &&
+               t.indexOf("ריק (צ'אנס 3)") === -1;
+      });
+
+      var litSample = null;
+      suitRows.forEach(function(r) {
+        if (!litSample) litSample = getRowCells(r).find(isCellLit);
+      });
+
+      if (mode === "c3" && suitRows.length === 3) {
+        // צ'אנס 3 ב-120 ש"ח = 4 × 3 × 2 = 24 צירופים!
+        setRowCount(suitRows[0], 4, litSample);
+        setRowCount(suitRows[1], 3, litSample);
+        setRowCount(suitRows[2], 2, litSample);
+        allDivs.forEach(function(d) {
+          if (d.children.length === 0 && d.textContent.indexOf("2×3×3") !== -1) {
+            d.textContent = d.textContent.replace("2×3×3", "4×3×2 (24 צירופים)");
           }
-        }
+        });
+      } else if (mode === "rav" && suitRows.length === 4) {
+        // רב-צ'אנס ב-120 ש"ח = 3 × 2 × 2 × 2 = 24 צירופים!
+        setRowCount(suitRows[0], 3, litSample);
+        setRowCount(suitRows[1], 2, litSample);
+        setRowCount(suitRows[2], 2, litSample);
+        setRowCount(suitRows[3], 2, litSample);
+        allDivs.forEach(function(d) {
+          if (d.children.length === 0 && d.textContent.indexOf("2×2×2×3") !== -1) {
+            d.textContent = d.textContent.replace("2×2×2×3", "3×2×2×2 (24 צירופים)");
+          }
+        });
       }
     } catch (e) {}
     return node;
   };
 })();
 </script>
+    
     
     
     
