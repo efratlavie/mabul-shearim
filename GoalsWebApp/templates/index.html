@@ -6453,6 +6453,44 @@ window.bindEfratBuilderEvents = function(host) {
 };
 </script>
     
+    <!-- === LOCK EFRAT BUILDER BUTTON WITH PASSWORD 5010 === -->
+<script>
+(function() {
+  var unlocked = false;
+
+  document.addEventListener("click", function(e) {
+    var toggleBtn = e.target.closest("#ef-toggle-builder");
+    if (!toggleBtn) return;
+
+    if (!unlocked) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      var code = prompt("🔐 הכניסי סיסמת מנהלת כדי לערוך את ההמלצה:");
+      if (code === null) return;
+      if (code.trim() !== "5010") {
+        alert("🚫 סיסמה שגויה! הגישה לעריכה למנהלת בלבד.");
+        return;
+      }
+      unlocked = true;
+      var box = document.getElementById("ef-builder-box");
+      var passInp = document.getElementById("ef-builder-pass");
+      if (passInp) {
+        passInp.value = "5010";
+        passInp.placeholder = "סיסמת מנהלת";
+      }
+      if (box) box.style.display = "block";
+    }
+  }, true);
+
+  setInterval(function() {
+    var passInp = document.getElementById("ef-builder-pass");
+    if (passInp && !unlocked) {
+      passInp.value = "";
+      passInp.placeholder = "סיסמת מנהלת";
+    }
+  }, 500);
+})();
+</script>
     
 </body>
 </html>
