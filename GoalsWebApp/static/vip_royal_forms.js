@@ -21,16 +21,12 @@
           <stop offset="100%" stop-color="#050403"/>
         </linearGradient>
       </defs>
-      <!-- כתר זהב -->
       <path d="M36 28 L30 10 L46 20 L56 6 L66 20 L82 10 L76 28 Z" fill="url(#goldCrown)" stroke="#fff0a6" stroke-width="1.5"/>
       <rect x="35" y="27" width="42" height="5" rx="2" fill="url(#goldCrown)"/>
-      <!-- רעמה וראש אריה -->
       <path d="M25 98 C18 76, 22 44, 44 33 C62 25, 84 31, 95 45 L118 52 L114 64 L98 65 L112 76 L94 82 C85 95, 62 104, 25 98 Z"
             fill="url(#lionFur)" stroke="#e6b43b" stroke-width="2"/>
-      <!-- קווי רעמה מוזהבים -->
       <path d="M38 45 C30 58, 30 76, 40 90 M50 40 C42 56, 42 78, 52 93 M64 38 C56 54, 56 76, 65 92"
             stroke="#c99626" stroke-width="1.6" fill="none" opacity="0.75"/>
-      <!-- עין זוהרת -->
       <polygon points="82,47 92,49 85,53" fill="#ffd859"/>
     </svg>`;
 
@@ -52,8 +48,10 @@
     return String(val).split(",").map(v => v.trim().toUpperCase()).filter(Boolean);
   }
 
-  function detectDynamicTitle(methodObj, formType) {
-    if (formType) return formType;
+  function detectDynamicTitle(methodObj, mode) {
+    if (mode === "c2") return "צ'אנס 2 - VIP";
+    if (mode === "c3") return "צ'אנס 3 - VIP";
+    if (mode === "rav") return "רב-צ'אנס - VIP";
     const suits = methodObj.suits || {};
     const activeSuits = SUITS_META.filter(s => parseSuitCards(suits[s.key]).length > 0).length;
     if (activeSuits === 2) return "צ'אנס 2 - VIP";
@@ -63,16 +61,12 @@
     return "רב-צ'אנס - VIP";
   }
 
-  /**
-   * מרנדר טופס VIP מעוצב 1:1 לפי הסקיצה
-   * @param {Object} item - אובייקט שיטה מ-vip_methods.py (כולל suits, price, layout)
-   * @param {Object} opts - { title: "צ'אנס 3 - VIP" | "רב-צ'אנס - VIP", date: "22.12.2026" }
-   */
   window.renderRoyalVipTicket = function (item, opts) {
     const options = opts || {};
-    const title = detectDynamicTitle(item, options.title);
+    const title = options.title || detectDynamicTitle(item, options.mode);
     const dateStr = options.date || item.updated_at || new Date().toLocaleDateString("he-IL");
-    const priceStr = item.price ? `${item.price} ₪` : "—";
+    const priceVal = item.price || (options.mode === "c2" ? 10 : "");
+    const priceStr = priceVal ? `${priceVal} ₪` : "—";
     const suitsObj = item.suits || {};
     const isChance3 = title.includes("צ'אנס 3");
 
@@ -139,4 +133,19 @@
         </div>
       </div>`;
   };
+
+  function buildRoyalSlipNode(m, mode, dt) {
+    const holder = document.createElement("div");
+    holder.innerHTML = window.renderRoyalVipTicket(m, { mode: mode, date: dt });
+    return holder.firstElementChild;
+  }
+
+  // מחבר אוטומטית לפונקציית הרינדור הקיימת באתר (שורה 1096 ב-index.html)
+  window.vipBuildSlipNode = buildRoyalSlipNode;
+  document.addEventListener("DOMContentLoaded", function () {
+    window.vipBuildSlipNode = buildRoyalSlipNode;
+  });
+  setTimeout(function () {
+    window.vipBuildSlipNode = buildRoyalSlipNode;
+  }, 300);
 })();
