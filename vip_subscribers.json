@@ -3,12 +3,13 @@
     "id": "sub_1797957718_718",
     "name": "יחזקאל",
     "phone": "0534626735",
-    "code": "",
-    "status": "pending",
+    "code": "678354",
+    "status": "active",
     "device_ids": [],
     "share_alerts": 0,
     "created_at": "22.12.2026",
-    "expires_ts": 0
+    "expires_ts": 1800549749.577284,
+    "forgot_request": ""
   },
   {
     "id": "sub_1797957285_980",
