@@ -3,12 +3,13 @@
     "id": "sub_1797958298_279",
     "name": "עזרא",
     "phone": "0547088311",
-    "code": "",
-    "status": "pending",
+    "code": "605249",
+    "status": "active",
     "device_ids": [],
     "share_alerts": 0,
     "created_at": "22.12.2026",
-    "expires_ts": 0
+    "expires_ts": 1800550324.068575,
+    "forgot_request": ""
   },
   {
     "id": "sub_1797957718_718",
