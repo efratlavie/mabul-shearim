@@ -1,5 +1,16 @@
 [
   {
+    "id": "sub_1797958298_279",
+    "name": "עזרא",
+    "phone": "0547088311",
+    "code": "",
+    "status": "pending",
+    "device_ids": [],
+    "share_alerts": 0,
+    "created_at": "22.12.2026",
+    "expires_ts": 0
+  },
+  {
     "id": "sub_1797957718_718",
     "name": "יחזקאל",
     "phone": "0534626735",
