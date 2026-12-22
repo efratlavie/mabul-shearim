@@ -4,12 +4,12 @@
     "name": "נתן",
     "phone": "0509777435",
     "code": "626033",
-    "status": "active",
+    "status": "blocked",
     "device_ids": [
       "dev_agcweydfj8_1797971503475",
       "dev_rch9sqjppn_1797971570911"
     ],
-    "share_alerts": 1,
+    "share_alerts": 2,
     "created_at": "22.12.2026",
     "expires_ts": 1800563442.062396,
     "forgot_request": ""
