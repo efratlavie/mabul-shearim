@@ -1,3 +1,4 @@
+# === BLOCK 1 ===
 import os, re, json, base64, requests
 from datetime import datetime, timedelta, timezone
 from flask import Blueprint, jsonify, request
@@ -37,7 +38,8 @@ def _default_vip_state():
             {"id": 3, "title": "צמד #3 (צמד סיום חוזר)", "positions": "מיקום 3 (♦️ יהלום) + מיקום 4 (♣️ תלתן)", "suits": {"יהלום": "Q", "תלתן": "7"}},
         ],
     }
-    def _gh_api_url(path):
+    # === BLOCK 2 ===
+def _gh_api_url(path):
     host = "api." + "github.com"
     return f"https://{host}/repos/{GITHUB_REPO}/contents/{path}"
 
@@ -92,7 +94,8 @@ def parse_automat_tokens(raw_text):
         if len(cards) == 4:
             tickets.append(cards)
     return tickets
-    def _build_three_directions(ranked_pos, high_repeat_3plus, low_repeat_2x, top_full_combos, full_combo_counts):
+    # === BLOCK 3 ===
+def _build_three_directions(ranked_pos, high_repeat_3plus, low_repeat_2x, top_full_combos, full_combo_counts):
     dir1 = {"name": "כיוון א' (מוביל) – באנקרים מובילים במיקום (3+ פעמים) + צירוף חוזר"}
     for i, sk in enumerate(SUIT_KEYS):
         arr = []
@@ -149,7 +152,8 @@ def parse_automat_tokens(raw_text):
         dir3[sk] = arr
 
     return [dir1, dir2, dir3]
-    def analyze_tickets_to_vip(tickets):
+    # === BLOCK 4 ===
+def analyze_tickets_to_vip(tickets):
     pos_counts = [{}, {}, {}, {}]
     pair_counts = {}
     full_combo_counts = {}
@@ -220,7 +224,8 @@ def parse_automat_tokens(raw_text):
         "directions": dirs,
         "c2_pairs": c2_list
     }
-    def _fill_suit_cards(base_list, target_len, suit_idx, method_idx, bankers_by_pos, least_2x_by_pos, ranked_pos, reverse_order=False):
+    # === BLOCK 5 ===
+def _fill_suit_cards(base_list, target_len, suit_idx, method_idx, bankers_by_pos, least_2x_by_pos, ranked_pos, reverse_order=False):
     res = []
     banker_pool = list(reversed(bankers_by_pos[suit_idx])) if reverse_order else list(bankers_by_pos[suit_idx])
     for b_card in banker_pool:
@@ -251,7 +256,8 @@ def parse_automat_tokens(raw_text):
         if fb not in res:
             res.append(fb)
     return res[:target_len]
-    def build_daily_vip():
+    # === BLOCK 6 ===
+def build_daily_vip():
     global VIP_STATE_CACHE
     if os.path.exists(LOCAL_VIP_FILE):
         try:
