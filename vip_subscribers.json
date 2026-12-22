@@ -5,7 +5,9 @@
     "phone": "0524706676",
     "code": "608477",
     "status": "active",
-    "device_ids": [],
+    "device_ids": [
+      "dev_bqqmi3mypn_1797957045154"
+    ],
     "share_alerts": 0,
     "created_at": "22.12.2026",
     "expires_ts": 1800548638.080271,
