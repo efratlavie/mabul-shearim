@@ -88,7 +88,8 @@ def _norm_phone(raw):
     if d.startswith("972"):
         d = "0" + d[3:]
     return d if len(d) == 10 and d.startswith("05") else ""
-    def register_vip_subs_routes(vip_bp, build_daily_vip_fn):
+# --- ROUTES ---
+def register_vip_subs_routes(vip_bp, build_daily_vip_fn):
     @vip_bp.route("/api/vip-register", methods=["POST"])
     def vip_register_request():
         p = request.get_json(silent=True) or {}
@@ -221,4 +222,3 @@ def _norm_phone(raw):
             return jsonify({"ok": False, "error": "קוד ניהול שגוי"}), 403
         _save_subscribers([s for s in _load_subscribers() if s.get("id") != str(p.get("id", "")).strip()])
         return jsonify({"ok": True})
-        
