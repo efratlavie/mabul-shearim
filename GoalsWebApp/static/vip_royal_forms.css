@@ -1,0 +1,310 @@
+/* === ROYAL GOLD & BLACK VIP TICKET FORM (1:1 REPLICA) === */
+.royal-vip-wrapper {
+  width: 100%;
+  max-width: 780px;
+  margin: 18px auto;
+  padding: 4px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #bf953f 0%, #fcf6ba 22%, #b38728 45%, #fbf5b7 70%, #aa771c 100%);
+  box-shadow:
+    0 0 28px rgba(212, 175, 55, 0.55),
+    0 12px 32px rgba(0, 0, 0, 0.85),
+    inset 0 0 12px rgba(255, 248, 200, 0.8);
+  box-sizing: border-box;
+  direction: ltr;
+  font-family: 'Assistant', 'Rubik', 'Segoe UI', sans-serif;
+}
+
+.royal-vip-inner {
+  position: relative;
+  border-radius: 19px;
+  padding: clamp(10px, 2.5vw, 18px) clamp(8px, 2vw, 16px) clamp(12px, 2.5vw, 18px);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 215, 90, 0.28) 0%, rgba(18, 14, 6, 0.96) 55%, #070604 100%);
+  border: 1.5px solid #ffd97d;
+  box-shadow: inset 0 0 24px rgba(212, 175, 55, 0.35);
+  overflow: hidden;
+}
+
+/* כותרת עליונה + אריות + כתרים */
+.royal-vip-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(64px, 11vw, 94px);
+  margin-bottom: clamp(8px, 1.8vw, 14px);
+  padding: 0 clamp(44px, 11vw, 110px);
+}
+
+.royal-lion {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: clamp(58px, 13vw, 118px);
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 8px rgba(255, 210, 75, 0.45));
+  z-index: 2;
+}
+
+.royal-lion.left {
+  left: clamp(2px, 1.5vw, 16px);
+}
+
+.royal-lion.right {
+  right: clamp(2px, 1.5vw, 16px);
+  transform: translateY(-50%) scaleX(-1);
+}
+
+.royal-title-plaque {
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 1.4vw, 12px);
+  padding: clamp(7px, 1.5vw, 12px) clamp(16px, 4vw, 34px);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #1d180e 0%, #090805 55%, #191309 100%);
+  border: 2px solid #f5d061;
+  box-shadow:
+    0 0 0 2px #6b4c11,
+    0 0 20px rgba(255, 215, 85, 0.65),
+    inset 0 2px 6px rgba(255, 240, 175, 0.45);
+  direction: rtl;
+}
+
+.royal-crown-icon {
+  width: clamp(16px, 3vw, 24px);
+  height: clamp(16px, 3vw, 24px);
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 4px rgba(255, 215, 0, 0.8));
+}
+
+.royal-title-text {
+  font-size: clamp(16px, 3.6vw, 28px);
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #ffffff 0%, #fff6d1 42%, #f0c14b 78%, #b88318 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.95));
+}
+
+/* גוף הטופס: 4 שורות */
+.royal-rows-container {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.3vw, 10px);
+  padding: clamp(6px, 1.4vw, 10px);
+  border-radius: 14px;
+  background: rgba(12, 10, 6, 0.72);
+  border: 1px solid rgba(245, 208, 97, 0.45);
+}
+
+.royal-suit-row {
+  display: grid;
+  grid-template-columns: clamp(32px, 5.5vw, 46px) 1fr clamp(74px, 14vw, 114px);
+  align-items: center;
+  gap: clamp(4px, 1vw, 10px);
+  padding: clamp(4px, 0.9vw, 7px) clamp(5px, 1.1vw, 10px);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ffffff 0%, #f3efe4 52%, #e4dcc8 100%);
+  border: 2px solid #d4af37;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 #ffffff;
+}
+
+/* זר דפנה + מספר שורה (1-4) בצד שמאל */
+.royal-row-badge {
+  position: relative;
+  width: clamp(30px, 5.2vw, 44px);
+  height: clamp(30px, 5.2vw, 44px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+}
+
+.royal-row-badge svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.royal-row-num {
+  position: relative;
+  z-index: 2;
+  width: 58%;
+  height: 58%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #3a311d, #0c0a06 80%);
+  border: 1.5px solid #f7d978;
+  color: #ffe48f;
+  font-size: clamp(11px, 2.1vw, 15px);
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+/* 8 קלפים קבועים משמאל לימין: A K Q J 10 9 8 7 */
+.royal-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: clamp(2px, 0.6vw, 6px);
+  direction: ltr;
+}
+
+.royal-card-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: clamp(30px, 5.2vw, 42px);
+  border-radius: 7px;
+  background: linear-gradient(180deg, #ffffff 0%, #eceef2 100%);
+  border: 1.5px solid #b8bec8;
+  box-shadow: inset 0 1px 0 #ffffff, 0 1px 2px rgba(0, 0, 0, 0.14);
+  user-select: none;
+  transition: transform 0.15s ease;
+}
+
+.royal-card-cell .card-val {
+  font-size: clamp(11px, 2.2vw, 16px);
+  font-weight: 900;
+  color: #181a1f;
+  line-height: 1.05;
+}
+
+.royal-card-cell .card-dash {
+  width: 48%;
+  height: 2.5px;
+  margin-top: 2px;
+  border-radius: 2px;
+  background: #8a929e;
+}
+
+/* קלף מסומן (שחור + זהב זוהר) */
+.royal-card-cell.selected {
+  background: radial-gradient(circle at 50% 25%, #2b2414 0%, #0b0905 85%);
+  border: 2px solid #ffd55a;
+  box-shadow:
+    0 0 10px rgba(255, 205, 65, 0.8),
+    inset 0 0 6px rgba(255, 225, 130, 0.45);
+}
+
+.royal-card-cell.selected .card-val {
+  color: #ffe382;
+  text-shadow: 0 0 6px rgba(255, 210, 75, 0.75);
+}
+
+.royal-card-cell.selected .card-dash {
+  background: linear-gradient(90deg, #b88318, #fff1a8, #b88318);
+  box-shadow: 0 0 4px rgba(255, 215, 80, 0.9);
+}
+
+/* עמודת סדרה + סטטוס בצד ימין */
+.royal-suit-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  direction: rtl;
+  text-align: center;
+}
+
+.royal-suit-name {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: clamp(12px, 2.2vw, 16px);
+  font-weight: 900;
+  color: #141414;
+  line-height: 1;
+}
+
+.royal-suit-name .suit-sym.red {
+  color: #c81e1e;
+}
+
+.royal-suit-name .suit-sym.black {
+  color: #111111;
+}
+
+.royal-suit-tag {
+  display: inline-block;
+  width: 100%;
+  padding: 2px 4px;
+  border-radius: 5px;
+  font-size: clamp(9px, 1.65vw, 11.5px);
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: linear-gradient(180deg, #241d10 0%, #090805 100%);
+  color: #f9dc7a;
+  border: 1px solid #d4af37;
+}
+
+.royal-suit-tag.empty-suit {
+  background: linear-gradient(180deg, #f3f4f6 0%, #dcdfe4 100%);
+  color: #374151;
+  border: 1px solid #9ca3af;
+}
+
+/* תחתית הטופס: רק מחיר שיטה ותאריך */
+.royal-vip-footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(8px, 2vw, 16px);
+  margin-top: clamp(8px, 1.8vw, 14px);
+  direction: ltr;
+}
+
+.royal-footer-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: clamp(6px, 1.3vw, 10px) clamp(8px, 2vw, 16px);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff6cf 0%, #ebd07a 48%, #c99b2e 100%);
+  border: 2px solid #fff3b8;
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.75),
+    inset 0 1px 2px #ffffff;
+  color: #141006;
+  font-size: clamp(12px, 2.3vw, 17px);
+  font-weight: 900;
+  direction: rtl;
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .royal-vip-wrapper {
+    border-radius: 16px;
+    padding: 3px;
+  }
+  .royal-vip-inner {
+    border-radius: 14px;
+    padding: 8px 5px 10px;
+  }
+  .royal-suit-row {
+    grid-template-columns: 28px 1fr 68px;
+    gap: 3px;
+    padding: 4px 4px;
+  }
+  .royal-card-cell {
+    height: 28px;
+    border-radius: 5px;
+  }
+}
