@@ -130,4 +130,88 @@ def _norm_phone(raw):
         m["forgot_request"] = _il_today_str()
         _save_subscribers(subs)
         return jsonify({"ok": True, "name": m.get("name", "מנוי VIP"), "phone": phone})
+            @vip_bp.route("/api/vip-methods", methods=["POST"])
+    def get_vip_methods():
+        p = request.get_json(silent=True) or {}
+        entered = str(p.get("code", "")).strip()
+        if entered == VIP_ADMIN_CODE:
+            return jsonify({"ok": True, "is_admin": True, "subscriber_name": "מנהלת האתר", "days_left": 999, "expires_date": "ללא הגבלה", "amounts": VIP_AMOUNTS, "data": build_daily_vip_fn()})
+        if not re.fullmatch(r"\d{6}", entered):
+            return jsonify({"ok": False, "error": "יש להזין קוד אישי בן 6 ספרות בלבד"}), 403
+        dev_id = str(p.get("device_id", "")).strip()[:80]
+        subs = _load_subscribers()
+        m = next((s for s in subs if str(s.get("code", "")).strip() == entered), None)
+        if not m or m.get("status") == "blocked":
+            return jsonify({"ok": False, "error": "קוד גישה שגוי או נחסם עקב הפרת תקנון"}), 403
+        d_left = _days_left(m.get("expires_ts", 0))
+        if d_left <= 0:
+            return jsonify({"ok": False, "error": "⛔ תוקף המנוי החודשי הסתיים והקוד אינו פעיל. לחידוש פני להנהלת האתר."}), 403
+        devs = m.get("device_ids") if isinstance(m.get("device_ids"), list) else []
+        m["device_ids"] = devs
+        if dev_id and dev_id not in devs:
+            if len(devs) < MAX_DEVICES_PER_SUB:
+                devs.append(dev_id)
+                _save_subscribers(subs)
+            else:
+                v = int(m.get("share_alerts", 0)) + 1
+                m["share_alerts"] = v
+                if v >= 2:
+                    m["status"] = "blocked"
+                _save_subscribers(subs)
+                return jsonify({"ok": False, "error": "⛔ קוד זה מופעל ב-2 מכשירים (מקסימום). חל איסור להעביר קודים!"}), 403
+        return jsonify({"ok": True, "is_admin": False, "subscriber_name": m.get("name", "מנוי VIP"), "days_left": d_left, "expires_date": _exp_date(m.get("expires_ts", 0)), "devices_used": len(devs), "amounts": VIP_AMOUNTS, "data": build_daily_vip_fn()})
+
+    @vip_bp.route("/api/vip-subs/list", methods=["POST"])
+    def vip_subs_list():
+        if str((request.get_json(silent=True) or {}).get("admin_code", "")).strip() != VIP_ADMIN_CODE:
+            return jsonify({"ok": False, "error": "קוד ניהול שגוי"}), 403
+        return jsonify({"ok": True, "subscribers": [{**s, "days_left": _days_left(s.get("expires_ts", 0)) if s.get("code") else 0, "expires_date": _exp_date(s.get("expires_ts", 0))} for s in _load_subscribers()]})
+
+    @vip_bp.route("/api/vip-subs/issue", methods=["POST"])
+    def vip_subs_issue():
+        p = request.get_json(silent=True) or {}
+        if str(p.get("admin_code", "")).strip() != VIP_ADMIN_CODE:
+            return jsonify({"ok": False, "error": "קוד ניהול שגוי"}), 403
+        sub_id, name, phone, days = str(p.get("id", "")).strip(), str(p.get("name", "")).strip()[:60], _norm_phone(p.get("phone", "")), int(p.get("days", 30))
+        subs = list(_load_subscribers())
+        now_ts = datetime.now(timezone.utc).timestamp()
+        t = next((s for s in subs if s.get("id") == sub_id), None)
+        if t:
+            if not t.get("code"):
+                t["code"] = _gen_6digit(subs)
+            t["expires_ts"] = max(now_ts, float(t.get("expires_ts", 0))) + (days * 86400)
+            t["status"] = "active"
+            t["forgot_request"] = ""
+        else:
+            if not name or not phone:
+                return jsonify({"ok": False, "error": "נא להזין שם מנוי ומספר וואטסאפ תקין בן 10 ספרות"}), 400
+            t = {"id": f"sub_{int(now_ts)}_{random.randint(100,999)}", "name": name, "phone": phone, "code": _gen_6digit(subs), "status": "active", "device_ids": [], "share_alerts": 0, "created_at": _il_today_str(), "expires_ts": now_ts + (days * 86400)}
+            subs.insert(0, t)
+        _save_subscribers(subs)
+        return jsonify({"ok": True, "subscriber": {**t, "days_left": _days_left(t["expires_ts"])}})
+
+    @vip_bp.route("/api/vip-subs/action", methods=["POST"])
+    def vip_subs_action():
+        p = request.get_json(silent=True) or {}
+        if str(p.get("admin_code", "")).strip() != VIP_ADMIN_CODE:
+            return jsonify({"ok": False, "error": "קוד ניהול שגוי"}), 403
+        sub_id, act = str(p.get("id", "")).strip(), str(p.get("action", "")).strip()
+        subs = list(_load_subscribers())
+        for s in subs:
+            if s.get("id") == sub_id:
+                if act == "block": s["status"] = "blocked"
+                elif act == "unblock": s["status"] = "active"; s["share_alerts"] = 0
+                elif act == "reset_devices": s["device_ids"] = []; s["share_alerts"] = 0
+                break
+        _save_subscribers(subs)
+        return jsonify({"ok": True})
+
+    @vip_bp.route("/api/vip-subs/delete", methods=["POST"])
+    def vip_subs_delete():
+        p = request.get_json(silent=True) or {}
+        if str(p.get("admin_code", "")).strip() != VIP_ADMIN_CODE:
+            return jsonify({"ok": False, "error": "קוד ניהול שגוי"}), 403
+        _save_subscribers([s for s in _load_subscribers() if s.get("id") != str(p.get("id", "")).strip()])
+        return jsonify({"ok": True})
+        
       
