@@ -358,12 +358,8 @@ def build_daily_vip():
         "c2_pairs": st.get("c2_pairs", [])
     }
 
-@vip_bp.route("/api/vip-methods", methods=["POST"])
-def get_vip_methods():
-    payload = request.get_json(silent=True) or {}
-    if str(payload.get("code", "")).strip() != VIP_ACCESS_CODE:
-        return jsonify({"ok": False, "error": "קוד גישה שגוי"}), 403
-    return jsonify({"ok": True, "amounts": VIP_AMOUNTS, "data": build_daily_vip()})
+from vip_subs_manager import register_vip_subs_routes
+register_vip_subs_routes(vip_bp, build_daily_vip)
 
 @vip_bp.route("/api/vip-admin-verify", methods=["POST"])
 def verify_admin_code():
