@@ -5,7 +5,9 @@
     "phone": "0547088311",
     "code": "605249",
     "status": "active",
-    "device_ids": [],
+    "device_ids": [
+      "dev_6lu0y9t38n_1797962196272"
+    ],
     "share_alerts": 0,
     "created_at": "22.12.2026",
     "expires_ts": 1800550324.068575,
