@@ -105,14 +105,14 @@
     }
   `;
   document.head.appendChild(style);
-    const origFetch = window.fetch;
+  const origFetch = window.fetch;
   window.fetch = async function (input, init) {
     let modInit = init;
     try {
       const url = typeof input === "string" ? input : (input && input.url) || "";
       if (url.includes("/api/vip-methods") && init && init.body && typeof init.body === "string") {
         const parsed = JSON.parse(init.body);
-        parsed.device_id = myDeviceId;
+        parsed.device_id = localStorage.getItem("vip_is_admin_dev") === "1" ? "" : myDeviceId;
         modInit = Object.assign({}, init, { body: JSON.stringify(parsed) });
       }
     } catch (e) {}
@@ -121,12 +121,14 @@
       const url = typeof input === "string" ? input : (input && input.url) || "";
       if (url.includes("/api/vip-methods")) {
         const data = await res.clone().json();
-        if (data && data.ok) setTimeout(function () { showDaysBanner(data); }, 150);
+        if (data && data.ok) {
+          if (data.is_admin) localStorage.setItem("vip_is_admin_dev", "1");
+          setTimeout(function () { showDaysBanner(data); }, 150);
+        }
       }
     } catch (e) {}
     return res;
   };
-
   function showDaysBanner(data) {
     let banner = document.getElementById("vip-active-days-banner");
     if (!banner) {
