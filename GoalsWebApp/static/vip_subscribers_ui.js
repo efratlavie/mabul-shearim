@@ -19,26 +19,93 @@
 
   const style = document.createElement("style");
   style.textContent = `
-    .vip-days-banner { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin:10px auto 14px; padding:10px 16px; max-width:780px; border-radius:14px; background:linear-gradient(135deg,#1b160b,#0b0905); border:1.5px solid #d4af37; color:#ffe58f; font-weight:800; font-size:14px; direction:rtl; }
-    .vip-days-pill { padding:4px 12px; border-radius:999px; font-weight:900; font-size:13px; background:linear-gradient(180deg,#ffe787,#c89624); color:#120e05; }
-    .vip-reg-box { max-width:540px; margin:12px auto; padding:16px; border-radius:18px; background:linear-gradient(180deg,#18130a,#0b0905); border:2px solid #d4af37; color:#fff; direction:rtl; text-align:right; box-shadow:0 8px 26px rgba(0,0,0,0.8); }
-    .vip-price-tag { display:inline-block; padding:4px 12px; border-radius:999px; background:linear-gradient(180deg,#ffe484,#c99624); color:#120e05; font-weight:900; font-size:14px; margin-bottom:10px; }
-    .vip-warning-banner { background:linear-gradient(180deg,#3b0d0d,#220606); border:1.5px solid #ef4444; border-radius:12px; padding:10px 12px; margin:8px 0 10px; color:#fecaca; font-size:13px; line-height:1.5; font-weight:800; }
-    .vip-terms-box { background:rgba(255,255,255,0.05); border:1px solid rgba(212,175,55,0.45); border-radius:12px; padding:10px 12px; margin:8px 0 12px; font-size:12.5px; line-height:1.55; color:#f3e6c0; max-height:165px; overflow-y:auto; }
-    .vip-terms-box ul { margin:4px 0 0; padding-right:18px; }
-    .vip-reg-box input[type="text"], .vip-reg-box input[type="tel"] { width:100%; box-sizing:border-box; margin:5px 0 10px; padding:10px 12px; border-radius:10px; border:1px solid #b58d2b; background:#090805; color:#fff; font-size:14px; }
-    .vip-agree-row { display:flex; align-items:flex-start; gap:8px; margin:8px 0 12px; font-size:13px; color:#ffe699; font-weight:700; cursor:pointer; }
-    .vip-agree-row input { margin-top:3px; width:17px; height:17px; accent-color:#d4af37; }
-    .vip-wa-pay-btn { width:100%; padding:12px 14px; border:none; border-radius:12px; cursor:pointer; background:linear-gradient(180deg,#25d366,#128c7e); color:#fff; font-weight:900; font-size:15px; }
-    .vip-gold-btn { width:100%; padding:10px 14px; border:none; border-radius:10px; cursor:pointer; background:linear-gradient(180deg,#ffe37e,#c99624); color:#141005; font-weight:900; font-size:14px; }
-    .vip-sub-card { background:#14110a; border:1px solid #8c6a1c; border-radius:12px; padding:10px 12px; margin-bottom:8px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; color:#f8ebc2; font-size:13px; direction:rtl; }
-    .vip-sub-card.alert-border { border:1.5px solid #ef4444; background:#220d0d; }
-    .vip-code-badge { font-family:monospace; font-size:16px; font-weight:900; letter-spacing:2px; background:#000; color:#ffd659; border:1px solid #d4af37; padding:3px 10px; border-radius:8px; }
-    .vip-mini-btn { padding:5px 9px; border-radius:8px; font-size:12px; font-weight:800; cursor:pointer; border:none; }
+    .vip-login-fix-row {
+      display: flex !important; flex-wrap: wrap !important; align-items: center !important;
+      justify-content: center !important; gap: 10px !important; width: 100% !important; margin: 10px auto !important;
+    }
+    .vip-login-fix-row input {
+      height: 46px !important; max-height: 46px !important; min-height: 46px !important;
+      width: 170px !important; max-width: 190px !important; font-size: 20px !important;
+      font-weight: 900 !important; letter-spacing: 3px !important; text-align: center !important;
+      border-radius: 12px !important; padding: 0 12px !important; box-sizing: border-box !important;
+    }
+    .vip-login-fix-row button {
+      height: 46px !important; max-height: 46px !important; min-height: 46px !important;
+      padding: 0 22px !important; font-size: 16px !important; font-weight: 900 !important;
+      border-radius: 12px !important; display: inline-flex !important; align-items: center !important;
+      justify-content: center !important; white-space: nowrap !important;
+    }
+    .vip-days-banner {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      margin: 12px auto 16px; padding: 12px 18px; max-width: 780px; border-radius: 14px;
+      background: linear-gradient(135deg,#1b160b,#0b0905); border: 2px solid #d4af37;
+      color: #ffe58f; font-family: 'Rubik','Assistant',Arial,sans-serif; font-weight: 900; font-size: 16px; direction: rtl;
+    }
+    .vip-days-pill {
+      padding: 6px 14px; border-radius: 999px; font-weight: 900; font-size: 15px;
+      background: linear-gradient(180deg,#ffe787,#c89624); color: #120e05;
+    }
+    .vip-reg-box {
+      width: 96% !important; max-width: 580px !important; margin: 16px auto !important;
+      padding: 18px 16px !important; border-radius: 18px; box-sizing: border-box;
+      background: linear-gradient(180deg,#18130a,#0b0905); border: 2px solid #d4af37;
+      color: #fff; font-family: 'Rubik','Assistant',Arial,sans-serif; direction: rtl; text-align: right;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.85); clear: both;
+    }
+    .vip-price-tag {
+      display: inline-block; padding: 7px 14px; border-radius: 12px; width: 100%; box-sizing: border-box;
+      background: linear-gradient(180deg,#ffe484,#c99624); color: #120e05; text-align: center;
+      font-weight: 900; font-size: 16px; margin-bottom: 12px;
+    }
+    .vip-warning-banner {
+      background: linear-gradient(180deg,#450a0a,#260505); border: 2px solid #ef4444;
+      border-radius: 12px; padding: 12px 14px; margin: 10px 0 12px;
+      color: #ffffff; font-size: 15px; line-height: 1.6; font-weight: 900;
+    }
+    .vip-terms-box {
+      background: rgba(255,255,255,0.07); border: 1.5px solid rgba(212,175,55,0.55);
+      border-radius: 12px; padding: 12px 14px; margin: 10px 0 14px;
+      font-size: 15px; line-height: 1.65; font-weight: 700; color: #fff8e1; max-height: 220px; overflow-y: auto;
+    }
+    .vip-terms-box ul { margin: 6px 0 0; padding-right: 20px; }
+    .vip-terms-box li { margin-bottom: 7px; }
+    .vip-reg-box input[type="text"], .vip-reg-box input[type="tel"] {
+      width: 100%; box-sizing: border-box; margin: 6px 0 12px; padding: 13px 14px; border-radius: 12px;
+      border: 1.5px solid #d4af37; background: #090805; color: #fff; font-size: 17px; font-weight: 800;
+    }
+    .vip-agree-row {
+      display: flex; align-items: flex-start; gap: 10px; margin: 10px 0 14px;
+      font-size: 15px; line-height: 1.55; color: #ffe699; font-weight: 800; cursor: pointer;
+    }
+    .vip-agree-row input { margin-top: 3px; width: 20px; height: 20px; flex-shrink: 0; accent-color: #d4af37; }
+    .vip-wa-pay-btn {
+      width: 100%; padding: 14px 16px; border: none; border-radius: 12px; cursor: pointer;
+      background: linear-gradient(180deg,#25d366,#128c7e); color: #fff;
+      font-weight: 900; font-size: 17px; line-height: 1.4;
+    }
+    .vip-gold-btn {
+      width: 100%; padding: 12px 14px; border: none; border-radius: 10px; cursor: pointer;
+      background: linear-gradient(180deg,#ffe37e,#c99624); color: #141005; font-weight: 900; font-size: 15px;
+    }
+    .vip-sub-card {
+      background: #14110a; border: 1.5px solid #8c6a1c; border-radius: 12px; padding: 12px;
+      margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; color: #fff8e1; font-size: 15px; font-weight: 700; direction: rtl;
+    }
+    .vip-sub-card.alert-border { border: 2px solid #ef4444; background: #260a0a; }
+    .vip-code-badge {
+      font-family: monospace; font-size: 18px; font-weight: 900; letter-spacing: 2px;
+      background: #000; color: #ffd659; border: 1.5px solid #d4af37; padding: 4px 12px; border-radius: 8px;
+    }
+    .vip-mini-btn { padding: 7px 11px; border-radius: 8px; font-size: 13px; font-weight: 900; cursor: pointer; border: none; }
+    @media (max-width: 600px) {
+      .vip-reg-box { width: 98% !important; padding: 14px 12px !important; }
+      .vip-warning-banner, .vip-terms-box, .vip-agree-row { font-size: 14.5px !important; }
+      .vip-wa-pay-btn { font-size: 16px !important; padding: 13px 10px !important; }
+    }
   `;
   document.head.appendChild(style);
-
-  const origFetch = window.fetch;
+    const origFetch = window.fetch;
   window.fetch = async function (input, init) {
     let modInit = init;
     try {
@@ -77,7 +144,8 @@
       banner.innerHTML = "<span>👑 שלום " + data.subscriber_name + devTxt + "</span><span class='vip-days-pill'>⏳ נותרו לך " + data.days_left + " ימים במנוי" + expTxt + "</span>";
     }
   }
-    window.checkVipRemainingDays = async function () {
+
+  window.checkVipRemainingDays = async function () {
     const code = prompt("הזן את הקוד האישי שלך (6 ספרות) לבדיקת הימים שנותרו במנוי VIP של הצ'אנס:");
     if (!code) return;
     const r = await fetch("/api/vip-check-status", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code.trim() }) });
@@ -107,10 +175,10 @@
     box = document.createElement("div");
     box.id = "vip-reg-modal";
     box.className = "vip-reg-box";
-    box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="font-weight:900;font-size:17px;color:#ffd659;">👑 הרשמה למנוי VIP צ\'אנס חודשי</span><button type="button" onclick="document.getElementById(\'vip-reg-modal\').style.display=\'none\'" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;">✕</button></div>'
+    box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-weight:900;font-size:20px;color:#ffd659;">👑 הרשמה למנוי VIP צ\'אנס חודשי</span><button type="button" onclick="document.getElementById(\'vip-reg-modal\').style.display=\'none\'" style="background:none;border:none;color:#fff;font-size:22px;font-weight:900;cursor:pointer;">✕</button></div>'
       + '<div class="vip-price-tag">💎 עלות מנוי חודשי: ' + MONTHLY_PRICE + ' ₪ בלבד (ל-30 ימים • פייבוקס או העברה בנקאית)</div>'
       + '<div class="vip-warning-banner">⚠️ אזהרה חשובה: הקוד האישי בן 6 הספרות הוא אישי בהחלט ומיועד לעד 2 מכשירים שלך בלבד (נייד + מחשב). חל איסור מוחלט להעביר או לשתף את הקוד לאחרים — המערכת מזהה כניסות ממכשירים נוספים והדבר גורר חסימה מיידית של המנוי ללא החזר כספי!</div>'
-      + '<div class="vip-terms-box"><div style="font-weight:900;color:#ffd659;margin-bottom:4px;">📜 תקנון לנרשמי מועדון VIP (צ\'אנס):</div><ul>'
+      + '<div class="vip-terms-box"><div style="font-weight:900;font-size:16px;color:#ffd659;margin-bottom:6px;">📜 תקנון לנרשמי מועדון VIP (צ\'אנס):</div><ul>'
       + '<li>השירות מיועד לבגירים מעל גיל 18 בלבד ותקף לקטגוריית ה-VIP של הצ\'אנס.</li>'
       + '<li>עלות המנוי היא <b>' + MONTHLY_PRICE + ' ₪ לחודש (30 ימים)</b>. התשלום מתבצע באמצעות <b>פייבוקס (PayBox) או העברה בנקאית</b> בלבד.</li>'
       + '<li><b>חובה להזין מספר וואטסאפ תקין ועדכני:</b> הקוד האישי (וגם שחזור קוד) נשלחים אך ורק למספר הוואטסאפ הרשום במנוי.</li>'
@@ -120,13 +188,12 @@
       + '<input id="vip-reg-phone" type="tel" placeholder="מספר וואטסאפ עדכני (10 ספרות, לדוגמה 0501234567)">'
       + '<label class="vip-agree-row"><input id="vip-reg-agree" type="checkbox"><span>קראתי ואני מאשר/ת את תקנון נרשמי ה-VIP, מבין/ה שאין להעביר את הקוד האישי וששיתוף קוד גורר חסימה, ומאשר/ת תשלום חודשי של ' + MONTHLY_PRICE + ' ₪ בפייבוקס או העברה בנקאית.</span></label>'
       + '<button type="button" class="vip-wa-pay-btn" onclick="submitVipAndGoWhatsApp()">💬 המשך לתשלום (' + MONTHLY_PRICE + ' ₪ בפייבוקס / העברה בנקאית) בוואטסאפ</button>'
-      + '<div id="vip-reg-status" style="margin-top:8px;font-size:13px;font-weight:700;"></div>';
-    const anchor = Array.from(document.querySelectorAll("button")).find(b => b.textContent.includes("כניסה לשיטת VIP"));
-    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(box, anchor.nextSibling);
+      + '<div id="vip-reg-status" style="margin-top:10px;font-size:15px;font-weight:900;"></div>';
+    const wrap = document.getElementById("vip-actions-wrap");
+    if (wrap && wrap.parentNode) wrap.parentNode.insertBefore(box, wrap.nextSibling);
     else document.body.appendChild(box);
   };
-
-  window.submitVipAndGoWhatsApp = async function () {
+    window.submitVipAndGoWhatsApp = async function () {
     const name = document.getElementById("vip-reg-name").value.trim();
     const cleanPhone = normalizeIlPhone(document.getElementById("vip-reg-phone").value.trim());
     const agreed = document.getElementById("vip-reg-agree").checked;
@@ -141,7 +208,8 @@
     st.style.color = "#6ee7b7"; st.innerHTML = 'ההרשמה נרשמה! <a href="' + waUrl + '" target="_blank" style="color:#ffd659;text-decoration:underline;">לחצו כאן אם הוואטסאפ לא נפתח</a>';
     window.open(waUrl, "_blank");
   };
-    window.openVipSubscribersManager = async function () {
+
+  window.openVipSubscribersManager = async function () {
     const pwd = prompt("הזיני קוד מנהלת לפתיחת ניהול מנויי VIP צ'אנס:");
     if (!pwd) return;
     const r = await fetch("/api/vip-subs/list", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ admin_code: pwd }) });
@@ -166,8 +234,7 @@
     const txt = "שלום " + name + " 👑\nהמנוי שלך למועדון VIP צ'אנס פעיל (" + daysLeft + " ימים נותרו, עד " + expDate + ").\nהקוד האישי שלך לכניסה הוא: *" + code + "*\n⚠️ הקוד אישי ומיועד לעד 2 מכשירים שלך בלבד — אין להעביר אותו לאחרים.";
     window.open(buildWaLink(clean, txt), "_blank");
   };
-
-  function renderSubsAdminPanel(panel, subs) {
+    function renderSubsAdminPanel(panel, subs) {
     const rows = subs.map(function (s) {
       const devCount = Array.isArray(s.device_ids) ? s.device_ids.length : 0;
       const alerts = Number(s.share_alerts || 0);
@@ -177,11 +244,11 @@
       let statusLine = "🕒 ממתין לתשלום (פייבוקס / העברה)";
       if (s.code) statusLine = isExpired ? "⛔ <b>פג תוקף</b> (הסתיים ב-" + (s.expires_date || "") + ") — לא פעיל" : "⏳ נותרו <b>" + s.days_left + "</b> ימים (עד " + (s.expires_date || "") + ") • 📱 מכשירים: <b>" + devCount + "/2</b>";
       return '<div class="vip-sub-card ' + (alerts > 0 || isBlocked || isExpired ? "alert-border" : "") + '">'
-        + '<div style="flex:1;min-width:210px;"><div style="font-weight:900;font-size:14px;">' + s.name + ' • <span dir="ltr">' + s.phone + '</span>' + (isBlocked ? '<span style="color:#f87171;font-size:12px;"> (⛔ חסום)</span>' : '') + '</div>'
-        + '<div style="font-size:12px;color:#bfa96a;margin-top:2px;">' + statusLine + '</div>'
-        + (s.forgot_request ? '<div style="color:#38bdf8;font-size:12px;font-weight:800;margin-top:2px;">🔑 ביקש שחזור קוד (' + s.forgot_request + ')</div>' : '')
-        + (alerts > 0 ? '<div style="color:#f87171;font-size:12px;font-weight:800;margin-top:2px;">🚨 התראת שיתוף: ' + alerts + ' ניסיונות כניסה ממכשיר 3+!</div>' : '') + '</div>'
-        + '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">'
+        + '<div style="flex:1;min-width:210px;"><div style="font-weight:900;font-size:15px;">' + s.name + ' • <span dir="ltr">' + s.phone + '</span>' + (isBlocked ? '<span style="color:#f87171;font-size:13px;"> (⛔ חסום)</span>' : '') + '</div>'
+        + '<div style="font-size:13px;color:#bfa96a;margin-top:3px;">' + statusLine + '</div>'
+        + (s.forgot_request ? '<div style="color:#38bdf8;font-size:13px;font-weight:800;margin-top:3px;">🔑 ביקש שחזור קוד (' + s.forgot_request + ')</div>' : '')
+        + (alerts > 0 ? '<div style="color:#f87171;font-size:13px;font-weight:800;margin-top:3px;">🚨 התראת שיתוף: ' + alerts + ' ניסיונות כניסה ממכשיר 3+!</div>' : '') + '</div>'
+        + '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">'
         + (s.code ? '<span class="vip-code-badge">' + s.code + '</span>' : '')
         + '<button class="vip-mini-btn" onclick="issueVipSubCode(\'' + s.id + '\')" style="background:#d4af37;color:#000;">' + (s.code ? "+30 יום" : "צור קוד 6 ספרות") + '</button>'
         + (s.code && !isExpired ? '<button class="vip-mini-btn" onclick="sendCodeToSubscriberWA(\'' + s.phone + '\',\'' + safeName + '\',\'' + s.code + '\',' + s.days_left + ',\'' + (s.expires_date || "") + '\')" style="background:#16a34a;color:#fff;">📤 שלח בוואטסאפ</button>' : '')
@@ -190,9 +257,9 @@
         + '<button class="vip-mini-btn" onclick="deleteVipSub(\'' + s.id + '\')" style="background:transparent;border:1px solid #ef4444;color:#fca5a5;">🗑</button></div></div>';
     }).join("");
 
-    panel.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span style="font-weight:900;font-size:16px;color:#ffd659;">👑 ניהול מנויי VIP צ\'אנס (' + MONTHLY_PRICE + ' ₪/חודש • עד 2 מכשירים)</span><button onclick="document.getElementById(\'vip-subs-admin-panel\').remove()" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;">✕</button></div>'
-      + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;"><input id="new-sub-name" placeholder="שם מנוי חדש" style="flex:1;min-width:130px;margin:0;"><input id="new-sub-phone" placeholder="וואטסאפ (10 ספרות)" style="flex:1;min-width:130px;margin:0;"><button onclick="createDirectVipSub()" class="vip-gold-btn" style="width:auto;padding:8px 14px;">+ הנפק קוד 6 ספרות</button></div>'
-      + '<div>' + (rows || '<div style="text-align:center;color:#aaa;">אין מנויים רשומים עדיין</div>') + '</div>';
+    panel.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><span style="font-weight:900;font-size:18px;color:#ffd659;">👑 ניהול מנויי VIP צ\'אנס (' + MONTHLY_PRICE + ' ₪/חודש • עד 2 מכשירים)</span><button onclick="document.getElementById(\'vip-subs-admin-panel\').remove()" style="background:none;border:none;color:#fff;font-size:20px;cursor:pointer;">✕</button></div>'
+      + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;"><input id="new-sub-name" placeholder="שם מנוי חדש" style="flex:1;min-width:140px;margin:0;"><input id="new-sub-phone" placeholder="וואטסאפ (10 ספרות)" style="flex:1;min-width:140px;margin:0;"><button onclick="createDirectVipSub()" class="vip-gold-btn" style="width:auto;padding:10px 16px;">+ הנפק קוד 6 ספרות</button></div>'
+      + '<div>' + (rows || '<div style="text-align:center;color:#aaa;font-size:15px;">אין מנויים רשומים עדיין</div>') + '</div>';
   }
 
   window.createDirectVipSub = async function () {
@@ -209,17 +276,19 @@
   document.addEventListener("DOMContentLoaded", function () {
     const enterBtn = Array.from(document.querySelectorAll("button")).find(b => b.textContent.includes("כניסה לשיטת VIP"));
     if (enterBtn && enterBtn.parentNode) {
+      enterBtn.parentNode.classList.add("vip-login-fix-row");
       const wrap = document.createElement("div");
-      wrap.style.cssText = "display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px;";
-      const regBtn = document.createElement("button"); regBtn.type = "button"; regBtn.textContent = "👑 הרשמה למנוי VIP צ'אנס (" + MONTHLY_PRICE + " ₪ לחודש)"; regBtn.style.cssText = "padding:10px 16px;border-radius:12px;border:1.5px solid #d4af37;background:linear-gradient(180deg,#261e0f,#0f0c06);color:#ffe285;font-weight:900;cursor:pointer;"; regBtn.onclick = window.openVipRegisterModal;
-      const checkBtn = document.createElement("button"); checkBtn.type = "button"; checkBtn.textContent = "⏳ בדיקת ימים שנותרו"; checkBtn.style.cssText = "padding:10px 12px;border-radius:12px;border:1px solid #9c7c28;background:#120f08;color:#f3dca0;font-weight:800;cursor:pointer;"; checkBtn.onclick = window.checkVipRemainingDays;
-      const forgotBtn = document.createElement("button"); forgotBtn.type = "button"; forgotBtn.textContent = "🔑 שכחתי את הקוד שלי"; forgotBtn.style.cssText = "padding:10px 12px;border-radius:12px;border:1px solid #6b5823;background:#0e0c07;color:#d6c08d;font-weight:800;cursor:pointer;"; forgotBtn.onclick = window.forgotVipCodeFlow;
+      wrap.id = "vip-actions-wrap";
+      wrap.style.cssText = "display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%;margin-top:12px;";
+      const regBtn = document.createElement("button"); regBtn.type = "button"; regBtn.textContent = "👑 הרשמה למנוי VIP צ'אנס (" + MONTHLY_PRICE + " ₪ לחודש)"; regBtn.style.cssText = "padding:11px 18px;border-radius:12px;border:1.5px solid #d4af37;background:linear-gradient(180deg,#261e0f,#0f0c06);color:#ffe285;font-weight:900;font-size:15px;cursor:pointer;"; regBtn.onclick = window.openVipRegisterModal;
+      const checkBtn = document.createElement("button"); checkBtn.type = "button"; checkBtn.textContent = "⏳ בדיקת ימים שנותרו"; checkBtn.style.cssText = "padding:11px 14px;border-radius:12px;border:1px solid #9c7c28;background:#120f08;color:#f3dca0;font-weight:800;font-size:14px;cursor:pointer;"; checkBtn.onclick = window.checkVipRemainingDays;
+      const forgotBtn = document.createElement("button"); forgotBtn.type = "button"; forgotBtn.textContent = "🔑 שכחתי את הקוד שלי"; forgotBtn.style.cssText = "padding:11px 14px;border-radius:12px;border:1px solid #6b5823;background:#0e0c07;color:#d6c08d;font-weight:800;font-size:14px;cursor:pointer;"; forgotBtn.onclick = window.forgotVipCodeFlow;
       wrap.appendChild(regBtn); wrap.appendChild(checkBtn); wrap.appendChild(forgotBtn);
-      enterBtn.parentNode.insertBefore(wrap, enterBtn.nextSibling);
+      enterBtn.parentNode.parentNode.insertBefore(wrap, enterBtn.parentNode.nextSibling);
     }
     const adminOpenBtn = Array.from(document.querySelectorAll("button")).find(b => b.textContent.includes("פתח תיבת הודעות"));
     if (adminOpenBtn && adminOpenBtn.parentNode) {
-      const subsBtn = document.createElement("button"); subsBtn.type = "button"; subsBtn.textContent = "👑 ניהול מנויים וקודי 6 ספרות"; subsBtn.style.cssText = "margin-right:8px;margin-top:6px;padding:8px 14px;border-radius:10px;border:1px solid #d4af37;background:#1f180b;color:#ffd659;font-weight:800;cursor:pointer;"; subsBtn.onclick = window.openVipSubscribersManager;
+      const subsBtn = document.createElement("button"); subsBtn.type = "button"; subsBtn.textContent = "👑 ניהול מנויים וקודי 6 ספרות"; subsBtn.style.cssText = "margin-right:8px;margin-top:6px;padding:10px 16px;border-radius:10px;border:1.5px solid #d4af37;background:#1f180b;color:#ffd659;font-weight:900;font-size:15px;cursor:pointer;"; subsBtn.onclick = window.openVipSubscribersManager;
       adminOpenBtn.parentNode.insertBefore(subsBtn, adminOpenBtn.nextSibling);
     }
   });
