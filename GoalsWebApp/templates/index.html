@@ -1176,7 +1176,7 @@ window.vipBuildSlipNode = function (m, mode, dt) {
     mHdr.textContent = (mode === "rav" ? "שיטות רב-צ'אנס" : "שיטות צ'אנס 3") + " • " + st.amount + " ₪ (" + list.length + " שיטות מהאוטומטים)";
   }
   main.appendChild(mHdr);
-  var expectedMethods = (String(st.amount) === "60" || String(st.amount) === "120") ? 2 : 3;
+  var expectedMethods = 2;
   if ((mode === "rav" || mode === "c3") && list.length < expectedMethods) {
     var limited = document.createElement("div");
     limited.style.cssText = "color:#f5d061;font-size:13px;margin-bottom:10px;";
