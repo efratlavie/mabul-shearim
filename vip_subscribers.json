@@ -5,7 +5,9 @@
     "phone": "0522995839",
     "code": "403261",
     "status": "active",
-    "device_ids": [],
+    "device_ids": [
+      "dev_6196b5a09b4354ee70ed1fefb02448ea"
+    ],
     "share_alerts": 0,
     "created_at": "23.12.2026",
     "expires_ts": 1800606111.12902
