@@ -317,73 +317,163 @@ def _layouts_for(mode, amount, counts):
     return sorted(options)
 
 
-def _reinforce_adjacent(picked, counts, adjacent, designated_cold):
-    # A repeatedly co-occurring adjacent pair is a secondary reinforcement.
-    # Never replace a lead card, banker, reserved cold card, OR a card with
-    # a higher individual positional frequency. Joint frequency is secondary;
-    # no absolute per-card frequency threshold applies.
-    choices = []
-    for (i, j, a, b), n in adjacent.items():
-        replacements = []
-        for pos, card in ((i, a), (j, b)):
-            if card in picked[pos]:
+def _candidate_rows(shape, counts, adjacent, profile):
+    """Generate legal, position-preserving options with cold reinforcement.
+
+    A lead is always the highest (A) or next-highest (B) observed card.
+    Only a secondary selection may be exchanged for measured adjacent support.
+    """
+    base = [profile["ranked"][i][:size] for i, size in enumerate(shape)]
+    true_cold = [(i, c) for i, size in enumerate(shape) if size >= 2
+                 for c in profile["cold"][i]]
+    relative = [(i, c) for i, size in enumerate(shape) if size >= 2
+                for c in profile["relative"][i]]
+    reserves = true_cold or relative or [None]
+    seen = set()
+    # Consider all observed repeated adjacent pairs. Track the strongest
+    # tier separately to reward its variety rather than mere weak pairs.
+    strongest = max(adjacent.values(), default=0)
+    threshold = max(REPEATED_PAIR_MIN, (strongest * 3 + 3) // 4)
+    targets = sorted(adjacent, key=lambda p: (-adjacent[p], p))
+    for reserve in reserves:
+        rows = [r[:] for r in base]
+        if reserve:
+            i, c = reserve
+            if c not in rows[i]:
+                rows[i][-1] = c
+        for target in [None] + targets:
+            option = [r[:] for r in rows]
+            if target:
+                i, j, a, b = target
+                for pos, card in ((i, a), (j, b)):
+                    if card in option[pos]:
+                        continue
+                    eligible = [k for k in range(1, len(option[pos]))
+                                if (pos, option[pos][k]) != reserve]
+                    if not eligible:
+                        break
+                    k = min(eligible, key=lambda k: (counts[pos][option[pos][k]], -k))
+                    # Allow a small, proportional loss in positional support
+                    # for a real strong pair, but never replace the lead or cold.
+                    loss = counts[pos][option[pos][k]] - counts[pos][card]
+                    if loss > max(2, 0.40 * max(counts[pos].values())):
+                        break
+                    option[pos][k] = card
+                else:
+                    pass
+                if a not in option[i] or b not in option[j]:
+                    continue
+            signature = tuple(frozenset(r) for r in option)
+            fingerprint = (signature, reserve)
+            if fingerprint in seen:
                 continue
-            if len(picked[pos]) <= 1 or counts[pos].get(card, 0) <= 0:
-                break
-            eligible = [
-                idx for idx in range(1, len(picked[pos]))
-                if (pos, picked[pos][idx]) != designated_cold
-                and counts[pos][card] >= counts[pos][picked[pos][idx]]
-            ]
-            if not eligible:
-                break
-            idx = min(eligible, key=lambda k: (counts[pos][picked[pos][k]], -k))
-            replacements.append((pos, idx, card))
-        else:
-            loss = sum(max(0, counts[pos][picked[pos][idx]] - counts[pos][card]) for pos, idx, card in replacements)
-            choices.append(((loss, -n, len(replacements), i, j, ALL_CARDS.index(a), ALL_CARDS.index(b)), (i,j,a,b), n, replacements))
-    if choices:
-        _, p, n, replacements = min(choices, key=lambda entry: entry[0])
-        for pos, idx, card in replacements:
-            picked[pos][idx] = card
-        return p, n
-    return None, 0
+            seen.add(fingerprint)
+            actual_cold = reserve is not None and counts[reserve[0]][reserve[1]] <= COLD_MAX
+            present = {p: n for p, n in adjacent.items()
+                       if p[2] in signature[p[0]] and p[3] in signature[p[1]]}
+            strong = {p: n for p, n in present.items() if n >= threshold}
+            bankers = tuple((i, r[0]) for i, r in enumerate(option) if len(r) == 1)
+            total = sum(counts[i][c] for i, r in enumerate(option) for c in r)
+            bank_total = sum(counts[i][c] for i, c in bankers)
+            yield {
+                "rows": option, "signature": signature, "shape": shape,
+                "reserve": reserve, "actual_cold": actual_cold, "pairs": present,
+                "strong_pairs": strong, "bankers": bankers,
+                "empty": next((i for i, r in enumerate(option) if not r), None),
+                "score": total + 0.35 * bank_total,
+            }
 
 
-def _make_method(shape, counts, adjacent, profile, mode, amount, idx, used_cold):
-    anchors = profile["anchor"]
-    picked = [[] for _ in range(4)]
-    for i, size in enumerate(shape):
-        if size:
-            picked[i] = profile["ranked"][i][:size]
-    possible_cold = [(i, c) for i, size in enumerate(shape) if size >= 2 for c in profile["cold"][i]]
-    designated_cold = None
-    relative_low = None
-    candidates = possible_cold
-    if not candidates:
-        candidates = [(i, c) for i, size in enumerate(shape) if size >= 2 for c in profile["relative"][i]]
-    if candidates:
-        # Lowest positive frequency first; reuse only after all equally cold
-        # choices have been considered. Never discard the primary or banker.
-        i, c = min(candidates, key=lambda item: (counts[item[0]][item[1]], item in used_cold, item[0], ALL_CARDS.index(item[1])))
-        if c not in picked[i]:
-            replace = min(range(1, len(picked[i])), key=lambda k: (counts[i][picked[i][k]], -k))
-            picked[i][replace] = c
-        if counts[i][c] <= COLD_MAX:
-            designated_cold = (i, c)
-        else:
-            relative_low = (i, c)
-    pair, pair_count = _reinforce_adjacent(picked, counts, adjacent, designated_cold or relative_low)
-    if any(len(row) > MAX_CARDS_PER_ROW or len(row) != shape[i] or len(set(row)) != len(row) for i, row in enumerate(picked)):
+def _select_diverse_candidate(pool, history, other_history, earlier_same_price, scale):
+    """Balance positional evidence with diversity across the entire mode."""
+    if not pool:
+        return None
+    # Exclude identical selected sets before choosing a cold reinforcement.
+    forbidden = {c["signature"] for c in earlier_same_price}
+    pool = [c for c in pool if c["signature"] not in forbidden]
+    if not pool:
+        return None
+    # If a genuine cold reinforcement is possible at this price, require it.
+    if any(c["actual_cold"] for c in pool):
+        pool = [c for c in pool if c["actual_cold"]]
+    elif any(c["reserve"] for c in pool):
+        pool = [c for c in pool if c["reserve"]]
+    top = max(c["score"] for c in pool)
+    # Constrain diversity to candidates near the best positional score.
+    # With fewer automats, all penalties shrink along with the evidence.
+    pool = [c for c in pool if top - c["score"] <= max(2.0, 10.0 * scale)]
+    if any(c["pairs"] for c in pool):
+        pool = [c for c in pool if c["pairs"]]
+    pair_use, banker_use, row_use, empty_use, cold_use, layout_use = {}, {}, {}, {}, {}, {}
+    for old in history:
+        for pair in old["strong_pairs"]:
+            pair_use[pair] = pair_use.get(pair, 0) + 1
+        for banker in old["bankers"]:
+            banker_use[banker] = banker_use.get(banker, 0) + 1
+        for i, row in enumerate(old["signature"]):
+            if row:
+                row_use[(i, row)] = row_use.get((i, row), 0) + 1
+        empty_use[old["empty"]] = empty_use.get(old["empty"], 0) + 1
+        cold_use[old["reserve"]] = cold_use.get(old["reserve"], 0) + 1
+        layout_use[old["shape"]] = layout_use.get(old["shape"], 0) + 1
+    def similarity(candidate, old):
+        overlap = sum(len(a & b) for a, b in zip(candidate["signature"], old["signature"]))
+        smaller = min(sum(candidate["shape"]), sum(old["shape"]))
+        return overlap / smaller
+    def key(c):
+        # Prefer actual distinct position sets, not mere changes of card order.
+        # Nested methods (only adding a card to an older form) are discouraged.
+        worst = max((similarity(c, old) for old in history), default=0)
+        other = max((similarity(c, old) for old in other_history), default=0)
+        exact_rows = sum(row_use.get((i, row), 0) * (1.25 if len(row) > 1 else 0.5)
+                         for i, row in enumerate(c["signature"]) if row)
+        bank_reuse = sum(banker_use.get(b, 0) for b in c["bankers"])
+        pair_reuse = sum(pair_use.get(p, 0) for p in c["strong_pairs"])
+        best_pair = max(c["pairs"].values(), default=0)
+        fresh_pair = max((n for p, n in c["strong_pairs"].items() if not pair_use.get(p)), default=0)
+        same_price_overlap = max((similarity(c, old) for old in earlier_same_price), default=0)
+        same_blank = c["empty"] is not None and any(c["empty"] == old["empty"] for old in earlier_same_price)
+        diversity = (7.0 * worst + 1.0 * other + 4.0 * same_price_overlap
+                     + 1.5 * exact_rows + 1.5 * bank_reuse + 1.3 * pair_reuse
+                     + 1.6 * layout_use.get(c["shape"], 0)
+                     + (1.4 * empty_use.get(c["empty"], 0) if c["empty"] is not None else 0)
+                     + 7.0 * same_blank + 0.75 * cold_use.get(c["reserve"], 0))
+        # A strong measured pair is a secondary bonus, not a replacement for
+        # independent positional frequency. A cold card is already reserved.
+        value = (top - c["score"]) + scale * diversity - 0.65 * best_pair - 0.9 * fresh_pair
+        return (value, -c["score"], -best_pair, c["shape"],
+                tuple(tuple(ALL_CARDS.index(card) for card in row) for row in c["rows"]),
+                c["reserve"] or (-1, ""))
+    return min(pool, key=key)
+
+
+def _format_diverse_method(candidate, profile, counts, mode, amount, idx, history):
+    picked = candidate["rows"]
+    shape = candidate["shape"]
+    reserved = candidate["reserve"]
+    designated_cold = reserved if candidate["actual_cold"] else None
+    relative_low = reserved if reserved and not designated_cold else None
+    # Prefer rotating among the strongest measured pairs actually included.
+    present = candidate["strong_pairs"] or candidate["pairs"]
+    if present:
+        used = [old.get("featured_pair") for old in history]
+        pair = min(present, key=lambda p: (used.count(p), -present[p], p))
+        pair_count = present[pair]
+    else:
+        pair, pair_count = None, 0
+    candidate["featured_pair"] = pair
+    if any(len(row) > MAX_CARDS_PER_ROW or len(row) != shape[i] or len(set(row)) != len(row)
+           for i, row in enumerate(picked)) or _method_cost(shape) != amount:
         raise ValueError("פריסת שיטת VIP אינה תקינה.")
-    # All pairs are measured in exactly the adjacent original locations.
+    if sum(bool(row) for row in picked) != (4 if mode == "rav" else 3):
+        raise ValueError("מספר הסדרות בשיטת VIP אינו תקין.")
     suits = {s: ", ".join(picked[i]) for i, s in enumerate(SUIT_KEYS)}
     selected_counts = {s: {c: counts[i][c] for c in picked[i]} for i, s in enumerate(SUIT_KEYS)}
     bankers = {s: picked[i][0] for i, s in enumerate(SUIT_KEYS) if shape[i] == 1}
-    primary_cards = {SUIT_KEYS[i]: anchors[i] for i in range(4) if shape[i]}
+    primary_cards = {SUIT_KEYS[i]: picked[i][0] for i in range(4) if shape[i]}
     cold_cards = {s: [c for c in picked[i] if counts[i][c] <= COLD_MAX]
                   for i, s in enumerate(SUIT_KEYS) if any(counts[i][c] <= COLD_MAX for c in picked[i])}
-    hot_cards = {s: {c: counts[i][c] for c in picked[i] if (i, c) != designated_cold and (i, c) != relative_low}
+    hot_cards = {s: {c: counts[i][c] for c in picked[i] if (i, c) != reserved}
                  for i, s in enumerate(SUIT_KEYS)}
     note = profile["name"]
     if bankers:
@@ -407,41 +497,26 @@ def _make_method(shape, counts, adjacent, profile, mode, amount, idx, used_cold)
             "selected_counts": selected_counts, "hot_cards": hot_cards, "cold_cards": cold_cards,
             "cold_reinforcement": {} if designated_cold is None else {SUIT_KEYS[designated_cold[0]]: designated_cold[1]},
             "relative_reinforcement": {} if relative_low is None else {SUIT_KEYS[relative_low[0]]: relative_low[1]},
-            "daily_pair": measured_pair, "daily_pair_count": pair_count}, designated_cold
+            "daily_pair": measured_pair, "daily_pair_count": pair_count}
 
 
-def _method_score(slip, shape, counts, profile, designated_cold):
-    all_selected = [(i, c, n) for i, s in enumerate(SUIT_KEYS) for c, n in slip["selected_counts"][s].items()]
-    actual_cold = designated_cold is not None
-    banker_counts = [counts[i][profile["anchor"][i]] for i, size in enumerate(shape) if size == 1]
-    # Reserve the requested cold reinforcement when available, then compare
-    # the actual individual frequencies without any absolute threshold.
-    # Adjacency is a secondary preference and never lowers positional rank.
-    return (not actual_cold,
-            -sum(banker_counts),
-            -sum(counts[i][profile["anchor"][i]] for i, size in enumerate(shape) if size),
-            -sum(n for _, _, n in all_selected),
-            not bool(slip["daily_pair_count"]),
-            -slip["daily_pair_count"], shape)
-
-
-def _build_amount_methods(mode, amount, counts, pairs, profiles):
+def _build_amount_methods(mode, amount, counts, pairs, profiles, history=None, other_history=None):
+    if history is None:
+        history = []
+    if other_history is None:
+        other_history = []
     adjacent = _adjacent_stats(counts, pairs)
-    plan = list(profiles[:METHODS_PER_AMOUNT[amount]])
-    result, fingerprints, used_cold = [], set(), set()
-    for profile in plan:
-        candidates = []
-        for shape in _layouts_for(mode, amount, counts):
-            slip, designated = _make_method(shape, counts, adjacent, profile, mode, amount, len(result) + 1, used_cold)
-            fingerprint = tuple(tuple(sorted(slip["selected_counts"][s])) for s in SUIT_KEYS)
-            if fingerprint not in fingerprints:
-                candidates.append((_method_score(slip, shape, counts, profile, designated), slip, designated, fingerprint))
-        if candidates:
-            _, slip, designated, fingerprint = min(candidates, key=lambda item: item[0])
-            fingerprints.add(fingerprint)
-            if designated:
-                used_cold.add(designated)
-            result.append(slip)
+    shapes = _layouts_for(mode, amount, counts)
+    scale = max(0.1, sum(counts[0].values()) / 60.0)
+    result, chosen = [], []
+    for profile in profiles[:METHODS_PER_AMOUNT[amount]]:
+        pool = [candidate for shape in shapes
+                for candidate in _candidate_rows(shape, counts, adjacent, profile)]
+        candidate = _select_diverse_candidate(pool, history, other_history, chosen, scale)
+        if candidate is not None:
+            result.append(_format_diverse_method(candidate, profile, counts, mode, amount, len(result) + 1, history))
+            chosen.append(candidate)
+            history.append(candidate)
     return result
 
 
@@ -461,17 +536,20 @@ def build_daily_vip():
     if not all(counts):
         # No actual automats: don't present invented historical frequencies.
         return {"updated_at": st.get("updated_at") or _il_today_str(), "rav_by_amount": {}, "c3_by_amount": {},
-                "c2_pairs": st.get("c2_pairs", []), "tickets_count": 0, "analysis_version": 6}
+                "c2_pairs": st.get("c2_pairs", []), "tickets_count": 0, "analysis_version": 7}
     profiles = _daily_profiles(counts, pairs)
     adjacent = _adjacent_stats(counts, pairs)
     rav_by_amt, c3_by_amt = {}, {}
+    # Remember forms across prices (separate type histories plus cross-type
+    # comparison), rebuilt deterministically from the current daily data.
+    rav_history, c3_history = [], []
     for amt in VIP_AMOUNTS:
-        rav_by_amt[str(amt)] = _build_amount_methods("rav", amt, counts, pairs, profiles)
-        c3_by_amt[str(amt)] = _build_amount_methods("c3", amt, counts, pairs, profiles)
+        rav_by_amt[str(amt)] = _build_amount_methods("rav", amt, counts, pairs, profiles, rav_history, c3_history)
+        c3_by_amt[str(amt)] = _build_amount_methods("c3", amt, counts, pairs, profiles, c3_history, rav_history)
     return {"updated_at": st.get("updated_at") or _il_today_str(), "rav_by_amount": rav_by_amt,
             "c3_by_amount": c3_by_amt, "c2_pairs": st.get("c2_pairs", []),
             "daily_directions": [_public_profile(profile, counts, adjacent) for profile in profiles],
-            "tickets_count": st.get("tickets_count", sum(counts[0].values())), "analysis_version": 6}
+            "tickets_count": st.get("tickets_count", sum(counts[0].values())), "analysis_version": 7}
 
 from vip_subs_manager import register_vip_subs_routes
 register_vip_subs_routes(vip_bp, build_daily_vip)
