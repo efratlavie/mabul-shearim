@@ -4,139 +4,73 @@
   function buildWaLink(phone, text) {
     return ["https:", "", "wa.me", phone].join("/") + "?text=" + encodeURIComponent(text);
   }
-
+  function normalizeIlPhone(raw) {
+    let digits = String(raw || "").replace(/\D/g, "");
+    if (digits.startsWith("972")) digits = "0" + digits.slice(3);
+    return (digits.length === 10 && digits.startsWith("05")) ? digits : "";
+  }
   let myDeviceId = localStorage.getItem("vip_device_uid");
   if (!myDeviceId) {
     myDeviceId = "dev_" + Math.random().toString(36).substring(2, 12) + "_" + Date.now();
     localStorage.setItem("vip_device_uid", myDeviceId);
   }
 
-  function normalizeIlPhone(raw) {
-    let digits = String(raw || "").replace(/\D/g, "");
-    if (digits.startsWith("972")) digits = "0" + digits.slice(3);
-    return (digits.length === 10 && digits.startsWith("05")) ? digits : "";
-  }
-
   const style = document.createElement("style");
   style.textContent = `
-    .vip-login-fix-row {
-      display: flex !important; flex-wrap: wrap !important; align-items: center !important;
-      justify-content: center !important; gap: 10px !important; width: 100% !important; margin: 10px auto !important;
-    }
-    .vip-login-fix-row input {
-      height: 46px !important; max-height: 46px !important; min-height: 46px !important;
-      width: 170px !important; max-width: 190px !important; font-size: 20px !important;
-      font-weight: 900 !important; letter-spacing: 3px !important; text-align: center !important;
-      border-radius: 12px !important; padding: 0 12px !important; box-sizing: border-box !important;
-    }
-    .vip-login-fix-row button {
-      height: 46px !important; max-height: 46px !important; min-height: 46px !important;
-      padding: 0 22px !important; font-size: 16px !important; font-weight: 900 !important;
-      border-radius: 12px !important; display: inline-flex !important; align-items: center !important;
-      justify-content: center !important; white-space: nowrap !important;
-    }
-    .vip-days-banner {
-      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
-      margin: 12px auto 16px; padding: 12px 18px; max-width: 780px; border-radius: 14px;
-      background: linear-gradient(135deg,#1b160b,#0b0905); border: 2px solid #d4af37;
-      color: #ffe58f; font-family: 'Rubik','Assistant',Arial,sans-serif; font-weight: 900; font-size: 16px; direction: rtl;
-    }
-    .vip-days-pill {
-      padding: 6px 14px; border-radius: 999px; font-weight: 900; font-size: 15px;
-      background: linear-gradient(180deg,#ffe787,#c89624); color: #120e05;
-    }
-    .vip-reg-box {
-      width: 96% !important; max-width: 580px !important; margin: 16px auto !important;
-      padding: 18px 16px !important; border-radius: 18px; box-sizing: border-box;
-      background: linear-gradient(180deg,#18130a,#0b0905); border: 2px solid #d4af37;
-      color: #fff; font-family: 'Rubik','Assistant',Arial,sans-serif; direction: rtl; text-align: right;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.85); clear: both;
-    }
-    .vip-price-tag {
-      display: inline-block; padding: 7px 14px; border-radius: 12px; width: 100%; box-sizing: border-box;
-      background: linear-gradient(180deg,#ffe484,#c99624); color: #120e05; text-align: center;
-      font-weight: 900; font-size: 16px; margin-bottom: 12px;
-    }
-    .vip-warning-banner {
-      background: linear-gradient(180deg,#450a0a,#260505); border: 2px solid #ef4444;
-      border-radius: 12px; padding: 12px 14px; margin: 10px 0 12px;
-      color: #ffffff; font-size: 15px; line-height: 1.6; font-weight: 900;
-    }
-    .vip-terms-box {
-      background: rgba(255,255,255,0.07); border: 1.5px solid rgba(212,175,55,0.55);
-      border-radius: 12px; padding: 12px 14px; margin: 10px 0 14px;
-      font-size: 15px; line-height: 1.65; font-weight: 700; color: #fff8e1; max-height: 220px; overflow-y: auto;
-    }
-    .vip-terms-box ul { margin: 6px 0 0; padding-right: 20px; }
-    .vip-terms-box li { margin-bottom: 7px; }
-    .vip-reg-box input[type="text"], .vip-reg-box input[type="tel"] {
-      width: 100%; box-sizing: border-box; margin: 6px 0 12px; padding: 13px 14px; border-radius: 12px;
-      border: 1.5px solid #d4af37; background: #090805; color: #fff; font-size: 17px; font-weight: 800;
-    }
-    .vip-agree-row {
-      display: flex; align-items: flex-start; gap: 10px; margin: 10px 0 14px;
-      font-size: 15px; line-height: 1.55; color: #ffe699; font-weight: 800; cursor: pointer;
-    }
-    .vip-agree-row input { margin-top: 3px; width: 20px; height: 20px; flex-shrink: 0; accent-color: #d4af37; }
-    .vip-wa-pay-btn {
-      width: 100%; padding: 14px 16px; border: none; border-radius: 12px; cursor: pointer;
-      background: linear-gradient(180deg,#25d366,#128c7e); color: #fff;
-      font-weight: 900; font-size: 17px; line-height: 1.4;
-    }
-    .vip-gold-btn {
-      width: 100%; padding: 12px 14px; border: none; border-radius: 10px; cursor: pointer;
-      background: linear-gradient(180deg,#ffe37e,#c99624); color: #141005; font-weight: 900; font-size: 15px;
-    }
-    .vip-sub-card {
-      background: #14110a; border: 1.5px solid #8c6a1c; border-radius: 12px; padding: 12px;
-      margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 8px; color: #fff8e1; font-size: 15px; font-weight: 700; direction: rtl;
-    }
-    .vip-sub-card.alert-border { border: 2px solid #ef4444; background: #260a0a; }
-    .vip-code-badge {
-      font-family: monospace; font-size: 18px; font-weight: 900; letter-spacing: 2px;
-      background: #000; color: #ffd659; border: 1.5px solid #d4af37; padding: 4px 12px; border-radius: 8px;
-    }
-    .vip-mini-btn { padding: 7px 11px; border-radius: 8px; font-size: 13px; font-weight: 900; cursor: pointer; border: none; }
-    @media (max-width: 600px) {
-      .vip-reg-box { width: 98% !important; padding: 14px 12px !important; }
-      .vip-warning-banner, .vip-terms-box, .vip-agree-row { font-size: 14.5px !important; }
-      .vip-wa-pay-btn { font-size: 16px !important; padding: 13px 10px !important; }
-    }
+    .vip-login-fix-row { display:flex !important; flex-wrap:wrap !important; align-items:center !important; justify-content:center !important; gap:10px !important; width:100% !important; margin:10px auto !important; }
+    .vip-login-fix-row input { height:46px !important; width:170px !important; font-size:20px !important; font-weight:900 !important; letter-spacing:3px !important; text-align:center !important; border-radius:12px !important; }
+    .vip-login-fix-row button { height:46px !important; padding:0 22px !important; font-size:16px !important; font-weight:900 !important; border-radius:12px !important; }
+    .vip-days-banner { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin:12px auto 16px; padding:12px 18px; max-width:780px; border-radius:14px; background:linear-gradient(135deg,#1b160b,#0b0905); border:2px solid #d4af37; color:#ffe58f; font-family:'Rubik','Assistant',Arial,sans-serif; font-weight:900; font-size:16px; direction:rtl; }
+    .vip-days-pill { padding:6px 14px; border-radius:999px; font-weight:900; font-size:15px; background:linear-gradient(180deg,#ffe787,#c89624); color:#120e05; }
+    .vip-reg-box { width:96% !important; max-width:580px !important; margin:16px auto !important; padding:18px 16px !important; border-radius:18px; box-sizing:border-box; background:linear-gradient(180deg,#18130a,#0b0905); border:2px solid #d4af37; color:#fff; font-family:'Rubik','Assistant',Arial,sans-serif; direction:rtl; text-align:right; box-shadow:0 10px 30px rgba(0,0,0,0.85); clear:both; }
+    .vip-price-tag { display:block; padding:7px 14px; border-radius:12px; background:linear-gradient(180deg,#ffe484,#c99624); color:#120e05; text-align:center; font-weight:900; font-size:16px; margin-bottom:12px; }
+    .vip-warning-banner { background:linear-gradient(180deg,#450a0a,#260505); border:2px solid #ef4444; border-radius:12px; padding:12px 14px; margin:10px 0 12px; color:#fff; font-size:15px; line-height:1.6; font-weight:900; }
+    .vip-terms-box { background:rgba(255,255,255,0.07); border:1.5px solid rgba(212,175,55,0.55); border-radius:12px; padding:12px 14px; margin:10px 0 14px; font-size:15px; line-height:1.65; font-weight:700; color:#fff8e1; max-height:220px; overflow-y:auto; }
+    .vip-terms-box ul { margin:6px 0 0; padding-right:20px; }
+    .vip-reg-box input[type="text"], .vip-reg-box input[type="tel"] { width:100%; box-sizing:border-box; margin:6px 0 12px; padding:13px 14px; border-radius:12px; border:1.5px solid #d4af37; background:#090805; color:#fff; font-size:17px; font-weight:800; }
+    .vip-agree-row { display:flex; align-items:flex-start; gap:10px; margin:10px 0 14px; font-size:15px; line-height:1.55; color:#ffe699; font-weight:800; cursor:pointer; }
+    .vip-agree-row input { margin-top:3px; width:20px; height:20px; flex-shrink:0; accent-color:#d4af37; }
+    .vip-wa-pay-btn { width:100%; padding:14px 16px; border:none; border-radius:12px; cursor:pointer; background:linear-gradient(180deg,#25d366,#128c7e); color:#fff; font-weight:900; font-size:17px; }
+    .vip-gold-btn { width:100%; padding:12px 14px; border:none; border-radius:10px; cursor:pointer; background:linear-gradient(180deg,#ffe37e,#c99624); color:#141005; font-weight:900; font-size:15px; }
+    .vip-sub-card { background:#14110a; border:1.5px solid #8c6a1c; border-radius:12px; padding:12px; margin-bottom:10px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; color:#fff8e1; font-size:15px; font-weight:700; direction:rtl; }
+    .vip-sub-card.alert-border { border:2px solid #ef4444; background:#260a0a; }
+    .vip-code-badge { font-family:monospace; font-size:18px; font-weight:900; letter-spacing:2px; background:#000; color:#ffd659; border:1.5px solid #d4af37; padding:4px 12px; border-radius:8px; }
+    .vip-mini-btn { padding:7px 11px; border-radius:8px; font-size:13px; font-weight:900; cursor:pointer; border:none; }
   `;
   document.head.appendChild(style);
-  const origFetch = window.fetch;
-  window.fetch = async function (input, init) {
+    const origFetch = window.fetch;
+  window.fetch = function (input, init) {
+    const url = typeof input === "string" ? input : (input && input.url) || "";
+    if (!url.includes("/api/vip-methods")) {
+      return origFetch.apply(this, arguments);
+    }
     let modInit = init;
     try {
-      const url = typeof input === "string" ? input : (input && input.url) || "";
-      if (url.includes("/api/vip-methods") && init && init.body && typeof init.body === "string") {
+      if (init && typeof init.body === "string") {
         const parsed = JSON.parse(init.body);
         parsed.device_id = localStorage.getItem("vip_is_admin_dev") === "1" ? "" : myDeviceId;
         modInit = Object.assign({}, init, { body: JSON.stringify(parsed) });
       }
     } catch (e) {}
-    const res = await origFetch.call(this, input, modInit);
-    try {
-      const url = typeof input === "string" ? input : (input && input.url) || "";
-      if (url.includes("/api/vip-methods")) {
-        const data = await res.clone().json();
+    return origFetch.call(this, input, modInit).then(function (res) {
+      res.clone().json().then(function (data) {
         if (data && data.ok) {
           if (data.is_admin) localStorage.setItem("vip_is_admin_dev", "1");
-          setTimeout(function () { showDaysBanner(data); }, 150);
+          showDaysBanner(data);
         }
-      }
-    } catch (e) {}
-    return res;
+      }).catch(function () {});
+      return res;
+    });
   };
+
   function showDaysBanner(data) {
     let banner = document.getElementById("vip-active-days-banner");
     if (!banner) {
       banner = document.createElement("div");
       banner.id = "vip-active-days-banner";
       banner.className = "vip-days-banner";
-      const target = document.querySelector(".royal-vip-wrapper") || document.body;
-      if (target && target.parentNode && target !== document.body) target.parentNode.insertBefore(banner, target);
+      const target = document.querySelector(".royal-vip-wrapper");
+      if (target && target.parentNode) target.parentNode.insertBefore(banner, target);
     }
     if (data.is_admin) {
       banner.innerHTML = "<span>👑 שלום " + data.subscriber_name + " (VIP צ'אנס)</span><span class='vip-days-pill'>גישת מנהלת • ללא הגבלת זמן</span>";
@@ -170,8 +104,7 @@
     alert("בקשת השחזור נרשמה עבור " + d.name + "!\nכעת ייפתח וואטסאפ להנהלת האתר כדי לשלוח לך את הקוד חזרה למספר " + cleanPhone + ".");
     window.open(buildWaLink(OWNER_WA_PHONE, txt), "_blank");
   };
-
-  window.openVipRegisterModal = function () {
+    window.openVipRegisterModal = function () {
     let box = document.getElementById("vip-reg-modal");
     if (box) { box.style.display = box.style.display === "none" ? "block" : "none"; return; }
     box = document.createElement("div");
@@ -195,7 +128,8 @@
     if (wrap && wrap.parentNode) wrap.parentNode.insertBefore(box, wrap.nextSibling);
     else document.body.appendChild(box);
   };
-    window.submitVipAndGoWhatsApp = async function () {
+
+  window.submitVipAndGoWhatsApp = async function () {
     const name = document.getElementById("vip-reg-name").value.trim();
     const cleanPhone = normalizeIlPhone(document.getElementById("vip-reg-phone").value.trim());
     const agreed = document.getElementById("vip-reg-agree").checked;
