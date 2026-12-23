@@ -76,17 +76,14 @@
     "phone": "0547088311",
     "code": "605249",
     "status": "active",
-    "device_ids": [
-      "dev_6lu0y9t38n_1797962196272",
-      "dev_cjvbotzdy1_1797962421113"
-    ],
-    "share_alerts": 1,
+    "device_ids": [],
+    "share_alerts": 0,
     "created_at": "22.12.2026",
     "expires_ts": 1800550324.068575,
     "forgot_request": "",
-    "rejected_device_ids": [
-      "dev_38dcfaa568f9efe6bc6019b7ad2cb73a"
-    ]
+    "rejected_device_ids": [],
+    "verified_rejected_device_ids": [],
+    "pending_rejected_device_id": ""
   },
   {
     "id": "sub_1797957718_718",
