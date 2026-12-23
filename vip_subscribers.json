@@ -5,7 +5,9 @@
     "phone": "0543010772",
     "code": "986967",
     "status": "active",
-    "device_ids": [],
+    "device_ids": [
+      "dev_omn2f1z9p2_1798009246324"
+    ],
     "share_alerts": 0,
     "created_at": "23.12.2026",
     "expires_ts": 1800601164.614756
