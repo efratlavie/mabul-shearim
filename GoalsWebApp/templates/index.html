@@ -1001,7 +1001,7 @@ window.vipBuildSlipNode = function (m, mode, dt) {
     { key: "יהלום", sym: "♦", col: "#991b1b" },
     { key: "תלתן", sym: "♣", col: "#0a0a0a" }
   );
-  var suits = mode === "rav"
+  var suits = mode !== "c2"
     ? allSuits
     : allSuits.filter(function (s) { return m.suits && m.suits[s.key]; });
 
@@ -1045,7 +1045,7 @@ window.vipBuildSlipNode = function (m, mode, dt) {
       badge.textContent = "חיזוק ×" + picked.length;
     } else {
       badge.style.cssText = "color:#52525b;font-size:10px;font-weight:bold;";
-      badge.textContent = mode === "c2" ? "צמד חוזר" : "בסיס";
+      badge.textContent = picked.length === 0 ? "ריק" : (mode === "c2" ? "צמד חוזר" : "בסיס");
     }
     lbl.appendChild(sName);
     lbl.appendChild(badge);
@@ -1172,112 +1172,23 @@ window.vipBuildSlipNode = function (m, mode, dt) {
    } else {
     var map = mode === "rav" ? st.data.rav_by_amount : st.data.c3_by_amount;
     var rawList = (map && map[st.amount]) ? map[st.amount] : [];
-    list = typeof window.buildExactVipMethods === "function" ? window.buildExactVipMethods(st, mode, String(st.amount), rawList) : rawList;
+    list = rawList; // Display exactly the server-generated methods; never rewrite selections.
     mHdr.textContent = (mode === "rav" ? "שיטות רב-צ'אנס" : "שיטות צ'אנס 3") + " • " + st.amount + " ₪ (" + list.length + " שיטות מהאוטומטים)";
   }
   main.appendChild(mHdr);
+  var expectedMethods = (String(st.amount) === "60" || String(st.amount) === "120") ? 2 : 3;
+  if ((mode === "rav" || mode === "c3") && list.length < expectedMethods) {
+    var limited = document.createElement("div");
+    limited.style.cssText = "color:#f5d061;font-size:13px;margin-bottom:10px;";
+    limited.textContent = "אין מספיק קלפים שונים באוטומטים לבניית כל השיטות במחיר הזה.";
+    main.appendChild(limited);
+  }
 
   list.forEach(function (m) {
     main.appendChild(window.vipBuildSlipNode(m, mode, dt));
   });
   layout.appendChild(main);
   out.appendChild(layout);
-};
-window.buildExactVipMethods = function(st, mode, amtStr, rawList) {
-  var RULES = {
-    "30":  { count: 3, rav: new Array(3, 2, 1, 1), c3: new Array(3, 2, 1) },
-    "45":  { count: 3, rav: new Array(3, 3, 1, 1), c3: new Array(3, 3, 1) },
-    "60":  { count: 2, rav: new Array(3, 2, 2, 1), c3: new Array(3, 2, 2) },
-    "120": { count: 2, rav: new Array(3, 2, 2, 2), c3: new Array(4, 3, 2) }
-  };
-
-  var rule = RULES[amtStr];
-  if (!rule || !rawList || !rawList.length) return rawList || [];
-
-  var ALL_CARDS = new Array("A", "K", "Q", "J", "10", "9", "8", "7");
-  var SUIT_KEYS = new Array("spade", "heart", "diamond", "club");
-
-  var hotPool = { spade: [], heart: [], diamond: [], club: [] };
-  function collectFromMap(mObj) {
-    if (!mObj) return;
-    Object.keys(mObj).forEach(function(k) {
-      (mObj[k] || []).forEach(function(item) {
-        var src = item.suits || item;
-        SUIT_KEYS.forEach(function(sk) {
-          if (Array.isArray(src[sk])) {
-            src[sk].forEach(function(c) {
-              if (ALL_CARDS.indexOf(c) !== -1 && hotPool[sk].indexOf(c) === -1) {
-                hotPool[sk].push(c);
-              }
-            });
-          }
-        });
-      });
-    });
-  }
-  collectFromMap(st.data && st.data.rav_by_amount);
-  collectFromMap(st.data && st.data.c3_by_amount);
-  SUIT_KEYS.forEach(function(sk) {
-    ALL_CARDS.forEach(function(c) {
-      if (hotPool[sk].indexOf(c) === -1) hotPool[sk].push(c);
-    });
-  });
-
-  var items = [];
-  for (var i = 0; i < rule.count; i++) {
-    var base = rawList[i % rawList.length];
-    items.push(JSON.parse(JSON.stringify(base)));
-  }
-
-  return items.map(function(m, idx) {
-    var targetObj = m.suits ? m.suits : m;
-    var pattern = (mode === "rav" ? rule.rav : rule.c3).slice();
-
-    for (var rot = 0; rot < idx; rot++) {
-      pattern.push(pattern.shift());
-    }
-
-    if (mode === "rav") {
-      SUIT_KEYS.forEach(function(sk, sIdx) {
-        var need = pattern[sIdx];
-        var cur = Array.isArray(targetObj[sk]) ? targetObj[sk].slice() : [];
-        hotPool[sk].forEach(function(c) {
-          if (cur.length < need && cur.indexOf(c) === -1) cur.push(c);
-        });
-        targetObj[sk] = cur.slice(0, need);
-      });
-    } else {
-      var emptySuit = SUIT_KEYS.find(function(sk) {
-        return !Array.isArray(targetObj[sk]) || targetObj[sk].length === 0;
-      }) || "heart";
-
-      var activeIdx = 0;
-      SUIT_KEYS.forEach(function(sk) {
-        if (sk === emptySuit) {
-          targetObj[sk] = [];
-        } else {
-          var need = pattern[activeIdx++];
-          var cur = Array.isArray(targetObj[sk]) ? targetObj[sk].slice() : [];
-          hotPool[sk].forEach(function(c) {
-            if (cur.length < need && cur.indexOf(c) === -1) cur.push(c);
-          });
-          targetObj[sk] = cur.slice(0, need);
-        }
-      });
-    }
-
-    var spreadStr = pattern.join("×");
-    m.price = Number(amtStr);
-    m.combos = Number(amtStr) / 5;
-    if (typeof m.spread === "string") m.spread = spreadStr;
-    if (typeof m.title === "string") {
-      m.title = m.title.replace(/#\d+/, "#" + (idx + 1));
-    }
-    if (typeof m.subtitle === "string") {
-      m.subtitle = m.subtitle.replace(/\d+[×x]\d+[×x]\d+([×x]\d+)?/, spreadStr);
-    }
-    return m;
-  });
 };
 window.openVipNow = async function () {
   var msg = document.getElementById("vip-auth-msg");
@@ -1732,6 +1643,13 @@ window.vipMoveTop();
           var okBanner = document.createElement("div");
           okBanner.style.cssText = "padding:10px 12px;margin-bottom:10px;border-radius:9px;background:#052e16;border:1px solid #4ade80;color:#4ade80;font-weight:bold;font-size:13px;";
           okBanner.textContent = "✅ עודכן בהצלחה לתאריך " + j.updated_at + " מתוך " + j.parsed_count + " טפסי אוטומט!";
+          if (j.data && Array.isArray(j.data.daily_directions)) {
+            okBanner.style.whiteSpace = "pre-line";
+            j.data.daily_directions.forEach(function (d) {
+              var pair = Object.entries(d.repeated_pair || {}).map(function (x) { return x[0] + " " + x[1]; }).join(" + ");
+              if (pair) okBanner.textContent += "\n" + d.direction + ": " + pair + " • " + d.pair_count + " הופעות יחד באוטומטים";
+            });
+          }
           newOut.insertBefore(okBanner, newOut.firstChild);
         }
       } catch (e) {
@@ -2870,74 +2788,7 @@ window.vipMoveTop();
       });
     }
 
-    function fixAllChance3Cards() {
-      const labels = Array.from(document.querySelectorAll('div, span'));
-      labels.forEach(lbl => {
-        if (lbl.children.length === 0 && lbl.textContent && lbl.textContent.includes('טופס 4 מלא')) {
-          let card = lbl.parentElement;
-          while (card && card !== document.body && !card.textContent.includes('מחיר שיטה:')) {
-            card = card.parentElement;
-          }
-          if (!card) return;
-
-          // אם כבר יש שורת יהלום שנבנתה על ידינו, לוודא שהיא נשארת נקייה
-          if (card.querySelector('.ms-c3-empty-diamond-row')) return;
-
-          const innerDivs = Array.from(card.querySelectorAll('div'));
-          const heartRow = innerDivs.find(d =>
-            d.textContent.includes('לב') &&
-            d.textContent.includes('A') &&
-            d.textContent.includes('7') &&
-            !d.textContent.includes('עלה') &&
-            !d.textContent.includes('תלתן')
-          );
-          const clubRow = innerDivs.find(d =>
-            d.textContent.includes('תלתן') &&
-            d.textContent.includes('A') &&
-            d.textContent.includes('7') &&
-            !d.textContent.includes('עלה') &&
-            !d.textContent.includes('לב')
-          );
-
-          if (heartRow && clubRow && heartRow.parentElement === clubRow.parentElement) {
-            const diamondRow = document.createElement('div');
-            diamondRow.className = heartRow.className + ' ms-c3-empty-diamond-row';
-            diamondRow.style.cssText = heartRow.style.cssText;
-
-            // שכפול המבנה החיצוני של העמודות מתוך שורת התלתן (שהיא בסיס נקי)
-            diamondRow.innerHTML = clubRow.innerHTML;
-
-            // החלפה נקייה של כל אזכור של תלתן ל-יהלום (♦) ואיפוס כל קלף מסומן
-            const allElements = Array.from(diamondRow.querySelectorAll('*'));
-            allElements.forEach(el => {
-              if (el.children.length === 0) {
-                const txt = (el.textContent || '').trim();
-                if (txt.includes('תלתן')) {
-                  el.innerHTML = '<span class="ms-diamond-glyph ms-vip-big-suit red">♦</span> <span class="ms-diamond-title" style="font-weight:900;">יהלום</span>';
-                } else if (txt === '♣' || txt === '♠' || txt === '♥') {
-                  el.textContent = '♦';
-                  el.className = 'ms-diamond-glyph ms-vip-big-suit red';
-                } else if (txt.includes('חיזוק') || txt === 'בסיס') {
-                  el.textContent = 'ריק (צ\'אנס 3)';
-                  el.className = 'ms-diamond-sub';
-                }
-              }
-              // הסרת מחלקות סימון פעילות מכל הקלפים בשורת היהלום
-              if (el.className && typeof el.className === 'string') {
-                el.className = el.className
-                  .replace(/\b(active|selected|picked|on|hit|gold|hot|marked)\b/gi, '')
-                  .trim();
-              }
-            });
-
-            heartRow.parentElement.insertBefore(diamondRow, clubRow);
-          }
-        }
-      });
-    }
-
     function tick() {
-      fixAllChance3Cards();
       boostSuitGlyphs(document.body);
     }
 
