@@ -1,5 +1,7 @@
 import os, re, json, base64, random, requests
 from datetime import datetime, timedelta, timezone
+from functools import wraps
+from threading import RLock
 from flask import jsonify, request
 
 VIP_ADMIN_CODE = os.environ.get("VIP_ADMIN_CODE", "5010")
@@ -11,6 +13,18 @@ GITHUB_REPO = os.environ.get("GITHUB_REPO", "efratlavie/mabul-shearim").strip()
 GITHUB_SUBS_PATH = "vip_subscribers.json"
 LOCAL_SUBS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vip_subscribers.json")
 SUBS_CACHE = []
+SUBS_LOCK = RLock()
+
+def _with_subs_lock(fn):
+    # Flask serves multiple requests in parallel; serialize subscriber updates.
+    @wraps(fn)
+    def wrapped(*args, **kwargs):
+        with SUBS_LOCK:
+            return fn(*args, **kwargs)
+    return wrapped
+
+def _valid_device_id(value):
+    return isinstance(value, str) and re.fullmatch(r"dev_[a-zA-Z0-9_-]{8,76}", value) is not None
 
 def _il_today_str():
     return (datetime.now(timezone.utc) + timedelta(hours=2)).strftime("%d.%m.%Y")
@@ -91,6 +105,7 @@ def _norm_phone(raw):
 # --- ROUTES ---
 def register_vip_subs_routes(vip_bp, build_daily_vip_fn):
     @vip_bp.route("/api/vip-register", methods=["POST"])
+    @_with_subs_lock
     def vip_register_request():
         p = request.get_json(silent=True) or {}
         name = str(p.get("name", "")).strip()[:60]
@@ -107,6 +122,7 @@ def register_vip_subs_routes(vip_bp, build_daily_vip_fn):
         return jsonify({"ok": True})
 
     @vip_bp.route("/api/vip-check-status", methods=["POST"])
+    @_with_subs_lock
     def vip_check_sub_status():
         entered = str((request.get_json(silent=True) or {}).get("code", "")).strip()
         if entered == VIP_ADMIN_CODE:
@@ -122,6 +138,7 @@ def register_vip_subs_routes(vip_bp, build_daily_vip_fn):
         return jsonify({"ok": True, "name": m.get("name", "מנוי VIP"), "days_left": _days_left(m.get("expires_ts", 0)), "expires_date": _exp_date(m.get("expires_ts", 0)), "devices_used": len(devs)})
 
     @vip_bp.route("/api/vip-forgot-code", methods=["POST"])
+    @_with_subs_lock
     def vip_forgot_code():
         phone = _norm_phone((request.get_json(silent=True) or {}).get("phone", ""))
         if not phone:
@@ -142,36 +159,56 @@ def register_vip_subs_routes(vip_bp, build_daily_vip_fn):
             return jsonify({"ok": True, "is_admin": True, "subscriber_name": "מנהלת האתר", "days_left": 999, "expires_date": "ללא הגבלה", "amounts": VIP_AMOUNTS, "data": build_daily_vip_fn()})
         if not re.fullmatch(r"\d{6}", entered):
             return jsonify({"ok": False, "error": "יש להזין קוד אישי בן 6 ספרות בלבד"}), 403
-        dev_id = str(p.get("device_id", "")).strip()[:80]
-        subs = _load_subscribers()
-        m = next((s for s in subs if str(s.get("code", "")).strip() == entered), None)
-        if not m or m.get("status") == "blocked":
-            return jsonify({"ok": False, "error": "קוד גישה שגוי או נחסם עקב הפרת תקנון"}), 403
-        d_left = _days_left(m.get("expires_ts", 0))
-        if d_left <= 0:
-            return jsonify({"ok": False, "error": "⛔ תוקף המנוי החודשי הסתיים והקוד אינו פעיל. לחידוש פני להנהלת האתר."}), 403
-        devs = m.get("device_ids") if isinstance(m.get("device_ids"), list) else []
-        m["device_ids"] = devs
-        if dev_id and dev_id not in devs:
-            if len(devs) < MAX_DEVICES_PER_SUB:
-                devs.append(dev_id)
-                _save_subscribers(subs)
-            else:
-                v = int(m.get("share_alerts", 0)) + 1
-                m["share_alerts"] = v
-                if v >= 2:
-                    m["status"] = "blocked"
-                _save_subscribers(subs)
-                return jsonify({"ok": False, "error": "⛔ קוד זה מופעל ב-2 מכשירים (מקסימום). חל איסור להעביר קודים!"}), 403
-        return jsonify({"ok": True, "is_admin": False, "subscriber_name": m.get("name", "מנוי VIP"), "days_left": d_left, "expires_date": _exp_date(m.get("expires_ts", 0)), "devices_used": len(devs), "amounts": VIP_AMOUNTS, "data": build_daily_vip_fn()})
+        dev_id = p.get("device_id", "")
+        if not _valid_device_id(dev_id):
+            dev_id = request.cookies.get("vip_device_uid", "")
+        if not _valid_device_id(dev_id):
+            return jsonify({"ok": False, "error": "לא ניתן לזהות את הדפדפן. יש לאפשר שמירת נתוני אתר ולנסות שוב."}), 400
+
+        # Keep the check and registration atomic across concurrent requests.
+        # Build the recommendations after releasing the lock.
+        with SUBS_LOCK:
+            subs = _load_subscribers()
+            m = next((s for s in subs if str(s.get("code", "")).strip() == entered), None)
+            if not m or m.get("status") == "blocked":
+                return jsonify({"ok": False, "error": "קוד גישה שגוי או נחסם עקב הפרת תקנון"}), 403
+            d_left = _days_left(m.get("expires_ts", 0))
+            if d_left <= 0:
+                return jsonify({"ok": False, "error": "⛔ תוקף המנוי החודשי הסתיים והקוד אינו פעיל. לחידוש פני להנהלת האתר."}), 403
+            devs = m.get("device_ids") if isinstance(m.get("device_ids"), list) else []
+            m["device_ids"] = devs
+            if dev_id not in devs:
+                if len(devs) < MAX_DEVICES_PER_SUB:
+                    devs.append(dev_id)
+                    _save_subscribers(subs)
+                else:
+                    # Repeated clicks from ONE unknown browser count only once.
+                    # Never authorize a third device, even on its first attempt.
+                    rejected = m.get("rejected_device_ids")
+                    rejected = rejected if isinstance(rejected, list) else []
+                    if dev_id not in rejected:
+                        rejected = list(dict.fromkeys(rejected + [dev_id]))
+                        m["rejected_device_ids"] = rejected
+                        m["share_alerts"] = len(rejected)
+                        if len(rejected) >= 2:
+                            m["status"] = "blocked"
+                        _save_subscribers(subs)
+                    if m.get("status") == "blocked":
+                        return jsonify({"ok": False, "error": "⛔ המנוי נחסם בעקבות כניסות ממכשירים נוספים. יש לפנות להנהלת האתר."}), 403
+                    return jsonify({"ok": False, "error": "⛔ כבר רשומים 2 מכשירים במנוי. כניסה ממכשיר נוסף נחסמה. אם זהו המכשיר שלך, פני להנהלת האתר לאיפוס מכשירים."}), 403
+            result = {"ok": True, "is_admin": False, "subscriber_name": m.get("name", "מנוי VIP"), "days_left": d_left, "expires_date": _exp_date(m.get("expires_ts", 0)), "devices_used": len(devs), "amounts": VIP_AMOUNTS}
+        result["data"] = build_daily_vip_fn()
+        return jsonify(result)
 
     @vip_bp.route("/api/vip-subs/list", methods=["POST"])
+    @_with_subs_lock
     def vip_subs_list():
         if str((request.get_json(silent=True) or {}).get("admin_code", "")).strip() != VIP_ADMIN_CODE:
             return jsonify({"ok": False, "error": "קוד ניהול שגוי"}), 403
         return jsonify({"ok": True, "subscribers": [{**s, "days_left": _days_left(s.get("expires_ts", 0)) if s.get("code") else 0, "expires_date": _exp_date(s.get("expires_ts", 0))} for s in _load_subscribers()]})
 
     @vip_bp.route("/api/vip-subs/issue", methods=["POST"])
+    @_with_subs_lock
     def vip_subs_issue():
         p = request.get_json(silent=True) or {}
         if str(p.get("admin_code", "")).strip() != VIP_ADMIN_CODE:
@@ -195,6 +232,7 @@ def register_vip_subs_routes(vip_bp, build_daily_vip_fn):
         return jsonify({"ok": True, "subscriber": {**t, "days_left": _days_left(t["expires_ts"])}})
 
     @vip_bp.route("/api/vip-subs/action", methods=["POST"])
+    @_with_subs_lock
     def vip_subs_action():
         p = request.get_json(silent=True) or {}
         if str(p.get("admin_code", "")).strip() != VIP_ADMIN_CODE:
@@ -208,14 +246,17 @@ def register_vip_subs_routes(vip_bp, build_daily_vip_fn):
                 elif act == "unblock":
                     s["status"] = "active"
                     s["share_alerts"] = 0
+                    s["rejected_device_ids"] = []
                 elif act == "reset_devices":
                     s["device_ids"] = []
                     s["share_alerts"] = 0
+                    s["rejected_device_ids"] = []
                 break
         _save_subscribers(subs)
         return jsonify({"ok": True})
 
     @vip_bp.route("/api/vip-subs/delete", methods=["POST"])
+    @_with_subs_lock
     def vip_subs_delete():
         p = request.get_json(silent=True) or {}
         if str(p.get("admin_code", "")).strip() != VIP_ADMIN_CODE:
