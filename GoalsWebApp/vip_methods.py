@@ -14,9 +14,10 @@ GITHUB_VIP_PATH = "vip_daily_data.json"
 LOCAL_VIP_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vip_daily_data.json")
 
 RAV_SHAPES = {30: (3, 2, 1, 1), 45: (3, 3, 1, 1), 60: (3, 2, 2, 1), 120: (4, 3, 2, 1)}
-C3_SHAPES = {30: (3, 2, 1), 45: (3, 3, 1), 60: (4, 3, 1), 120: (6, 4, 1)}
+C3_SHAPES = {30: (3, 2, 1), 45: (3, 3, 1), 60: (4, 3, 1), 120: (4, 3, 2)}
+MAX_CARDS_PER_ROW = 4
 C3_FIXED_EMPTY_SUIT = None
-METHODS_PER_AMOUNT = {30: 3, 45: 3, 60: 2, 120: 2}
+METHODS_PER_AMOUNT = {30: 2, 45: 2, 60: 2, 120: 2}
 SUIT_KEYS = ["עלה", "לב", "יהלום", "תלתן"]
 ALL_CARDS = ["10", "Q", "A", "K", "9", "7", "8", "J"]
 
@@ -179,9 +180,9 @@ def analyze_tickets_to_vip(tickets):
 DIRECTION_NAMES = (
     "כיוון א' – הקלפים החמים ביותר בכל מיקום",
     "כיוון ב' – חמים חלופיים לפי אותו מיקום",
-    "שילוב כיוונים א' וב' לפי שכיחות במיקום",
 )
-HOT_MIN = 3
+COLD_MAX = 2
+REPEATED_PAIR_MIN = 2
 
 
 def _normalize_counts(st):
@@ -222,7 +223,7 @@ def _adjacent_stats(counts, pairs):
     # Nonadjacent pairs remain available to the existing Chance 2 category.
     return {
         (i, j, a, b): n for (i, j, a, b), n in pairs.items()
-        if j == i + 1 and n >= HOT_MIN and counts[i].get(a, 0) >= n and counts[j].get(b, 0) >= n
+        if j == i + 1 and n >= REPEATED_PAIR_MIN and counts[i].get(a, 0) >= n and counts[j].get(b, 0) >= n
     }
 
 
@@ -247,8 +248,9 @@ def _profile(name, anchors, counts, adjacent):
         lead = anchors[i]
         order = [lead] + [c for c in _hot_rank(counts, adjacent, i, anchors) if c != lead]
         ranked.append(order)
-        # 1 and 2 observations are the real cold class. 3+ is always hot.
-        rare = [c for c in order[1:] if 1 <= counts[i][c] < HOT_MIN]
+        # 1 and 2 observations are optional cold reinforcement candidates.
+        # There is no absolute minimum count for a primary/alternative card.
+        rare = [c for c in order[1:] if 1 <= counts[i][c] <= COLD_MAX]
         cold.append(sorted(rare, key=lambda c: (counts[i][c], -_adjacent_support(adjacent, i, c, anchors), ALL_CARDS.index(c))))
         lower = [c for c in order[1:] if counts[i][c] < max(counts[i].values())]
         least = min((counts[i][c] for c in lower), default=None)
@@ -262,27 +264,15 @@ def _daily_profiles(counts, pairs):
     a = {i: _ranked_cards(counts[i])[0] for i in range(4)}
     for i in range(4):
         a[i] = _hot_rank(counts, adjacent, i, a)[0]
-    # Direction B: the next observed hot card (3+), independently in each
-    # row. Where no alternative hot card exists, retain A's leader.
+    # Direction B: the next most frequent actually observed card, even when
+    # its frequency is only 1 or 2. No absolute hot threshold is applied.
     b = dict(a)
     for i in range(4):
-        alternatives = [c for c in _hot_rank(counts, adjacent, i, b) if c != a[i] and counts[i][c] >= HOT_MIN]
+        alternatives = [c for c in _hot_rank(counts, adjacent, i, b) if c != a[i]]
         if alternatives:
             b[i] = alternatives[0]
     return [_profile(DIRECTION_NAMES[0], a, counts, adjacent),
             _profile(DIRECTION_NAMES[1], b, counts, adjacent)]
-
-
-def _blended_profile(profiles, counts, adjacent):
-    a, b = profiles
-    anchors = dict(a["anchor"])
-    alternatives = [i for i in range(4) if a["anchor"][i] != b["anchor"][i]]
-    # Keep most of the leading direction; introduce one or two independently
-    # hot alternatives with the smallest frequency loss.
-    alternatives.sort(key=lambda i: (counts[i][a["anchor"][i]] - counts[i][b["anchor"][i]], i))
-    for i in alternatives[:max(1, len(alternatives) // 2)]:
-        anchors[i] = b["anchor"][i]
-    return _profile(DIRECTION_NAMES[2], anchors, counts, adjacent)
 
 
 def _best_present_pair(picked, adjacent):
@@ -301,13 +291,27 @@ def _public_profile(profile, counts, adjacent):
             "pair_count": n,
             "primary_cards": {SUIT_KEYS[i]: c for i, c in profile["anchor"].items()},
             "primary_counts": {SUIT_KEYS[i]: counts[i][c] for i, c in profile["anchor"].items()},
-            "hot_by_position": {s: {c: counts[i][c] for c in profile["ranked"][i] if counts[i][c] >= HOT_MIN} for i, s in enumerate(SUIT_KEYS)},
+            "ranked_by_position": {s: {c: counts[i][c] for c in profile["ranked"][i]} for i, s in enumerate(SUIT_KEYS)},
+            "hot_by_position": {s: {c: counts[i][c] for c in profile["ranked"][i]} for i, s in enumerate(SUIT_KEYS)},
             "cold_by_position": {s: {c: counts[i][c] for c in profile["cold"][i]} for i, s in enumerate(SUIT_KEYS)}}
+
+
+def _method_cost(shape):
+    cost = 5
+    for size in shape:
+        if size:
+            cost *= size
+    return cost
 
 
 def _layouts_for(mode, amount, counts):
     base = RAV_SHAPES[amount] if mode == "rav" else C3_SHAPES[amount] + (0,)
-    options = {shape for shape in permutations(base) if all(size <= len(counts[i]) for i, size in enumerate(shape))}
+    options = {
+        shape for shape in permutations(base)
+        if all(0 <= size <= MAX_CARDS_PER_ROW and size <= len(counts[i]) for i, size in enumerate(shape))
+        and _method_cost(shape) == amount
+        and sum(size > 0 for size in shape) == (4 if mode == "rav" else 3)
+    }
     if mode == "c3" and C3_FIXED_EMPTY_SUIT is not None:
         options = {shape for shape in options if shape[C3_FIXED_EMPTY_SUIT] == 0}
     return sorted(options)
@@ -315,27 +319,29 @@ def _layouts_for(mode, amount, counts):
 
 def _reinforce_adjacent(picked, counts, adjacent, designated_cold):
     # A repeatedly co-occurring adjacent pair is a secondary reinforcement.
-    # Never replace a lead card, banker, or reserved cold card. Only insert
-    # independently hot cards (3+). Prefer the least loss of hot frequency.
-    current, current_count = _best_present_pair(picked, adjacent)
-    if current is not None:
-        return current, current_count
+    # Never replace a lead card, banker, reserved cold card, OR a card with
+    # a higher individual positional frequency. Joint frequency is secondary;
+    # no absolute per-card frequency threshold applies.
     choices = []
     for (i, j, a, b), n in adjacent.items():
         replacements = []
         for pos, card in ((i, a), (j, b)):
             if card in picked[pos]:
                 continue
-            if len(picked[pos]) <= 1 or counts[pos].get(card, 0) < HOT_MIN:
+            if len(picked[pos]) <= 1 or counts[pos].get(card, 0) <= 0:
                 break
-            eligible = [idx for idx in range(1, len(picked[pos])) if (pos, picked[pos][idx]) != designated_cold]
+            eligible = [
+                idx for idx in range(1, len(picked[pos]))
+                if (pos, picked[pos][idx]) != designated_cold
+                and counts[pos][card] >= counts[pos][picked[pos][idx]]
+            ]
             if not eligible:
                 break
             idx = min(eligible, key=lambda k: (counts[pos][picked[pos][k]], -k))
             replacements.append((pos, idx, card))
         else:
             loss = sum(max(0, counts[pos][picked[pos][idx]] - counts[pos][card]) for pos, idx, card in replacements)
-            choices.append(((loss, len(replacements), -n, i, j, ALL_CARDS.index(a), ALL_CARDS.index(b)), (i,j,a,b), n, replacements))
+            choices.append(((loss, -n, len(replacements), i, j, ALL_CARDS.index(a), ALL_CARDS.index(b)), (i,j,a,b), n, replacements))
     if choices:
         _, p, n, replacements = min(choices, key=lambda entry: entry[0])
         for pos, idx, card in replacements:
@@ -363,19 +369,21 @@ def _make_method(shape, counts, adjacent, profile, mode, amount, idx, used_cold)
         if c not in picked[i]:
             replace = min(range(1, len(picked[i])), key=lambda k: (counts[i][picked[i][k]], -k))
             picked[i][replace] = c
-        if counts[i][c] < HOT_MIN:
+        if counts[i][c] <= COLD_MAX:
             designated_cold = (i, c)
         else:
             relative_low = (i, c)
     pair, pair_count = _reinforce_adjacent(picked, counts, adjacent, designated_cold or relative_low)
+    if any(len(row) > MAX_CARDS_PER_ROW or len(row) != shape[i] or len(set(row)) != len(row) for i, row in enumerate(picked)):
+        raise ValueError("פריסת שיטת VIP אינה תקינה.")
     # All pairs are measured in exactly the adjacent original locations.
     suits = {s: ", ".join(picked[i]) for i, s in enumerate(SUIT_KEYS)}
     selected_counts = {s: {c: counts[i][c] for c in picked[i]} for i, s in enumerate(SUIT_KEYS)}
     bankers = {s: picked[i][0] for i, s in enumerate(SUIT_KEYS) if shape[i] == 1}
     primary_cards = {SUIT_KEYS[i]: anchors[i] for i in range(4) if shape[i]}
-    cold_cards = {s: [c for c in picked[i] if counts[i][c] < HOT_MIN]
-                  for i, s in enumerate(SUIT_KEYS) if any(counts[i][c] < HOT_MIN for c in picked[i])}
-    hot_cards = {s: {c: counts[i][c] for c in picked[i] if counts[i][c] >= HOT_MIN}
+    cold_cards = {s: [c for c in picked[i] if counts[i][c] <= COLD_MAX]
+                  for i, s in enumerate(SUIT_KEYS) if any(counts[i][c] <= COLD_MAX for c in picked[i])}
+    hot_cards = {s: {c: counts[i][c] for c in picked[i] if (i, c) != designated_cold and (i, c) != relative_low}
                  for i, s in enumerate(SUIT_KEYS)}
     note = profile["name"]
     if bankers:
@@ -406,24 +414,20 @@ def _method_score(slip, shape, counts, profile, designated_cold):
     all_selected = [(i, c, n) for i, s in enumerate(SUIT_KEYS) for c, n in slip["selected_counts"][s].items()]
     actual_cold = designated_cold is not None
     banker_counts = [counts[i][profile["anchor"][i]] for i, size in enumerate(shape) if size == 1]
-    # First allow a real cold reinforcement, then favor genuine hot bankers
-    # and the strength of the individual positions. Adjacent support is a
-    # further preference, never the source of the bankers.
+    # Reserve the requested cold reinforcement when available, then compare
+    # the actual individual frequencies without any absolute threshold.
+    # Adjacency is a secondary preference and never lowers positional rank.
     return (not actual_cold,
-            -sum(n >= HOT_MIN for n in banker_counts),
             -sum(banker_counts),
-            -sum(n >= HOT_MIN for _, _, n in all_selected),
             -sum(counts[i][profile["anchor"][i]] for i, size in enumerate(shape) if size),
-            not bool(slip["daily_pair_count"]),
             -sum(n for _, _, n in all_selected),
+            not bool(slip["daily_pair_count"]),
             -slip["daily_pair_count"], shape)
 
 
 def _build_amount_methods(mode, amount, counts, pairs, profiles):
     adjacent = _adjacent_stats(counts, pairs)
-    plan = list(profiles)
-    if METHODS_PER_AMOUNT[amount] == 3:
-        plan.append(_blended_profile(profiles, counts, adjacent))
+    plan = list(profiles[:METHODS_PER_AMOUNT[amount]])
     result, fingerprints, used_cold = [], set(), set()
     for profile in plan:
         candidates = []
@@ -457,7 +461,7 @@ def build_daily_vip():
     if not all(counts):
         # No actual automats: don't present invented historical frequencies.
         return {"updated_at": st.get("updated_at") or _il_today_str(), "rav_by_amount": {}, "c3_by_amount": {},
-                "c2_pairs": st.get("c2_pairs", []), "tickets_count": 0, "analysis_version": 4}
+                "c2_pairs": st.get("c2_pairs", []), "tickets_count": 0, "analysis_version": 6}
     profiles = _daily_profiles(counts, pairs)
     adjacent = _adjacent_stats(counts, pairs)
     rav_by_amt, c3_by_amt = {}, {}
@@ -467,7 +471,7 @@ def build_daily_vip():
     return {"updated_at": st.get("updated_at") or _il_today_str(), "rav_by_amount": rav_by_amt,
             "c3_by_amount": c3_by_amt, "c2_pairs": st.get("c2_pairs", []),
             "daily_directions": [_public_profile(profile, counts, adjacent) for profile in profiles],
-            "tickets_count": st.get("tickets_count", sum(counts[0].values())), "analysis_version": 4}
+            "tickets_count": st.get("tickets_count", sum(counts[0].values())), "analysis_version": 6}
 
 from vip_subs_manager import register_vip_subs_routes
 register_vip_subs_routes(vip_bp, build_daily_vip)
