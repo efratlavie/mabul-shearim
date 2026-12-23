@@ -9,11 +9,42 @@
     if (digits.startsWith("972")) digits = "0" + digits.slice(3);
     return (digits.length === 10 && digits.startsWith("05")) ? digits : "";
   }
-  let myDeviceId = localStorage.getItem("vip_device_uid");
-  if (!myDeviceId) {
-    myDeviceId = "dev_" + Math.random().toString(36).substring(2, 12) + "_" + Date.now();
-    localStorage.setItem("vip_device_uid", myDeviceId);
+  // Maintain a stable browser ID across reloads and network changes.
+  // Back it up in a first-party cookie, without changing existing valid IDs.
+  const VIP_DEVICE_KEY = "vip_device_uid";
+  const VIP_DEVICE_PATTERN = /^dev_[a-z0-9_-]{8,76}$/i;
+  function storedVipDevice() {
+    try {
+      const entry = document.cookie.split(";").map(s => s.trim())
+        .find(s => s.startsWith(VIP_DEVICE_KEY + "="));
+      const id = entry ? entry.slice(VIP_DEVICE_KEY.length + 1) : "";
+      if (VIP_DEVICE_PATTERN.test(id)) return id;
+    } catch (e) {}
+    try {
+      const id = localStorage.getItem(VIP_DEVICE_KEY) || "";
+      if (VIP_DEVICE_PATTERN.test(id)) return id;
+    } catch (e) {}
+    return "";
   }
+  function getVipDeviceId() {
+    let id = storedVipDevice();
+    if (!id) {
+      try {
+        const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+        id = "dev_" + Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+      } catch (e) {
+        id = "dev_" + Math.random().toString(36).slice(2) + "_" + Date.now();
+      }
+    }
+    try { localStorage.setItem(VIP_DEVICE_KEY, id); } catch (e) {}
+    try {
+      document.cookie = VIP_DEVICE_KEY + "=" + id + "; Path=/; Max-Age=31536000; SameSite=Lax"
+        + (location.protocol === "https:" ? "; Secure" : "");
+    } catch (e) {}
+    // Do not consume a new device slot if neither storage method survives reloads.
+    return storedVipDevice();
+  }
+  getVipDeviceId();
 
   const style = document.createElement("style");
   style.textContent = `
@@ -48,14 +79,13 @@
     try {
       if (init && typeof init.body === "string") {
         const parsed = JSON.parse(init.body);
-        parsed.device_id = localStorage.getItem("vip_is_admin_dev") === "1" ? "" : myDeviceId;
+        parsed.device_id = getVipDeviceId();
         modInit = Object.assign({}, init, { body: JSON.stringify(parsed) });
       }
     } catch (e) {}
     return origFetch.call(this, input, modInit).then(function (res) {
       res.clone().json().then(function (data) {
         if (data && data.ok) {
-          if (data.is_admin) localStorage.setItem("vip_is_admin_dev", "1");
           showDaysBanner(data);
         }
       }).catch(function () {});
@@ -112,13 +142,13 @@
     box.className = "vip-reg-box";
     box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-weight:900;font-size:20px;color:#ffd659;">👑 הרשמה למנוי VIP צ\'אנס חודשי</span><button type="button" onclick="document.getElementById(\'vip-reg-modal\').style.display=\'none\'" style="background:none;border:none;color:#fff;font-size:22px;font-weight:900;cursor:pointer;">✕</button></div>'
       + '<div class="vip-price-tag">💎 עלות מנוי חודשי: ' + MONTHLY_PRICE + ' ₪ בלבד (ל-30 ימים • פייבוקס או העברה בנקאית)</div>'
-      + '<div class="vip-warning-banner">⚠️ אזהרה חשובה: הקוד האישי בן 6 הספרות הוא אישי בהחלט ומיועד לעד 2 מכשירים שלך בלבד (נייד + מחשב). חל איסור מוחלט להעביר או לשתף את הקוד לאחרים — המערכת מזהה כניסות ממכשירים נוספים והדבר גורר חסימה מיידית של המנוי ללא החזר כספי!</div>'
+      + '<div class="vip-warning-banner">⚠️ אזהרה חשובה: הקוד האישי בן 6 הספרות הוא אישי בהחלט ומיועד לעד 2 מכשירים שלך בלבד (נייד + מחשב). חל איסור מוחלט להעביר או לשתף את הקוד לאחרים — כניסה ממכשיר שלישי נחסמת מיד ונרשמת התראה; זיהוי מכשיר זר נוסף גורר חסימת המנוי ללא החזר כספי!</div>'
       + '<div class="vip-terms-box"><div style="font-weight:900;font-size:16px;color:#ffd659;margin-bottom:6px;">📜 תקנון לנרשמי מועדון VIP (צ\'אנס):</div><ul>'
       + '<li>השירות מיועד לבגירים מעל גיל 18 בלבד ותקף לקטגוריית ה-VIP של הצ\'אנס.</li>'
       + '<li>עלות המנוי היא <b>' + MONTHLY_PRICE + ' ₪ לחודש (30 ימים)</b>. התשלום מתבצע באמצעות <b>פייבוקס (PayBox) או העברה בנקאית</b> בלבד.</li>'
       + '<li><b>חובה להזין מספר וואטסאפ תקין ועדכני:</b> הקוד האישי (וגם שחזור קוד) נשלחים אך ורק למספר הוואטסאפ הרשום במנוי.</li>'
       + '<li>עם אישור התשלום יונפק עבורך <b>קוד אישי בן 6 ספרות</b> המוגבל לעד <b>2 מכשירים אישיים בלבד</b>, וביום סיום התקופה הקוד ננעל אוטומטית.</li>'
-      + '<li>אין להעביר או לשתף את הקוד האישי או את טפסי ה-VIP — שיתוף גורר חסימה מיידית ללא החזר כספי.</li></ul></div>'
+      + '<li>אין להעביר או לשתף את הקוד האישי או את טפסי ה-VIP — שיתוף עלול לגרור חסימת המנוי ללא החזר כספי.</li></ul></div>'
       + '<input id="vip-reg-name" type="text" placeholder="שם מלא">'
       + '<input id="vip-reg-phone" type="tel" placeholder="מספר וואטסאפ עדכני (10 ספרות, לדוגמה 0501234567)">'
       + '<label class="vip-agree-row"><input id="vip-reg-agree" type="checkbox"><span>קראתי ואני מאשר/ת את תקנון נרשמי ה-VIP, מבין/ה שאין להעביר את הקוד האישי וששיתוף קוד גורר חסימה, ומאשר/ת תשלום חודשי של ' + MONTHLY_PRICE + ' ₪ בפייבוקס או העברה בנקאית.</span></label>'
@@ -183,7 +213,7 @@
         + '<div style="flex:1;min-width:210px;"><div style="font-weight:900;font-size:15px;">' + s.name + ' • <span dir="ltr">' + s.phone + '</span>' + (isBlocked ? '<span style="color:#f87171;font-size:13px;"> (⛔ חסום)</span>' : '') + '</div>'
         + '<div style="font-size:13px;color:#bfa96a;margin-top:3px;">' + statusLine + '</div>'
         + (s.forgot_request ? '<div style="color:#38bdf8;font-size:13px;font-weight:800;margin-top:3px;">🔑 ביקש שחזור קוד (' + s.forgot_request + ')</div>' : '')
-        + (alerts > 0 ? '<div style="color:#f87171;font-size:13px;font-weight:800;margin-top:3px;">🚨 התראת שיתוף: ' + alerts + ' ניסיונות כניסה ממכשיר 3+!</div>' : '') + '</div>'
+        + (alerts > 0 ? '<div style="color:#f87171;font-size:13px;font-weight:800;margin-top:3px;">🚨 התראת שיתוף: ' + alerts + (Array.isArray(s.rejected_device_ids) ? ' מכשירים לא מוכרים שנחסמו!' : ' ניסיונות קודמים ממכשיר לא מוכר') + '</div>' : '') + '</div>'
         + '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">'
         + (s.code ? '<span class="vip-code-badge">' + s.code + '</span>' : '')
         + '<button class="vip-mini-btn" onclick="issueVipSubCode(\'' + s.id + '\')" style="background:#d4af37;color:#000;">' + (s.code ? "+30 יום" : "צור קוד 6 ספרות") + '</button>'
