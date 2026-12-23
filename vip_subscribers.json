@@ -58,10 +58,7 @@
     "phone": "0509777435",
     "code": "626033",
     "status": "active",
-    "device_ids": [
-      "dev_6qwgp88c9m_1797971868676",
-      "dev_gfxzzasvl6_1797973432662"
-    ],
+    "device_ids": [],
     "share_alerts": 0,
     "created_at": "22.12.2026",
     "expires_ts": 1800563442.062396,
