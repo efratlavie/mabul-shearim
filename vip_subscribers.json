@@ -27,7 +27,9 @@
     "phone": "0507776710",
     "code": "606549",
     "status": "active",
-    "device_ids": [],
+    "device_ids": [
+      "dev_8opw0enh2h_1798010531486"
+    ],
     "share_alerts": 0,
     "created_at": "23.12.2026",
     "expires_ts": 1800606041.441445,
