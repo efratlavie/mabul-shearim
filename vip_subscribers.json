@@ -14,12 +14,13 @@
     "id": "sub_1798011581_302",
     "name": "חיים אוזר",
     "phone": "0507776710",
-    "code": "",
-    "status": "pending",
+    "code": "606549",
+    "status": "active",
     "device_ids": [],
     "share_alerts": 0,
     "created_at": "23.12.2026",
-    "expires_ts": 0
+    "expires_ts": 1800606041.441445,
+    "forgot_request": ""
   },
   {
     "id": "sub_1798009164_744",
