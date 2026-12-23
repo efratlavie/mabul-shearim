@@ -35,7 +35,9 @@
     "phone": "0534626735",
     "code": "678354",
     "status": "active",
-    "device_ids": [],
+    "device_ids": [
+      "dev_6buxqm7qbb_1798007101035"
+    ],
     "share_alerts": 0,
     "created_at": "22.12.2026",
     "expires_ts": 1800549749.577284,
