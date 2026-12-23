@@ -83,12 +83,12 @@
     "name": "ימית",
     "phone": "0506852646",
     "code": "418687",
-    "status": "active",
+    "status": "blocked",
     "device_ids": [
       "dev_3q9dkljvoq_1797960990253",
       "dev_42snzbk4zq_1798008133269"
     ],
-    "share_alerts": 1,
+    "share_alerts": 2,
     "created_at": "22.12.2026",
     "expires_ts": 1800549133.012402
   },
