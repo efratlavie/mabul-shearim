@@ -62,11 +62,13 @@
       "dev_6qwgp88c9m_1797971868676",
       "dev_gfxzzasvl6_1797973432662"
     ],
-    "share_alerts": 0,
+    "share_alerts": 1,
     "created_at": "22.12.2026",
     "expires_ts": 1800563442.062396,
     "forgot_request": "",
-    "rejected_device_ids": []
+    "rejected_device_ids": [
+      "dev_e12288e772781ee297ec4fa0c45c431b"
+    ]
   },
   {
     "id": "sub_1797958298_279",
