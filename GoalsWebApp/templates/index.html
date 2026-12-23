@@ -143,6 +143,147 @@
             .summary-bar { font-size: 14px; flex-direction: column; text-align: center; }
             .chat-box { height: 340px; }
         }
+        /* Winner match cards only: uses the existing server-rendered data. */
+        #section-soccer .ms-match-card {
+            position: relative; isolation: isolate;
+            background: radial-gradient(ellipse at top, rgba(153,34,45,.19), transparent 58%),
+                        linear-gradient(160deg, #241216 0%, #160b0e 62%, #1b1013 100%);
+            border: 1px solid rgba(225,161,100,.36);
+            border-radius: 22px; padding: 18px 20px 16px; margin-bottom: 18px;
+            box-shadow: 0 12px 28px rgba(0,0,0,.27), inset 0 1px 0 rgba(255,229,186,.07);
+            overflow: hidden;
+        }
+        #section-soccer .ms-match-card::before {
+            content: ""; position: absolute; z-index: -1; inset: 0 17% auto; height: 1px;
+            background: linear-gradient(90deg, transparent, #f0c781, transparent);
+            pointer-events: none;
+        }
+        #section-soccer .ms-match-card .card-top {
+            margin: 0 0 13px; gap: 8px; flex-wrap: wrap;
+        }
+        #section-soccer .ms-match-card .badge-rank {
+            display: inline-flex; align-items: center; min-height: 29px;
+            padding: 5px 11px; border: 1px solid #ff576f; border-radius: 8px;
+            background: linear-gradient(135deg,#e92847,#b90f30); color: #fff;
+            font-size: 12px; font-weight: 800;
+            box-shadow: 0 3px 12px rgba(214,20,56,.22);
+        }
+        #section-soccer .ms-match-card .badge-time {
+            display: inline-flex; min-height: 29px; align-items: center;
+            background: #321c20; border: 1px solid rgba(244,207,157,.16);
+            color: #f4e2d5; padding: 5px 10px; border-radius: 8px; font-size: 12px;
+            font-variant-numeric: tabular-nums;
+        }
+        #section-soccer .ms-match-card .ms-match-league {
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            margin: 0 auto; color: #f1cc96; text-align: center;
+            font-size: 13px; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere;
+        }
+        #section-soccer .ms-match-card .ms-match-league-icon { flex: 0 0 auto; font-size: 13px; }
+        #section-soccer .ms-match-card .card-middle {
+            display: flex; flex-direction: column; align-items: stretch;
+            margin: 13px 0 12px; gap: 12px;
+        }
+        #section-soccer .ms-match-card .ms-match-teams {
+            display: grid; grid-template-columns: minmax(0,1fr) 52px minmax(0,1fr);
+            align-items: center; gap: 12px;
+        }
+        #section-soccer .ms-match-card .ms-match-team {
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+            gap: 9px; min-width: 0; text-align: center;
+        }
+        #section-soccer .ms-match-card .ms-match-crest {
+            position: relative; width: 76px; height: 76px; flex: 0 0 76px;
+            display: grid; place-items: center; overflow: hidden;
+            border: 1px solid #d9bd8f; border-radius: 19px;
+            background: linear-gradient(145deg,#fffaf0,#e9e7e0);
+            box-shadow: 0 7px 18px rgba(0,0,0,.3), inset 0 0 0 3px rgba(255,255,255,.55);
+        }
+        #section-soccer .ms-match-card .ms-match-crest-fallback {
+            display: grid; place-items: center; width: 100%; height: 100%;
+            font-size: 30px; color: #6c6260;
+        }
+        #section-soccer .ms-match-card .ms-match-crest img {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            display: block; background: linear-gradient(145deg,#fffaf0,#e9e7e0);
+            padding: 8px; object-fit: contain;
+        }
+        #section-soccer .ms-match-card .ms-match-crest img[hidden] { display: none !important; }
+        #section-soccer .ms-match-card .team-name {
+            margin: 0; color: #fff; font-size: clamp(15px, 2.5vw, 21px);
+            font-weight: 800; line-height: 1.3; overflow-wrap: anywhere;
+        }
+        #section-soccer .ms-match-card .vs {
+            display: flex; align-items: center; justify-content: center; align-self: start;
+            width: 44px; height: 44px; margin: 16px auto 0;
+            border: 1px solid rgba(240,199,129,.28); border-radius: 50%;
+            background: #331b20; color: #f0c781; font-size: 13px; font-weight: 800;
+        }
+        #section-soccer .ms-match-card .info-btn {
+            align-self: center; min-height: 35px; padding: 7px 15px;
+            color: #f5e6d9; border: 1px solid rgba(239,189,131,.35);
+            background: #2c181d; border-radius: 999px; font-size: 12px; font-weight: 800;
+        }
+        #section-soccer .ms-match-card .info-btn:hover { background: #3c2027; }
+        #section-soccer .ms-match-card .info-btn:focus-visible {
+            outline: 2px solid #f0c781; outline-offset: 3px;
+        }
+        #section-soccer .ms-match-card .info-box {
+            margin-top: 8px; border: 1px solid rgba(239,189,131,.24);
+            background: #28161b; overflow-wrap: anywhere; font-size: 13px;
+        }
+        #section-soccer .ms-match-card .card-bottom {
+            display: grid; grid-template-columns: repeat(3,minmax(0,1fr));
+            gap: 7px; padding-top: 12px; margin-top: 8px;
+            border-top: 1px solid rgba(239,189,131,.16);
+        }
+        #section-soccer .ms-match-card .card-bottom > span {
+            display: flex; flex-direction: column-reverse; align-items: center;
+            justify-content: center; gap: 4px; min-width: 0; min-height: 61px;
+            padding: 8px 3px; text-align: center; border-radius: 12px;
+            background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.055);
+            color: #e5c8c4; font-size: 11px; line-height: 1.35; font-weight: 600;
+        }
+        #section-soccer .ms-match-card .card-bottom .stat-highlight {
+            color: #ff777f; font-size: 22px; line-height: 1.1; font-weight: 900;
+            font-variant-numeric: tabular-nums;
+        }
+        @media (max-width: 550px) {
+            #section-soccer .ms-match-card { padding: 13px 11px; border-radius: 18px; }
+            #section-soccer .ms-match-card .card-top { margin-bottom: 10px; gap: 5px; }
+            #section-soccer .ms-match-card .badge-rank,
+            #section-soccer .ms-match-card .badge-time { padding: 5px 7px; font-size: 11px; }
+            #section-soccer .ms-match-card .ms-match-teams {
+                grid-template-columns: minmax(0,1fr) 38px minmax(0,1fr); gap: 5px;
+            }
+            #section-soccer .ms-match-card .ms-match-crest {
+                width: 61px; height: 61px; flex-basis: 61px; border-radius: 15px;
+            }
+            #section-soccer .ms-match-card .ms-match-crest img { padding: 6px; }
+            #section-soccer .ms-match-card .vs { width: 34px; height: 34px; margin-top: 13px; font-size: 11px; }
+            #section-soccer .ms-match-card .card-bottom { gap: 5px; }
+            #section-soccer .ms-match-card .card-bottom > span { min-height: 56px; font-size: 10px; padding: 7px 2px; }
+            #section-soccer .ms-match-card .card-bottom .stat-highlight { font-size: 19px; }
+        }
+        /* Intro for the Winner list only. */
+        #section-soccer .ms-winner-intro {
+            width: 100%; max-width: 760px; margin: 0 auto 14px;
+            padding: 12px 15px; border-radius: 14px; text-align: center;
+            background: linear-gradient(145deg, rgba(37,17,21,.95), rgba(22,11,14,.95));
+            border: 1px solid rgba(240,199,129,.38);
+            box-shadow: 0 4px 14px rgba(0,0,0,.16);
+        }
+        #section-soccer .ms-winner-intro h2 {
+            margin: 0 0 5px; font-size: clamp(15px, 2.7vw, 19px);
+            color: #f0c781; font-weight: 900; line-height: 1.35;
+        }
+        #section-soccer .ms-winner-intro p {
+            margin: 0; font-size: 13px; color: #f3e7df; line-height: 1.55;
+        }
+        @media (max-width: 550px) {
+            #section-soccer .ms-winner-intro { padding: 10px 9px; margin-bottom: 12px; }
+            #section-soccer .ms-winner-intro p { font-size: 12px; }
+        }
     </style>
    
 <link rel="stylesheet" href="/static/vip_royal_forms.css">
@@ -158,6 +299,10 @@
     </div>
 
     <div id="section-soccer" style="width: 100%; display: none;">
+        <header class="ms-winner-intro">
+            <h2>⚽ המלצות מבול שערים · תוצאת סיום אחר</h2>
+            <p>משחקים עם פוטנציאל ל־7 שערים ומעלה, שנבחרו לפי סטטיסטיקות עבר. הנתונים אינם מבטיחים את תוצאת המשחק.</p>
+        </header>
         <div class="tabs" id="tabs">
             {% for day in data.days %}
             <button class="tab-btn {% if loop.first %}active{% endif %}" onclick="showDay({{ loop.index0 }}, this)">{{ day.date }} 📅</button>
@@ -168,17 +313,36 @@
             <div class="day-section" id="day-{{ loop.index0 }}" style="display: {% if loop.first %}block{% else %}none{% endif %};">
                 {% if day.games %}
                     {% for g in day.games %}
-                    <div class="card">
+                    <div class="card ms-match-card">
                         <div class="card-top">
                             <span class="badge-rank">#{{ loop.index }}{% if loop.first %} • הכי חזק ליום זה{% endif %}</span>
                             <span class="badge-time">{{ g.date }} | שעה {{ g.time }} 📅</span>
                         </div>
+                        <div class="sport-label ms-match-league">
+                            <span class="ms-match-league-icon" aria-hidden="true">🏆</span>
+                            <span>כדורגל{% if g.league is defined and g.league and g.league not in ['כדורגל', 'כדורגל • תוכניית ווינר'] %} · {{ g.league }}{% else %} · ליגה לא זמינה{% endif %}</span>
+                        </div>
                         <div class="card-middle">
-                            <div class="teams">
-                                <div class="sport-label">כדורגל • תוכניית ווינר</div>
-                                <div class="team-name">{{ g.home }}</div>
+                            <div class="teams ms-match-teams">
+                                <div class="ms-match-team">
+                                    <div class="ms-match-crest">
+                                        <span class="ms-match-crest-fallback" aria-hidden="true">⚽</span>
+                                        {% if g.home_logo is defined and g.home_logo %}
+                                        <img src="{{ g.home_logo }}" alt="" width="76" height="76" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true">
+                                        {% endif %}
+                                    </div>
+                                    <div class="team-name">{{ g.home }}</div>
+                                </div>
                                 <div class="vs">נגד</div>
-                                <div class="team-name">{{ g.away }}</div>
+                                <div class="ms-match-team">
+                                    <div class="ms-match-crest">
+                                        <span class="ms-match-crest-fallback" aria-hidden="true">⚽</span>
+                                        {% if g.away_logo is defined and g.away_logo %}
+                                        <img src="{{ g.away_logo }}" alt="" width="76" height="76" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true">
+                                        {% endif %}
+                                    </div>
+                                    <div class="team-name">{{ g.away }}</div>
+                                </div>
                             </div>
                             <button class="info-btn" onclick="toggleInfo(this)">מידע על המשחק ▾</button>
                         </div>
