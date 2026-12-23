@@ -299,10 +299,10 @@
     </div>
 
     <div id="section-soccer" style="width: 100%; display: none;">
-        <header class="ms-winner-intro">
+        <div class="ms-winner-intro">
             <h2>⚽ המלצות מבול שערים · תוצאת סיום אחר</h2>
             <p>משחקים עם פוטנציאל ל־7 שערים ומעלה, שנבחרו לפי סטטיסטיקות עבר. הנתונים אינם מבטיחים את תוצאת המשחק.</p>
-        </header>
+        </div>
         <div class="tabs" id="tabs">
             {% for day in data.days %}
             <button class="tab-btn {% if loop.first %}active{% endif %}" onclick="showDay({{ loop.index0 }}, this)">{{ day.date }} 📅</button>
