@@ -147,7 +147,7 @@
    
 <link rel="stylesheet" href="/static/vip_royal_forms.css">
 <script src="/static/vip_royal_forms.js"></script>
-<script src="/static/vip_subscribers_ui.js"></script>
+<script src="/static/vip_subscribers_ui.js?v=20261223-device-fix"></script>
 
 </head>
 <body>
@@ -2715,7 +2715,7 @@ window.vipMoveTop();
   (function forceServerVipSync() {
     // מחיקת שאריות ישנות מהזיכרון המקומי אצל גולשים כדי שתמיד יקבלו מהשרת
     Object.keys(localStorage).forEach(k => {
-      if (k.toLowerCase().includes('vip') && !k.includes('limit')) {
+      if (k !== 'vip_device_uid' && k.toLowerCase().includes('vip') && !k.includes('limit')) {
         localStorage.removeItem(k);
       }
     });
