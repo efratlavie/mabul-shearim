@@ -93,7 +93,8 @@
     "code": "678354",
     "status": "active",
     "device_ids": [
-      "dev_6buxqm7qbb_1798007101035"
+      "dev_6buxqm7qbb_1798007101035",
+      "dev_080f1748404bc88d7d069ae6294ecfc3"
     ],
     "share_alerts": 0,
     "created_at": "22.12.2026",
