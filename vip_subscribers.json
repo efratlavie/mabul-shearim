@@ -106,13 +106,11 @@
     "phone": "0506852646",
     "code": "418687",
     "status": "active",
-    "device_ids": [
-      "dev_3q9dkljvoq_1797960990253",
-      "dev_42snzbk4zq_1798008133269"
-    ],
-    "share_alerts": 1,
+    "device_ids": [],
+    "share_alerts": 0,
     "created_at": "22.12.2026",
-    "expires_ts": 1800549133.012402
+    "expires_ts": 1800549133.012402,
+    "rejected_device_ids": []
   },
   {
     "id": "sub_1797955936_139",
