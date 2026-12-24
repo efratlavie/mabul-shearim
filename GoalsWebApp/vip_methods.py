@@ -1,7 +1,7 @@
 # === BLOCK 1 ===
 import os, re, json, base64, requests
 from datetime import datetime, timedelta, timezone
-from itertools import combinations, permutations
+from itertools import combinations, permutations, product
 from flask import Blueprint, jsonify, request
 
 vip_bp = Blueprint("vip_bp", __name__)
@@ -455,7 +455,10 @@ def _format_diverse_method(candidate, profile, counts, mode, amount, idx, histor
     relative_low = reserved if reserved and not designated_cold else None
     # Prefer rotating among the strongest measured pairs actually included.
     present = candidate["strong_pairs"] or candidate["pairs"]
-    if present:
+    if candidate.get("locked_pair") is not None:
+        pair = candidate["locked_pair"]
+        pair_count = candidate["pairs"][pair]
+    elif present:
         used = [old.get("featured_pair") for old in history]
         pair = min(present, key=lambda p: (used.count(p), -present[p], p))
         pair_count = present[pair]
@@ -520,6 +523,245 @@ def _build_amount_methods(mode, amount, counts, pairs, profiles, history=None, o
     return result
 
 
+# One optional pair-conditioned strategy for EVERY mode and price. It runs
+# alongside the original independent positional generator (which remains
+# intact as a fallback); no card or closing sequence is hardcoded.
+PAIR_BANK_MIN = 3
+
+
+def _read_full_counts(state, counts):
+    """Only use complete, internally consistent historical ticket counts."""
+    full = {}
+    check = [{}, {}, {}, {}]
+    for row in state.get("full_combo_counts") or []:
+        if (not isinstance(row, list) or len(row) != 5
+                or any(c not in ALL_CARDS for c in row[:4])
+                or type(row[4]) is not int or row[4] <= 0):
+            return {}
+        cards, n = tuple(row[:4]), row[4]
+        full[cards] = full.get(cards, 0) + n
+        for i, c in enumerate(cards):
+            check[i][c] = check[i].get(c, 0) + n
+    return full if full and check == counts else {}
+
+
+def _group_masks(group):
+    """Bit masks count actual historical observations, including repeats."""
+    masks = [{}, {}, {}, {}]
+    offset = 0
+    for ticket, n in group:
+        bits = ((1 << n) - 1) << offset
+        offset += n
+        for pos, c in enumerate(ticket):
+            masks[pos][c] = masks[pos].get(c, 0) | bits
+    return masks, (1 << offset) - 1
+
+
+def _conditional_pair_candidate(pair, n, mode, amount, counts, adjacent, full):
+    i, j, a, b = pair
+    matching = [(t, k) for t, k in full.items() if t[i] == a and t[j] == b]
+    if sum(k for _, k in matching) != n:
+        return None
+    conditional = [{}, {}, {}, {}]
+    for t, k in matching:
+        for pos, c in enumerate(t):
+            conditional[pos][c] = conditional[pos].get(c, 0) + k
+    free = [pos for pos in range(4) if pos not in (i, j)]
+    support_min = max(2, (n + 1) // 2)
+    allowed = [list(counts[pos]) for pos in range(4)]
+    allowed[i] = [a] + [c for c in counts[i] if c != a and counts[i][c] >= 3
+                         and adjacent.get((i, j, c, b), 0) >= support_min]
+    allowed[j] = [b] + [c for c in counts[j] if c != b and counts[j][c] >= 3
+                         and adjacent.get((i, j, a, c), 0) >= support_min]
+
+    # Preserve the earlier positional-hot principle: in every other ACTIVE
+    # row, at least one of the two leading frequency ranks must be present.
+    # Ties at the second-highest rank are not arbitrarily excluded.
+    hot = []
+    for pos in range(4):
+        ranked = sorted(counts[pos].values(), reverse=True)
+        cutoff = ranked[min(1, len(ranked) - 1)]
+        hot.append({c for c, k in counts[pos].items() if k >= cutoff})
+
+    def rank(pos, c):
+        return (-conditional[pos].get(c, 0), -counts[pos][c], ALL_CARDS.index(c))
+    # True cold cards remain optional in a non-pair row. A relative cold
+    # card must have been seen with the chosen pair and be below the leader.
+    true_cold = {(pos, c) for pos in free for c, k in counts[pos].items()
+                 if k <= COLD_MAX and k < max(counts[pos].values())}
+    relative = [(pos, c) for pos in free for c in conditional[pos]
+                if counts[pos][c] < max(counts[pos].values())]
+    rare_count = min((counts[pos][c] for pos, c in relative), default=None)
+    rare = true_cold | {p for p in relative if counts[p[0]][p[1]] == rare_count}
+
+    shapes = set(_layouts_for(mode, amount, counts))
+    if mode == "rav" and amount == 60:
+        shapes.update(s for s in permutations((4, 3, 1, 1))
+                      if all(s[pos] <= len(counts[pos]) for pos in range(4)))
+    reinforced = [(t, k) for t, k in full.items()
+                  if ((t[i] == a and t[j] != b and t[j] in allowed[j])
+                      or (t[j] == b and t[i] != a and t[i] in allowed[i]))]
+    matching_masks, all_matching = _group_masks(matching)
+    extra_masks, all_extra = _group_masks(reinforced)
+    best, best_key = None, None
+
+    for shape in sorted(shapes):
+        # Chance 3 must leave exactly one row empty, never either pair row.
+        if not shape[i] or not shape[j] or any(shape[pos] > len(allowed[pos]) for pos in range(4)):
+            continue
+        options = []
+        for pos, size in enumerate(shape):
+            anchor = a if pos == i else b if pos == j else None
+            if anchor is not None:
+                opts = [(anchor,) + rest for rest in combinations(
+                    [c for c in allowed[pos] if c != anchor], size - 1)]
+            else:
+                opts = list(combinations(sorted(allowed[pos], key=lambda c: rank(pos, c)), size))
+            row_options = []
+            for row in opts:
+                if size and pos in free and not hot[pos].intersection(row):
+                    continue
+                mm = all_matching if not size else 0
+                em = all_extra if not size else 0
+                for c in row:
+                    mm |= matching_masks[pos].get(c, 0)
+                    em |= extra_masks[pos].get(c, 0)
+                if not mm:
+                    continue
+                cold = [c for c in row[1:] if (pos, c) in rare]
+                rc = min(cold, key=lambda c: (counts[pos][c], ALL_CARDS.index(c))) if cold else None
+                row_options.append((row, mm, em,
+                                    sum(conditional[pos].get(c, 0) for c in row) if pos in free else 0,
+                                    sum(counts[pos][c] for c in row), rc))
+            if not row_options:
+                break
+            options.append(row_options)
+        if len(options) != 4:
+            continue
+        for choice in product(*options):
+            coverage = (choice[0][1] & choice[1][1] & choice[2][1] & choice[3][1]).bit_count()
+            if not coverage:
+                continue
+            extra = (choice[0][2] & choice[1][2] & choice[2][2] & choice[3][2]).bit_count()
+            marginal = sum(x[3] for x in choice)
+            total = sum(x[4] for x in choice)
+            reserve_options = [(pos, x[5]) for pos, x in enumerate(choice) if x[5] is not None]
+            reserve = min(reserve_options, key=lambda p: (counts[p[0]][p[1]], p[0], ALL_CARDS.index(p[1]))) if reserve_options else None
+            double = shape[i] == shape[j] == 1
+            # First preserve observed coverage. Then genuine reinforcement,
+            # conditional support, a cold card when possible, and the actual
+            # global positional frequency. All are historical evidence.
+            key = (-coverage, -extra, -double, -marginal, -bool(reserve), -total,
+                   shape, tuple(tuple(ALL_CARDS.index(c) for c in x[0]) for x in choice))
+            if best_key is None or key < best_key:
+                rows = [list(x[0]) for x in choice]
+                sets = tuple(frozenset(r) for r in rows)
+                present = {p: cnt for p, cnt in adjacent.items()
+                           if p[2] in sets[p[0]] and p[3] in sets[p[1]]}
+                best_key = key
+                best = {"rows": rows, "signature": sets, "shape": shape,
+                        "reserve": reserve, "actual_cold": bool(reserve and counts[reserve[0]][reserve[1]] <= COLD_MAX),
+                        "pairs": present, "strong_pairs": present, "locked_pair": pair,
+                        "conditional_coverage": coverage, "conditional_total": n,
+                        "reinforced_coverage": extra, "positional_score": total,
+                        "bankers": tuple((pos, r[0]) for pos, r in enumerate(rows) if len(r) == 1),
+                        "empty": next((pos for pos, r in enumerate(rows) if not r), None)}
+    return best
+
+
+def _conditional_methods(mode, amount, original, counts, pairs, full, history, other_history):
+    """Choose two evidence-based directions, retaining the original fallback."""
+    if not full:
+        return original
+    adjacent = _adjacent_stats(counts, pairs)
+    targets = sorted((p for p, n in adjacent.items() if n >= PAIR_BANK_MIN),
+                     key=lambda p: (-adjacent[p], -(counts[p[0]][p[2]] + counts[p[1]][p[3]]), p))
+    pool = []
+    for p in targets:
+        candidate = _conditional_pair_candidate(p, adjacent[p], mode, amount, counts, adjacent, full)
+        if candidate:
+            pool.append(candidate)
+        # Enough choices for cross-price diversity; do not spend time on
+        # weaker pairs once six legal candidates are available.
+        if len(pool) >= 6:
+            break
+    if not pool:
+        return original
+    # Only compare near-leading actual pairs, but permit similarly strong
+    # alternative positions rather than repeating one daily pair everywhere.
+    strongest = max(c["conditional_total"] for c in pool)
+    pool = [c for c in pool if c["conditional_total"] >= max(PAIR_BANK_MIN, (3 * strongest + 3) // 4)]
+    scale = max(0.1, sum(counts[0].values()) / 60.0)
+    result, signatures, chosen_pairs, chosen = [], set(), set(), []
+    def similarity(a, b):
+        overlap = sum(len(x & y) for x, y in zip(a["signature"], b["signature"]))
+        size = min(sum(a["shape"]), sum(b["shape"]))
+        return overlap / max(1, size)
+    def score(c):
+        p = c["locked_pair"]
+        d = sum(old.get("locked_pair") == p for old in history)
+        overlap = max((similarity(c, old) for old in history), default=0)
+        other = max((similarity(c, old) for old in other_history), default=0)
+        same_price = max((similarity(c, old) for old in chosen), default=0)
+        blank_repeat = c["empty"] is not None and any(c["empty"] == old["empty"] for old in chosen)
+        bankers = sum(sum(b in old["bankers"] for b in c["bankers"]) for old in history)
+        same_rows = sum(sum(bool(row) and row == old["signature"][pos] for pos, row in enumerate(c["signature"])) for old in history)
+        diversity = (3.6 * d + 3.5 * overlap + 0.6 * other + 3.0 * same_price
+                     + 0.7 * bankers + 0.55 * same_rows + 5.0 * blank_repeat)
+        # Frequency of the pair and positional cards remain central.
+        # Diversity and cold reinforcement are secondary, not invented data.
+        strength = (3.0 * c["conditional_total"] + 1.8 * c["conditional_coverage"]
+                    + 0.7 * c["reinforced_coverage"] + 0.20 * c["positional_score"]
+                    + scale * (0.7 if c["actual_cold"] else 0.25 if c["reserve"] else 0))
+        return (-strength + scale * diversity, -c["conditional_total"],
+                -c["conditional_coverage"], -c["positional_score"], p, c["shape"])
+    while len(result) < METHODS_PER_AMOUNT[amount]:
+        eligible = [c for c in pool if c["signature"] not in signatures and c["locked_pair"] not in chosen_pairs]
+        if not eligible:
+            break
+        candidate = min(eligible, key=score)
+        p = candidate["locked_pair"]
+        idx = len(result) + 1
+        double = candidate["shape"][p[0]] == candidate["shape"][p[1]] == 1
+        label = f"כיוון {'א' if idx == 1 else 'ב'}' – " + ("באנקר כפול לפי צמד חוזר" if double else "צמד חוזר עם חיזוק במיקום")
+        method = _format_diverse_method(candidate, {"name": label}, counts, mode, amount, idx, [])
+        method["pair_conditioned"] = True
+        method["double_banker"] = double
+        method["conditional_coverage"] = candidate["conditional_coverage"]
+        method["conditional_total"] = candidate["conditional_total"]
+        method["reinforced_coverage"] = candidate["reinforced_coverage"]
+        method["note"] += f" | כיסוי בפועל: {candidate['conditional_coverage']} מתוך {candidate['conditional_total']} אוטומטים עם הצמד"
+        if candidate["reinforced_coverage"]:
+            method["note"] += f" | חיזוק תואם: {candidate['reinforced_coverage']} אוטומטים נוספים"
+        result.append(method)
+        signatures.add(candidate["signature"])
+        chosen_pairs.add(p)
+        chosen.append(candidate)
+    # The original independent-hot algorithm remains intact. Use its
+    # distinct forms when conditional support cannot fill both directions.
+    for method in original:
+        if len(result) == METHODS_PER_AMOUNT[amount]:
+            break
+        sig = tuple(frozenset(method["selected_counts"][s]) for s in SUIT_KEYS)
+        if sig not in signatures:
+            result.append({**method, "id": len(result) + 1})
+            signatures.add(sig)
+    return result
+
+
+def _remember_methods(methods, history):
+    for method in methods:
+        rows = tuple(frozenset(method["selected_counts"][s]) for s in SUIT_KEYS)
+        pair = None
+        if method.get("pair_conditioned"):
+            info = list(method["daily_pair"].items())
+            pair = (SUIT_KEYS.index(info[0][0]), SUIT_KEYS.index(info[1][0]), info[0][1], info[1][1])
+        history.append({"signature": rows, "shape": tuple(map(len, rows)),
+                        "bankers": tuple((i, next(iter(r))) for i, r in enumerate(rows) if len(r) == 1),
+                        "empty": next((i for i, r in enumerate(rows) if not r), None),
+                        "locked_pair": pair})
+
+
 def build_daily_vip():
     global VIP_STATE_CACHE
     if os.path.exists(LOCAL_VIP_FILE):
@@ -536,7 +778,7 @@ def build_daily_vip():
     if not all(counts):
         # No actual automats: don't present invented historical frequencies.
         return {"updated_at": st.get("updated_at") or _il_today_str(), "rav_by_amount": {}, "c3_by_amount": {},
-                "c2_pairs": st.get("c2_pairs", []), "tickets_count": 0, "analysis_version": 7}
+                "c2_pairs": st.get("c2_pairs", []), "tickets_count": 0, "analysis_version": 9}
     profiles = _daily_profiles(counts, pairs)
     adjacent = _adjacent_stats(counts, pairs)
     rav_by_amt, c3_by_amt = {}, {}
@@ -546,10 +788,20 @@ def build_daily_vip():
     for amt in VIP_AMOUNTS:
         rav_by_amt[str(amt)] = _build_amount_methods("rav", amt, counts, pairs, profiles, rav_history, c3_history)
         c3_by_amt[str(amt)] = _build_amount_methods("c3", amt, counts, pairs, profiles, c3_history, rav_history)
+    # Add the same optional conditional strategy for EVERY amount and mode.
+    # Separate history remembers actual final methods across all prices.
+    full = _read_full_counts(st, counts)
+    final_rav_history, final_c3_history = [], []
+    if full:
+        for amt in VIP_AMOUNTS:
+            rav_by_amt[str(amt)] = _conditional_methods("rav", amt, rav_by_amt[str(amt)], counts, pairs, full, final_rav_history, final_c3_history)
+            _remember_methods(rav_by_amt[str(amt)], final_rav_history)
+            c3_by_amt[str(amt)] = _conditional_methods("c3", amt, c3_by_amt[str(amt)], counts, pairs, full, final_c3_history, final_rav_history)
+            _remember_methods(c3_by_amt[str(amt)], final_c3_history)
     return {"updated_at": st.get("updated_at") or _il_today_str(), "rav_by_amount": rav_by_amt,
             "c3_by_amount": c3_by_amt, "c2_pairs": st.get("c2_pairs", []),
             "daily_directions": [_public_profile(profile, counts, adjacent) for profile in profiles],
-            "tickets_count": st.get("tickets_count", sum(counts[0].values())), "analysis_version": 7}
+            "tickets_count": st.get("tickets_count", sum(counts[0].values())), "analysis_version": 9}
 
 from vip_subs_manager import register_vip_subs_routes
 register_vip_subs_routes(vip_bp, build_daily_vip)
