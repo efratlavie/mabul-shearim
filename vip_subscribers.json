@@ -120,7 +120,7 @@
     "share_alerts": 0,
     "created_at": "22.12.2026",
     "expires_ts": 1800563442.062396,
-    "forgot_request": "",
+    "forgot_request": "24.12.2026",
     "rejected_device_ids": [],
     "verified_rejected_device_ids": [],
     "pending_rejected_device_id": ""
