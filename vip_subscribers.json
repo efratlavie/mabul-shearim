@@ -157,14 +157,14 @@
     "phone": "0534626735",
     "code": "678354",
     "status": "active",
-    "device_ids": [
-      "dev_6buxqm7qbb_1798007101035",
-      "dev_080f1748404bc88d7d069ae6294ecfc3"
-    ],
+    "device_ids": [],
     "share_alerts": 0,
     "created_at": "22.12.2026",
     "expires_ts": 1800549749.577284,
-    "forgot_request": ""
+    "forgot_request": "",
+    "rejected_device_ids": [],
+    "verified_rejected_device_ids": [],
+    "pending_rejected_device_id": ""
   },
   {
     "id": "sub_1797957285_980",
