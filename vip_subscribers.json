@@ -3,12 +3,13 @@
     "id": "sub_1798441917_295",
     "name": "שחאדה",
     "phone": "0546667438",
-    "code": "",
-    "status": "pending",
+    "code": "685800",
+    "status": "active",
     "device_ids": [],
     "share_alerts": 0,
     "created_at": "28.12.2026",
-    "expires_ts": 0
+    "expires_ts": 1801034479.696314,
+    "forgot_request": ""
   },
   {
     "id": "sub_1798403872_643",
