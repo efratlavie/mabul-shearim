@@ -1,5 +1,16 @@
 [
   {
+    "id": "sub_1798492496_139",
+    "name": "ג׳וני שיר",
+    "phone": "0505600905",
+    "code": "",
+    "status": "pending",
+    "device_ids": [],
+    "share_alerts": 0,
+    "created_at": "28.12.2026",
+    "expires_ts": 0
+  },
+  {
     "id": "sub_1798491515_432",
     "name": "חוסאם",
     "phone": "0548826410",
