@@ -1,137 +1,77 @@
+/* VIP form presentation only. Server selections, prices and account rules remain unchanged. */
 (function () {
-  const FIXED_CARD_ORDER = ["A", "K", "Q", "J", "10", "9", "8", "7"];
-  const SUITS_META = [
-    { key: "עלה", symbol: "♠", colorClass: "black", num: 1 },
-    { key: "לב", symbol: "♥", colorClass: "red", num: 2 },
-    { key: "יהלום", symbol: "♦", colorClass: "red", num: 3 },
-    { key: "תלתן", symbol: "♣", colorClass: "black", num: 4 }
+  "use strict";
+  const CARDS = ["A", "K", "Q", "J", "10", "9", "8", "7"];
+  const SUITS = [
+    { key: "עלה", symbol: "♠", color: "black", num: 1 },
+    { key: "לב", symbol: "♥", color: "red", num: 2 },
+    { key: "יהלום", symbol: "♦", color: "red", num: 3 },
+    { key: "תלתן", symbol: "♣", color: "black", num: 4 }
   ];
-
-  const LION_SVG = `
-    <svg viewBox="0 0 140 110" xmlns="http://w3.org">
-      <defs>
-        <linearGradient id="goldCrown" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#fff4b8"/>
-          <stop offset="50%" stop-color="#e6b43b"/>
-          <stop offset="100%" stop-color="#8c5e08"/>
-        </linearGradient>
-        <linearGradient id="lionFur" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#3a3020"/>
-          <stop offset="55%" stop-color="#14110b"/>
-          <stop offset="100%" stop-color="#050403"/>
-        </linearGradient>
-      </defs>
-      <path d="M36 28 L30 10 L46 20 L56 6 L66 20 L82 10 L76 28 Z" fill="url(#goldCrown)" stroke="#fff0a6" stroke-width="1.5"/>
-      <rect x="35" y="27" width="42" height="5" rx="2" fill="url(#goldCrown)"/>
-      <path d="M25 98 C18 76, 22 44, 44 33 C62 25, 84 31, 95 45 L118 52 L114 64 L98 65 L112 76 L94 82 C85 95, 62 104, 25 98 Z"
-            fill="url(#lionFur)" stroke="#e6b43b" stroke-width="2"/>
-      <path d="M38 45 C30 58, 30 76, 40 90 M50 40 C42 56, 42 78, 52 93 M64 38 C56 54, 56 76, 65 92"
-            stroke="#c99626" stroke-width="1.6" fill="none" opacity="0.75"/>
-      <polygon points="82,47 92,49 85,53" fill="#ffd859"/>
-    </svg>`;
-
-  const CROWN_SVG = `
-    <svg class="royal-crown-icon" viewBox="0 0 32 24" xmlns="http://w3.org">
-      <path d="M3 19 L1 5 L9 12 L16 2 L23 12 L31 5 L29 19 Z" fill="#ffd859" stroke="#fff5c0" stroke-width="1.2"/>
-      <rect x="3" y="20" width="26" height="3" rx="1.5" fill="#e0a928"/>
-    </svg>`;
-
-  const LAUREL_SVG = `
-    <svg viewBox="0 0 48 48" xmlns="http://w3.org">
-      <circle cx="24" cy="24" r="20" fill="none" stroke="#d4af37" stroke-width="2.2" stroke-dasharray="4 2.5"/>
-      <path d="M12 36 C6 28, 7 15, 16 9 M36 36 C42 28, 41 15, 32 9" fill="none" stroke="#f5cf5b" stroke-width="2.5" stroke-linecap="round"/>
-    </svg>`;
+  const escapeHtml = value => String(value == null ? "" : value)
+    .replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[ch]);
 
   function parseSuitCards(val) {
     if (!val) return [];
-    if (Array.isArray(val)) return val.map(v => String(v).trim().toUpperCase()).filter(Boolean);
-    return String(val).split(",").map(v => v.trim().toUpperCase()).filter(Boolean);
+    return (Array.isArray(val) ? val : String(val).split(","))
+      .map(v => String(v).trim().toUpperCase()).filter(Boolean);
   }
 
-  function detectDynamicTitle(methodObj, mode) {
+  // Same title and price rules as the previous form renderer.
+  function detectTitle(item, mode) {
     if (mode === "c2") return "צ'אנס 2 - VIP";
     if (mode === "c3") return "צ'אנס 3 - VIP";
     if (mode === "rav") return "רב-צ'אנס - VIP";
-    const suits = methodObj.suits || {};
-    const activeSuits = SUITS_META.filter(s => parseSuitCards(suits[s.key]).length > 0).length;
-    if (activeSuits === 2) return "צ'אנס 2 - VIP";
-    if (activeSuits === 3) return "צ'אנס 3 - VIP";
-    if (String(methodObj.layout || "").includes("סדרה 1 ריקה")) return "צ'אנס 3 - VIP";
-    if (Number(methodObj.price) <= 10 && activeSuits === 4) return "צ'אנס 4 - VIP";
+    const suits = item.suits || {};
+    const active = SUITS.filter(s => parseSuitCards(suits[s.key]).length > 0).length;
+    if (active === 2) return "צ'אנס 2 - VIP";
+    if (active === 3 || String(item.layout || "").includes("סדרה 1 ריקה")) return "צ'אנס 3 - VIP";
+    if (Number(item.price) <= 10 && active === 4) return "צ'אנס 4 - VIP";
     return "רב-צ'אנס - VIP";
+  }
+
+  function renderRow(suit, values) {
+    const chosen = parseSuitCards(values);
+    const tiles = CARDS.map(card => {
+      const marked = chosen.includes(card);
+      // The check mark and contrasting color are redundant visual cues.
+      return `<div class="royal-card-cell${marked ? " selected" : ""}" aria-label="${escapeHtml(card)} — ${marked ? "מסומן" : "לא מסומן"}">
+        <span class="card-val">${card}</span>
+        <span class="card-check" aria-hidden="true">${marked ? "✓" : ""}</span>
+      </div>`;
+    }).join("");
+    return `<div class="royal-suit-row" role="group" aria-label="${suit.key}">
+      <div class="royal-row-badge" aria-hidden="true"><span class="royal-row-num">${suit.num}</span></div>
+      <div class="royal-suit-info"><div class="royal-suit-name"><span>${suit.key}</span><span class="suit-sym ${suit.color}" aria-hidden="true">${suit.symbol}</span></div></div>
+      <div class="royal-cards-grid">${tiles}</div>
+    </div>`;
   }
 
   window.renderRoyalVipTicket = function (item, opts) {
     const options = opts || {};
-    const title = options.title || detectDynamicTitle(item, options.mode);
-    const dateStr = options.date || item.updated_at || new Date().toLocaleDateString("he-IL");
-    const priceVal = item.price || (options.mode === "c2" ? 10 : "");
-    const priceStr = priceVal ? `${priceVal} ₪` : "—";
-    const suitsObj = item.suits || {};
-    const isChance3 = title.includes("צ'אנס 3");
-
-    const rowsHtml = SUITS_META.map((s) => {
-      const selectedCards = parseSuitCards(suitsObj[s.key]);
-      const isEmpty = selectedCards.length === 0;
-
-      const cardsHtml = FIXED_CARD_ORDER.map((cardLabel) => {
-        const isSel = selectedCards.includes(cardLabel);
-        return `
-          <div class="royal-card-cell ${isSel ? "selected" : ""}">
-            <span class="card-val">${cardLabel}</span>
-            <span class="card-dash"></span>
-          </div>`;
-      }).join("");
-
-      let tagHtml = "";
-      if (isEmpty) {
-        tagHtml = `<span class="royal-suit-tag empty-suit">${isChance3 ? "(ריק - צ'אנס 3)" : "(ללא סימון)"}</span>`;
-      } else if (selectedCards.length === 1) {
-        tagHtml = `<span class="royal-suit-tag">באנקר 1x</span>`;
-      } else {
-        tagHtml = `<span class="royal-suit-tag">חיזוק ${selectedCards.length}x</span>`;
-      }
-
-      return `
-        <div class="royal-suit-row">
-          <div class="royal-row-badge">
-            ${LAUREL_SVG}
-            <span class="royal-row-num">${s.num}</span>
-          </div>
-          <div class="royal-cards-grid">${cardsHtml}</div>
-          <div class="royal-suit-info">
-            <div class="royal-suit-name">
-              <span class="suit-sym ${s.colorClass}">${s.symbol}</span>
-              <span>${s.key}</span>
-            </div>
-            ${tagHtml}
-          </div>
-        </div>`;
-    }).join("");
-
-    return `
-      <div class="royal-vip-wrapper">
-        <div class="royal-vip-inner">
-          <div class="royal-vip-header">
-            <div class="royal-lion left">${LION_SVG}</div>
-            <div class="royal-title-plaque">
-              ${CROWN_SVG}
-              <span class="royal-title-text">${title}</span>
-              ${CROWN_SVG}
-            </div>
-            <div class="royal-lion right">${LION_SVG}</div>
-          </div>
-
-          <div class="royal-rows-container">
-            ${rowsHtml}
-          </div>
-
-          <div class="royal-vip-footer">
-            <div class="royal-footer-pill">מחיר שיטה: ${priceStr}</div>
-            <div class="royal-footer-pill">📅 תאריך: ${dateStr}</div>
+    const title = options.title || detectTitle(item, options.mode);
+    const date = options.date || item.updated_at || new Date().toLocaleDateString("he-IL");
+    const price = item.price !== undefined && item.price !== null && item.price !== ""
+      ? item.price : (options.mode === "c2" ? 10 : "");
+    const priceText = price === "" ? "—" : escapeHtml(price) + ' ₪';
+    const suits = item.suits || {};
+    // Always display all four positions; empty suits have no marked cards.
+    const rows = SUITS.map(s => renderRow(s, suits[s.key])).join("");
+    return `<div class="royal-vip-wrapper" dir="ltr">
+      <div class="royal-vip-inner">
+        <div class="royal-vip-header">
+          <div class="royal-title-plaque">
+            <span class="royal-crown-icon" aria-hidden="true">♛</span>
+            <span class="royal-title-text" dir="rtl">${escapeHtml(title)}</span>
           </div>
         </div>
-      </div>`;
+        <div class="royal-rows-container">${rows}</div>
+        <div class="royal-vip-footer">
+          <div class="royal-footer-pill royal-price"><span class="royal-footer-label">מחיר השיטה</span><strong dir="rtl">${priceText}</strong></div>
+          <div class="royal-footer-pill royal-date"><span class="royal-footer-label">תאריך</span><strong dir="ltr">${escapeHtml(date)}</strong></div>
+        </div>
+      </div>
+    </div>`;
   };
 
   function buildRoyalSlipNode(m, mode, dt) {
@@ -140,10 +80,94 @@
     return holder.firstElementChild;
   }
 
-  // מחבר אוטומטית לפונקציית הרינדור הקיימת באתר (שורה 1096 ב-index.html)
+  /* The existing site also has two independent DAILY EFRAT display templates.
+     Restyle only already-rendered, fully recognized read-only tickets. Do not
+     touch the editor, authentication, original data, notes, fetch or calculation.
+     Unrecognized markup is left completely unchanged. */
+  function readDailyRow(row, suit) {
+    if (row.children.length !== 2) return null;
+    const label = row.children[0], grid = row.children[1];
+    if (!label.textContent.includes(suit.key) || !label.textContent.includes(suit.symbol)) return null;
+    if (grid.children.length !== CARDS.length) return null;
+    const selected = [];
+    for (let i = 0; i < CARDS.length; i++) {
+      const el = grid.children[i];
+      if (el.tagName !== "SPAN" || el.textContent.trim() !== CARDS[i]) return null;
+      if (el.classList.contains("ms-efrat-cell")) {
+        if (el.classList.contains("on")) selected.push(CARDS[i]);
+      } else {
+        const bg = (el.style.backgroundColor || el.style.background || "").toLowerCase().replace(/\s+/g, "");
+        if (bg === "#111827" || bg === "rgb(17,24,39)") selected.push(CARDS[i]);
+        else if (bg !== "#ffffff" && bg !== "white" && bg !== "rgb(255,255,255)") return null;
+      }
+    }
+    return selected;
+  }
+
+  function upgradeDailyTicket(root) {
+    if (!root || root.querySelector(":scope > .royal-vip-wrapper")) return;
+    const children = Array.from(root.children);
+    let header = null, footer = null, title = "", date = "", price = "";
+    children.forEach(child => {
+      const items = Array.from(child.children);
+      if (items.length !== 2 || items.some(el => el.tagName !== "SPAN")) return;
+      const first = items[0].textContent.trim();
+      const second = items[1].textContent.trim();
+      const game = first.match(/^👑\s*(.+?)\s*•\s*\d+\s*צירופים$/u);
+      if (game && second.startsWith("עודכן:")) {
+        header = child;
+        title = game[1] + " - VIP";
+        date = second.replace(/^עודכן:\s*/, "");
+      }
+      const cost = first.match(/^מחיר שיטה:\s*(\d+(?:\.\d+)?)\s*₪$/u);
+      if (cost && second.startsWith("יחידה:")) {
+        footer = child;
+        price = cost[1];
+      }
+    });
+    if (!header || !footer) return;
+    const first = children.indexOf(header), last = children.indexOf(footer);
+    if (last <= first) return;
+    // Read four consecutive rows, in the original position order, immediately before the footer.
+    const rows = children.slice(last - 4, last);
+    if (rows.length !== 4 || last - 4 <= first) return;
+    const suits = {};
+    for (let i = 0; i < SUITS.length; i++) {
+      const values = readDailyRow(rows[i], SUITS[i]);
+      if (!values) return;
+      suits[SUITS[i].key] = values;
+    }
+    const holder = document.createElement("div");
+    holder.innerHTML = window.renderRoyalVipTicket({ suits, price }, { title, date: date || "—" });
+    const ticket = holder.firstElementChild;
+    if (!ticket) return;
+    // Leave the published note and editor at their original locations.
+    root.insertBefore(ticket, rows[0]);
+    rows.forEach(row => row.remove());
+    header.remove();
+    footer.remove();
+  }
+
+  function refreshDailyViews() {
+    const oldBox = document.getElementById("ms-efrat-daily-box");
+    if (oldBox) upgradeDailyTicket(oldBox);
+    const nativeHost = document.getElementById("efrat-vip-native-host");
+    if (nativeHost) upgradeDailyTicket(nativeHost.firstElementChild);
+  }
+
+  function installDailyViewObserver() {
+    const output = document.getElementById("vip-methods-output");
+    if (!output || !window.MutationObserver) return;
+    refreshDailyViews();
+    // Only watch insertion of VIP content. No polling and no network calls.
+    new MutationObserver(refreshDailyViews).observe(output, { childList: true, subtree: true });
+  }
+
+  // Preserve the original site's renderer registration order and public API.
   window.vipBuildSlipNode = buildRoyalSlipNode;
   document.addEventListener("DOMContentLoaded", function () {
     window.vipBuildSlipNode = buildRoyalSlipNode;
+    installDailyViewObserver();
   });
   setTimeout(function () {
     window.vipBuildSlipNode = buildRoyalSlipNode;
