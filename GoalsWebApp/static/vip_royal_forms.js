@@ -80,94 +80,52 @@
     return holder.firstElementChild;
   }
 
-  /* The existing site also has two independent DAILY EFRAT display templates.
-     Restyle only already-rendered, fully recognized read-only tickets. Do not
-     touch the editor, authentication, original data, notes, fetch or calculation.
-     Unrecognized markup is left completely unchanged. */
-  function readDailyRow(row, suit) {
-    if (row.children.length !== 2) return null;
-    const label = row.children[0], grid = row.children[1];
-    if (!label.textContent.includes(suit.key) || !label.textContent.includes(suit.symbol)) return null;
-    if (grid.children.length !== CARDS.length) return null;
-    const selected = [];
-    for (let i = 0; i < CARDS.length; i++) {
-      const el = grid.children[i];
-      if (el.tagName !== "SPAN" || el.textContent.trim() !== CARDS[i]) return null;
-      if (el.classList.contains("ms-efrat-cell")) {
-        if (el.classList.contains("on")) selected.push(CARDS[i]);
-      } else {
-        const bg = (el.style.backgroundColor || el.style.background || "").toLowerCase().replace(/\s+/g, "");
-        if (bg === "#111827" || bg === "rgb(17,24,39)") selected.push(CARDS[i]);
-        else if (bg !== "#ffffff" && bg !== "white" && bg !== "rgb(255,255,255)") return null;
-      }
-    }
-    return selected;
-  }
-
-  function upgradeDailyTicket(root) {
-    if (!root || root.querySelector(":scope > .royal-vip-wrapper")) return;
-    const children = Array.from(root.children);
-    let header = null, footer = null, title = "", date = "", price = "";
-    children.forEach(child => {
-      const items = Array.from(child.children);
-      if (items.length !== 2 || items.some(el => el.tagName !== "SPAN")) return;
-      const first = items[0].textContent.trim();
-      const second = items[1].textContent.trim();
-      const game = first.match(/^👑\s*(.+?)\s*•\s*\d+\s*צירופים$/u);
-      if (game && second.startsWith("עודכן:")) {
-        header = child;
-        title = game[1] + " - VIP";
-        date = second.replace(/^עודכן:\s*/, "");
-      }
-      const cost = first.match(/^מחיר שיטה:\s*(\d+(?:\.\d+)?)\s*₪$/u);
-      if (cost && second.startsWith("יחידה:")) {
-        footer = child;
-        price = cost[1];
-      }
-    });
-    if (!header || !footer) return;
-    const first = children.indexOf(header), last = children.indexOf(footer);
-    if (last <= first) return;
-    // Read four consecutive rows, in the original position order, immediately before the footer.
-    const rows = children.slice(last - 4, last);
-    if (rows.length !== 4 || last - 4 <= first) return;
-    const suits = {};
-    for (let i = 0; i < SUITS.length; i++) {
-      const values = readDailyRow(rows[i], SUITS[i]);
-      if (!values) return;
-      suits[SUITS[i].key] = values;
-    }
-    const holder = document.createElement("div");
-    holder.innerHTML = window.renderRoyalVipTicket({ suits, price }, { title, date: date || "—" });
-    const ticket = holder.firstElementChild;
-    if (!ticket) return;
-    // Leave the published note and editor at their original locations.
-    root.insertBefore(ticket, rows[0]);
-    rows.forEach(row => row.remove());
-    header.remove();
-    footer.remove();
-  }
-
-  function refreshDailyViews() {
-    const oldBox = document.getElementById("ms-efrat-daily-box");
-    if (oldBox) upgradeDailyTicket(oldBox);
-    const nativeHost = document.getElementById("efrat-vip-native-host");
-    if (nativeHost) upgradeDailyTicket(nativeHost.firstElementChild);
-  }
-
-  function installDailyViewObserver() {
+  /* Daily Efrat is retired from the VIP menu, not deleted from storage.
+     The HTML still has two legacy menu implementations. Keep their DOM nodes
+     hidden so the old sidebar observer does not recreate the extra button. */
+  function hideRetiredDailyMenu() {
     const output = document.getElementById("vip-methods-output");
-    if (!output || !window.MutationObserver) return;
-    refreshDailyViews();
-    // Only watch insertion of VIP content. No polling and no network calls.
-    new MutationObserver(refreshDailyViews).observe(output, { childList: true, subtree: true });
+    if (!output) return;
+    output.querySelectorAll(".vip-sidebar button").forEach(function (button) {
+      const name = (button.textContent || "").replace(/\s+/g, " ").trim();
+      if (button.id !== "ms-efrat-vip-tab-btn" && !name.includes("ההמלצה היומית של אפרת")) return;
+      button.hidden = true;
+      button.tabIndex = -1;
+      button.setAttribute("aria-hidden", "true");
+      button.style.setProperty("display", "none", "important");
+    });
+
+    const retiredViews = Array.from(output.querySelectorAll("#efrat-vip-native-host, #ms-efrat-daily-box"));
+    const activeRetiredView = retiredViews.some(view => !view.hidden && view.style.display !== "none");
+    retiredViews.forEach(function (view) {
+      view.hidden = true;
+      view.setAttribute("aria-hidden", "true");
+      view.style.setProperty("display", "none", "important");
+    });
+
+    // If the removed category was still selected, return to an existing tab.
+    // In all other cases keep the selected mode and amount exactly as they were.
+    const state = window.vipState;
+    if (state && (state.type === "efrat" || activeRetiredView) && typeof window.vipRender === "function") {
+      if (state.type === "efrat") state.type = "rav";
+      window.vipRender();
+    }
+  }
+
+  function installRetiredDailyMenuGuard() {
+    const output = document.getElementById("vip-methods-output");
+    if (!output) return;
+    hideRetiredDailyMenu();
+    if (window.MutationObserver) {
+      new MutationObserver(hideRetiredDailyMenu).observe(output, { childList: true, subtree: true });
+    }
   }
 
   // Preserve the original site's renderer registration order and public API.
   window.vipBuildSlipNode = buildRoyalSlipNode;
   document.addEventListener("DOMContentLoaded", function () {
     window.vipBuildSlipNode = buildRoyalSlipNode;
-    installDailyViewObserver();
+    installRetiredDailyMenuGuard();
   });
   setTimeout(function () {
     window.vipBuildSlipNode = buildRoyalSlipNode;
