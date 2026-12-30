@@ -1,5 +1,16 @@
 [
   {
+    "id": "sub_1798657264_322",
+    "name": "יוחאי",
+    "phone": "0504383837",
+    "code": "",
+    "status": "pending",
+    "device_ids": [],
+    "share_alerts": 0,
+    "created_at": "30.12.2026",
+    "expires_ts": 0
+  },
+  {
     "id": "sub_1798636643_638",
     "name": "שלום",
     "phone": "0533056631",
