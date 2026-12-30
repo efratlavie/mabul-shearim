@@ -41,7 +41,7 @@ def _gh_push_stats(snapshot):
         r_get = requests.get(url, headers=hdrs, timeout=6)
         if r_get.status_code == 200:
             sha = r_get.json().get("sha")
-        body = {"message": "Update persistent app stats", "content": base64.b64encode(json.dumps(snapshot, ensure_ascii=False, indent=2).encode("utf-8")).decode("ascii")}
+        body = {"message": "Update persistent app stats [skip render]", "content": base64.b64encode(json.dumps(snapshot, ensure_ascii=False, indent=2).encode("utf-8")).decode("ascii")}
         if sha:
             body["sha"] = sha
         requests.put(url, headers=hdrs, json=body, timeout=8)
