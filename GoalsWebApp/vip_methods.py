@@ -1,5 +1,8 @@
 # === BLOCK 1 ===
 import os, re, json, base64, requests
+import threading, tempfile
+from functools import lru_cache
+from zoneinfo import ZoneInfo
 from datetime import datetime, timedelta, timezone
 from itertools import combinations, permutations, product
 from flask import Blueprint, jsonify, request
@@ -21,8 +24,15 @@ METHODS_PER_AMOUNT = {30: 2, 45: 2, 60: 2, 120: 2}
 SUIT_KEYS = ["עלה", "לב", "יהלום", "תלתן"]
 ALL_CARDS = ["10", "Q", "A", "K", "9", "7", "8", "J"]
 
+def _il_now():
+    try:
+        return datetime.now(ZoneInfo("Asia/Jerusalem"))
+    except Exception:
+        return datetime.now(timezone(timedelta(hours=2)))
+
+
 def _il_today_str():
-    return (datetime.now(timezone.utc) + timedelta(hours=2)).strftime("%d.%m.%Y")
+    return _il_now().strftime("%d.%m.%Y")
 
 def _default_vip_state():
     return {
@@ -53,7 +63,16 @@ def _gh_load(path):
     try:
         r = requests.get(_gh_api_url(path), headers={"Authorization": f"Bearer {GITHUB_TOKEN}", "Accept": "application/vnd.github+json"}, timeout=6)
         if r.status_code == 200:
-            return json.loads(base64.b64decode(r.json().get("content", "")).decode("utf-8", errors="ignore"))
+            body = r.json()
+            content = body.get("content", "")
+            if content:
+                return json.loads(base64.b64decode(content).decode("utf-8"))
+            # GitHub may omit inline base64 for a large history file.
+            # Use the same authenticated contents endpoint, not a public link.
+            if path == GITHUB_VIP_PATH:
+                raw = requests.get(_gh_api_url(path), headers={"Authorization": f"Bearer {GITHUB_TOKEN}", "Accept": "application/vnd.github.raw+json"}, timeout=10)
+                if raw.status_code == 200:
+                    return raw.json()
     except Exception:
         pass
     return None
@@ -68,7 +87,8 @@ def _gh_save(path, obj, msg):
         r_get = requests.get(url, headers=hdrs, timeout=6)
         if r_get.status_code == 200:
             sha = r_get.json().get("sha")
-        body = {"message": msg, "content": base64.b64encode(json.dumps(obj, ensure_ascii=False, indent=2).encode("utf-8")).decode("ascii")}
+        serialized = json.dumps(obj, ensure_ascii=False, separators=(",", ":")) if path == GITHUB_VIP_PATH else json.dumps(obj, ensure_ascii=False, indent=2)
+        body = {"message": msg, "content": base64.b64encode(serialized.encode("utf-8")).decode("ascii")}
         if sha:
             body["sha"] = sha
         return requests.put(url, headers=hdrs, json=body, timeout=8).status_code in (200, 201)
@@ -305,17 +325,16 @@ def _method_cost(shape):
 
 
 def _layouts_for(mode, amount, counts):
-    base = RAV_SHAPES[amount] if mode == "rav" else C3_SHAPES[amount] + (0,)
-    options = {
-        shape for shape in permutations(base)
-        if all(0 <= size <= MAX_CARDS_PER_ROW and size <= len(counts[i]) for i, size in enumerate(shape))
-        and _method_cost(shape) == amount
-        and sum(size > 0 for size in shape) == (4 if mode == "rav" else 3)
-    }
+    # Compare every legal row-count layout for the exact price, not just
+    # a single predefined shape. Keep the original maximum and empty-row rule.
+    sizes = range(1, MAX_CARDS_PER_ROW + 1) if mode == "rav" else range(MAX_CARDS_PER_ROW + 1)
+    options = {shape for shape in product(sizes, repeat=4)
+               if all(size <= len(counts[i]) for i, size in enumerate(shape))
+               and _method_cost(shape) == amount
+               and sum(size > 0 for size in shape) == (4 if mode == "rav" else 3)}
     if mode == "c3" and C3_FIXED_EMPTY_SUIT is not None:
         options = {shape for shape in options if shape[C3_FIXED_EMPTY_SUIT] == 0}
     return sorted(options)
-
 
 def _candidate_rows(shape, counts, adjacent, profile):
     """Generate legal, position-preserving options with cold reinforcement.
@@ -569,9 +588,9 @@ def _conditional_pair_candidate(pair, n, mode, amount, counts, adjacent, full):
     free = [pos for pos in range(4) if pos not in (i, j)]
     support_min = max(2, (n + 1) // 2)
     allowed = [list(counts[pos]) for pos in range(4)]
-    allowed[i] = [a] + [c for c in counts[i] if c != a and counts[i][c] >= 3
+    allowed[i] = [a] + [c for c in ALL_CARDS if c != a and counts[i].get(c, 0) >= 3
                          and adjacent.get((i, j, c, b), 0) >= support_min]
-    allowed[j] = [b] + [c for c in counts[j] if c != b and counts[j][c] >= 3
+    allowed[j] = [b] + [c for c in ALL_CARDS if c != b and counts[j].get(c, 0) >= 3
                          and adjacent.get((i, j, a, c), 0) >= support_min]
 
     # Preserve the earlier positional-hot principle: in every other ACTIVE
@@ -762,46 +781,324 @@ def _remember_methods(methods, history):
                         "locked_pair": pair})
 
 
-def build_daily_vip():
+# === Rank legal candidate forms using observed AUTOMAT evidence only ===
+ANALYSIS_VERSION = 10
+
+
+def _method_signature(method):
+    return tuple(frozenset(method["selected_counts"][s]) for s in SUIT_KEYS)
+
+
+def _method_evidence(method, counts, adjacent, full):
+    """Descriptive fit to the supplied automats, not draw prediction."""
+    rows = _method_signature(method)
+    active = [i for i, row in enumerate(rows) if row]
+    total = sum(counts[0].values())
+    mass = sum(sum(counts[i][c] for c in rows[i]) / sum(counts[i].values())
+               for i in active) / len(active)
+    lead = sum(max(counts[i][c] for c in rows[i]) / max(counts[i].values())
+               for i in active) / len(active)
+    singles = [i for i in active if len(rows[i]) == 1]
+    anchor = (sum(counts[i][next(iter(rows[i]))] / max(counts[i].values()) for i in singles)
+              / len(singles)) if singles else lead
+    hits = {t: n for t, n in full.items() if all(not row or t[i] in row for i, row in enumerate(rows))}
+    covered = sum(hits.values())
+    pair_options = [(p, n, sum(k for t, k in hits.items() if t[p[0]] == p[2] and t[p[1]] == p[3]))
+                    for p, n in adjacent.items() if p[2] in rows[p[0]] and p[3] in rows[p[1]]]
+    pair, repeated, supported = min(pair_options, key=lambda x: (-x[1], -x[2], x[0])) if pair_options else (None, 0, 0)
+    # Cold means a real 1–2 count and never a forced rare banker.
+    cold = any(len(rows[i]) > 1 and c in rows[i] and 1 <= counts[i][c] <= COLD_MAX
+               and counts[i][c] < max(counts[i].values())
+               for i in active for c in rows[i])
+    return {
+        "position": .60 * mass + .30 * lead + .10 * anchor,
+        "position_mass": mass, "leading_support": lead, "singleton_support": anchor,
+        "pair": pair, "pair_count": repeated, "pair_coverage": supported,
+        "pair_strength": (.72 * repeated + .28 * supported) / max(1, total),
+        "coverage": covered, "unique_coverage": len(hits), "total": total,
+        "cold": bool(cold)
+    }
+
+
+def _candidate_methods_for_ranking(mode, amount, counts, pairs, full, profiles, original):
+    """Retain the original hot/cold candidate builders; compare several legal options."""
+    pool = list(original)
+    adjacent = _adjacent_stats(counts, pairs)
+    scale = max(.1, sum(counts[0].values()) / 60.0)
+    shapes = _layouts_for(mode, amount, counts)
+    # Two additional independent candidates per direction, without the
+    # cross-price diversity penalty. This gives the strongest local form a
+    # fair chance while preserving the original positional/cold constraints.
+    for profile in profiles:
+        candidates = [c for shape in shapes for c in _candidate_rows(shape, counts, adjacent, profile)]
+        chosen = []
+        for _ in range(2):
+            c = _select_diverse_candidate(candidates, chosen, [], chosen, scale)
+            if c is None:
+                break
+            pool.append(_format_diverse_method(c, profile, counts, mode, amount, 1, chosen))
+            chosen.append(c)
+    # Evaluate real, adjacent pairs with their original conditioning and
+    # reinforcement constraints. No hard-coded letters or positions.
+    if full:
+        targets = sorted((p for p, n in adjacent.items() if n >= PAIR_BANK_MIN),
+                         key=lambda p: (-adjacent[p], -(counts[p[0]][p[2]] + counts[p[1]][p[3]]), p))
+        valid = 0
+        for p in targets:
+            c = _conditional_pair_candidate(p, adjacent[p], mode, amount, counts, adjacent, full)
+            if c is None:
+                continue
+            double = c["shape"][p[0]] == c["shape"][p[1]] == 1
+            label = "צמד חוזר מדויק" + (" — באנקר כפול" if double else " — חיזוק לפי המיקום")
+            m = _format_diverse_method(c, {"name": label}, counts, mode, amount, 1, [])
+            m.update(pair_conditioned=True, double_banker=double,
+                     conditional_coverage=c["conditional_coverage"],
+                     conditional_total=c["conditional_total"],
+                     reinforced_coverage=c["reinforced_coverage"])
+            m["note"] += f" | כיסוי בפועל: {c['conditional_coverage']} מתוך {c['conditional_total']} אוטומטים עם הצמד"
+            if c["reinforced_coverage"]:
+                m["note"] += f" | חיזוק תואם: {c['reinforced_coverage']} אוטומטים נוספים"
+            pool.append(m)
+            valid += 1
+            # Keep runtime bounded; consider the strongest eight actual pair
+            # candidates per type and price, rather than an unrestricted search.
+            if valid >= 8:
+                break
+    # Same card sets are one method, regardless of the generation path.
+    distinct = {}
+    for m in pool:
+        sig = _method_signature(m)
+        if sig not in distinct or (m.get("pair_conditioned") and not distinct[sig].get("pair_conditioned")):
+            distinct[sig] = m
+    return list(distinct.values())
+
+
+def _rank_amount_methods(mode, amount, counts, pairs, full, profiles, original, primary_history):
+    candidates = _candidate_methods_for_ranking(mode, amount, counts, pairs, full, profiles, original)
+    if not candidates:
+        return []
+    adjacent = _adjacent_stats(counts, pairs)
+    evidence = [(m, _method_evidence(m, counts, adjacent, full)) for m in candidates]
+    # Normalize within this amount and mode only. The largest weighting is
+    # position-specific frequency, then real pair evidence and actual coverage.
+    # Missing historical full-ticket evidence is not treated as zero probability.
+    weights = {"position": .48, "pair_strength": .26, "coverage": .22, "cold": .04}
+    maxima = {field: max(e[field] for _, e in evidence) for field in weights}
+    enabled = {k: v for k, v in weights.items() if maxima[k] > 0 and (k != "coverage" or full)}
+    weight_total = sum(enabled.values())
+    for _, e in evidence:
+        e["score"] = sum(w * e[field] / maxima[field] for field, w in enabled.items()) / weight_total
+    def overlap(a, b):
+        # Jaccard similarity on complete position-labeled card sets.
+        inter = sum(len(x & y) for x, y in zip(a, b))
+        union = sum(len(x | y) for x, y in zip(a, b))
+        return inter / max(1, union)
+    def stable_key(entry):
+        m, e = entry
+        sig = _method_signature(m)
+        # Cross-price variety is only a tie-break; never replace a stronger
+        # main method solely to force a different daily direction.
+        used_pair = sum(e["pair"] is not None and e["pair"] == old["pair"] for old in primary_history)
+        similarity = max((overlap(sig, old["signature"]) for old in primary_history), default=0)
+        return (-round(e["score"], 12), -e["position"], -e["pair_count"],
+                -e["coverage"], used_pair, similarity,
+                tuple(tuple(sorted(row)) for row in sig))
+    best = min(evidence, key=stable_key)
+    best_sig = _method_signature(best[0])
+    primary_history.append({"signature": best_sig, "pair": best[1]["pair"]})
+    alternatives = [entry for entry in evidence if _method_signature(entry[0]) != best_sig]
+    # Seek a genuinely different direction while preserving evidence: different
+    # featured pair AND actual selections preferred. If there is no different
+    # pair, prefer differing row selections and never duplicate the first form.
+    def alt_key(entry):
+        m, e = entry
+        sig = _method_signature(m)
+        sim = overlap(best_sig, sig)
+        changed = sum(a != b for a, b in zip(best_sig, sig))
+        different_pair = bool(e["pair"] and e["pair"] != best[1]["pair"])
+        # A substantially distinct method takes priority only among candidates
+        # within 15 percentage points of the best descriptive score.
+        tier = (0 if different_pair and changed >= 2 and sim <= .75 else
+                1 if changed >= 2 and sim <= .80 else 2 if different_pair else 3)
+        return tier, -e["score"], sim, stable_key(entry)
+    close = [entry for entry in alternatives if entry[1]["score"] >= best[1]["score"] - .15]
+    alt = min(close or alternatives, key=alt_key) if alternatives else None
+    ordered = [best] + ([alt] if alt else [])
+    result = []
+    for idx, (m, e) in enumerate(ordered, 1):
+        label = "השיטה החמה" if idx == 1 else "השיטה המשלימה"
+        detail = {"fit_score": round(e["score"] * 100, 4), "candidate_count": len(evidence),
+                  "covered_automats": e["coverage"] if full else None,
+                  "unique_automats_covered": e["unique_coverage"] if full else None,
+                  "total_automats": e["total"], "position_support": round(e["position"], 6),
+                  "measured_pair_count": e["pair_count"], "measured_pair_coverage": e["pair_coverage"] if full else None,
+                  "measured_pair": {} if e["pair"] is None else {SUIT_KEYS[e["pair"][0]]: e["pair"][2], SUIT_KEYS[e["pair"][1]]: e["pair"][3]},
+                  "cold_present": e["cold"], "score_type": "descriptive_automat_fit"}
+        result.append({**m, "id": idx, "display_role": "hot" if idx == 1 else "complementary",
+                       "display_label": label, "ranking": detail})
+    return result
+
+
+def _build_vip_from_state(st):
+    """Pure build. Published snapshots are produced by the admin update only."""
+    counts = _normalize_counts(st)
+    pairs = _read_pair_stats(st)
+    if not all(counts):
+        return {"updated_at": st.get("updated_at") or _il_today_str(), "rav_by_amount": {}, "c3_by_amount": {},
+                "c2_pairs": st.get("c2_pairs", []), "tickets_count": 0, "analysis_version": ANALYSIS_VERSION}
+    profiles = _daily_profiles(counts, pairs)
+    adjacent = _adjacent_stats(counts, pairs)
+    full = _read_full_counts(st, counts)
+    maps = {"rav": {}, "c3": {}}
+    old_histories = {"rav": [], "c3": []}
+    primary_histories = {"rav": [], "c3": []}
+    for amount in VIP_AMOUNTS:
+        for mode, other in (("rav", "c3"), ("c3", "rav")):
+            original = _build_amount_methods(mode, amount, counts, pairs, profiles, old_histories[mode], old_histories[other])
+            maps[mode][str(amount)] = _rank_amount_methods(mode, amount, counts, pairs, full, profiles,
+                                                          original, primary_histories[mode])
+    return {"updated_at": st.get("updated_at") or _il_today_str(),
+            "rav_by_amount": maps["rav"], "c3_by_amount": maps["c3"], "c2_pairs": st.get("c2_pairs", []),
+            "daily_directions": [_public_profile(profile, counts, adjacent) for profile in profiles],
+            "tickets_count": st.get("tickets_count", sum(counts[0].values())),
+            "analysis_version": ANALYSIS_VERSION}
+
+
+def _archive_snapshot(data, published_at):
+    """Store the actual displayed order, card selections, price, date and mode.
+    No subscriber data, no prediction score, no recomputation of old slips."""
+    def compact(item, pair=False):
+        obj = {"suits": {s: item.get("suits", {}).get(s, "") for s in SUIT_KEYS}}
+        if "price" in item:
+            obj["price"] = item["price"]
+        elif pair:
+            obj["price"] = 10  # Actual existing renderer's default for direct pairs.
+        return obj
+    return {"updated_at": data["updated_at"], "published_at": published_at,
+            "rav_by_amount": {amount: [compact(m) for m in methods] for amount, methods in data["rav_by_amount"].items()},
+            "c3_by_amount": {amount: [compact(m) for m in methods] for amount, methods in data["c3_by_amount"].items()},
+            "c2_pairs": [compact(m, pair=True) for m in data["c2_pairs"]]}
+
+
+def _archive_from_state(st):
+    archive = st.get("vip_archive")
+    return archive if isinstance(archive, list) else []
+
+
+def _merge_archives(*archives):
+    """Preserve revisions. Deduplicate the same stored publication, not its date."""
+    entries = {}
+    for archive in archives:
+        for entry in archive:
+            if not isinstance(entry, dict) or not entry.get("published_at") or not entry.get("updated_at"):
+                continue
+            key = json.dumps(entry, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+            entries[key] = entry
+    return sorted(entries.values(), key=lambda entry: entry["published_at"])
+
+
+def _append_publication(archive, data, published_at):
+    snapshot = _archive_snapshot(data, published_at)
+    same_day = [entry for entry in archive if entry["updated_at"] == data["updated_at"]]
+    if same_day:
+        previous = {k: v for k, v in same_day[-1].items() if k != "published_at"}
+        # No duplicate revision if the displayed forms did not change.
+        if previous == {k: v for k, v in snapshot.items() if k != "published_at"}:
+            return list(archive)
+    return _merge_archives(archive, [snapshot])
+
+
+def _archive_repo_is_private():
+    # Explicit archived paid forms must not be copied into a public repository.
+    # An unreachable or unrecognized visibility is treated as unverified.
+    try:
+        response = requests.get(f"https://api.github.com/repos/{GITHUB_REPO}",
+                                headers={"Authorization": f"Bearer {GITHUB_TOKEN}", "Accept": "application/vnd.github+json"},
+                                timeout=8)
+        return response.status_code == 200 and response.json().get("private") is True
+    except Exception:
+        return False
+
+
+def _read_cloud_for_publish():
+    """Read exact durable state + revision, or explicitly report unavailable."""
+    url = _gh_api_url(GITHUB_VIP_PATH)
+    headers = {"Authorization": f"Bearer {GITHUB_TOKEN}", "Accept": "application/vnd.github+json"}
+    try:
+        r = requests.get(url, headers=headers, timeout=10)
+        if r.status_code == 404:
+            return {}, None, True
+        if r.status_code != 200:
+            return None, None, False
+        metadata = r.json()
+        sha = metadata.get("sha")
+        if not sha:
+            return None, None, False
+        if metadata.get("content"):
+            state = json.loads(base64.b64decode(metadata["content"]).decode("utf-8"))
+        else:
+            raw = requests.get(url, headers={**headers, "Accept": "application/vnd.github.raw+json"}, timeout=12)
+            if raw.status_code != 200:
+                return None, None, False
+            state = raw.json()
+        return (state, sha, True) if isinstance(state, dict) else (None, None, False)
+    except Exception:
+        return None, None, False
+
+
+def _save_cloud_publication(state, expected_sha):
+    """One commit; conflict means the caller must not replace unseen history."""
+    headers = {"Authorization": f"Bearer {GITHUB_TOKEN}", "Accept": "application/vnd.github+json"}
+    body = {"message": f"Update daily VIP ({state['updated_at']})",
+            "content": base64.b64encode(json.dumps(state, ensure_ascii=False, separators=(",", ":")).encode("utf-8")).decode("ascii")}
+    if expected_sha:
+        body["sha"] = expected_sha
+    try:
+        r = requests.put(_gh_api_url(GITHUB_VIP_PATH), headers=headers, json=body, timeout=12)
+        return r.status_code in (200, 201)
+    except Exception:
+        return False
+
+
+def _state_revision(st):
+    archived = _archive_from_state(st)
+    return max(str(st.get("published_at") or ""), max((entry.get("published_at", "") for entry in archived if isinstance(entry, dict)), default=""))
+
+
+@lru_cache(maxsize=3)
+def _build_legacy_cached(serialized):
+    # Only relevant for the first login before the next admin publication.
+    return _build_vip_from_state(json.loads(serialized))
+
+
+def _state_for_read():
     global VIP_STATE_CACHE
     if os.path.exists(LOCAL_VIP_FILE):
         try:
             with open(LOCAL_VIP_FILE, "r", encoding="utf-8") as f:
                 disk_data = json.load(f)
-                if isinstance(disk_data, dict) and disk_data.get("directions"):
+                if (isinstance(disk_data, dict) and disk_data.get("directions")
+                        and _state_revision(disk_data) >= _state_revision(VIP_STATE_CACHE)):
                     VIP_STATE_CACHE = disk_data
         except Exception:
             pass
-    st = VIP_STATE_CACHE
-    counts = _normalize_counts(st)
-    pairs = _read_pair_stats(st)
-    if not all(counts):
-        # No actual automats: don't present invented historical frequencies.
-        return {"updated_at": st.get("updated_at") or _il_today_str(), "rav_by_amount": {}, "c3_by_amount": {},
-                "c2_pairs": st.get("c2_pairs", []), "tickets_count": 0, "analysis_version": 9}
-    profiles = _daily_profiles(counts, pairs)
-    adjacent = _adjacent_stats(counts, pairs)
-    rav_by_amt, c3_by_amt = {}, {}
-    # Remember forms across prices (separate type histories plus cross-type
-    # comparison), rebuilt deterministically from the current daily data.
-    rav_history, c3_history = [], []
-    for amt in VIP_AMOUNTS:
-        rav_by_amt[str(amt)] = _build_amount_methods("rav", amt, counts, pairs, profiles, rav_history, c3_history)
-        c3_by_amt[str(amt)] = _build_amount_methods("c3", amt, counts, pairs, profiles, c3_history, rav_history)
-    # Add the same optional conditional strategy for EVERY amount and mode.
-    # Separate history remembers actual final methods across all prices.
-    full = _read_full_counts(st, counts)
-    final_rav_history, final_c3_history = [], []
-    if full:
-        for amt in VIP_AMOUNTS:
-            rav_by_amt[str(amt)] = _conditional_methods("rav", amt, rav_by_amt[str(amt)], counts, pairs, full, final_rav_history, final_c3_history)
-            _remember_methods(rav_by_amt[str(amt)], final_rav_history)
-            c3_by_amt[str(amt)] = _conditional_methods("c3", amt, c3_by_amt[str(amt)], counts, pairs, full, final_c3_history, final_rav_history)
-            _remember_methods(c3_by_amt[str(amt)], final_c3_history)
-    return {"updated_at": st.get("updated_at") or _il_today_str(), "rav_by_amount": rav_by_amt,
-            "c3_by_amount": c3_by_amt, "c2_pairs": st.get("c2_pairs", []),
-            "daily_directions": [_public_profile(profile, counts, adjacent) for profile in profiles],
-            "tickets_count": st.get("tickets_count", sum(counts[0].values())), "analysis_version": 9}
+    return VIP_STATE_CACHE
+
+
+def build_daily_vip():
+    st = _state_for_read()
+    saved = st.get("published_vip")
+    # Once published, return the exact fixed forms, even after a code upgrade.
+    if isinstance(saved, dict) and saved.get("updated_at") == st.get("updated_at") and "rav_by_amount" in saved:
+        data = dict(saved)
+    else:
+        legacy_state = {k: v for k, v in st.items() if k not in ("vip_archive", "published_vip")}
+        data = dict(_build_legacy_cached(json.dumps(legacy_state, ensure_ascii=False, sort_keys=True, separators=(",", ":"))))
+    data["vip_archive"] = _archive_from_state(st)
+    data["archive_storage"] = st.get("archive_storage", "pending" if GITHUB_TOKEN else "local")
+    # Always served through the existing VIP-authenticated endpoint.
+    return data
+
 
 from vip_subs_manager import register_vip_subs_routes
 register_vip_subs_routes(vip_bp, build_daily_vip)
@@ -812,6 +1109,8 @@ def verify_admin_code():
     if str(payload.get("admin_code", "")).strip() != VIP_ADMIN_CODE:
         return jsonify({"ok": False, "error": "קוד גישה שגוי"}), 403
     return jsonify({"ok": True})
+
+VIP_PUBLISH_LOCK = threading.RLock()
 
 @vip_bp.route("/api/vip-admin-update", methods=["POST"])
 def admin_update_vip():
@@ -825,13 +1124,67 @@ def admin_update_vip():
         return jsonify({"ok": False, "error": str(exc)}), 400
     if len(tickets) < 2:
         return jsonify({"ok": False, "error": "יש להזין לפחות 2 צירופים של 4 קלפים (לדוגמה: 1010JQ - QK810)"}), 400
-    new_state = analyze_tickets_to_vip(tickets)
-    VIP_STATE_CACHE = new_state
-    try:
-        with open(LOCAL_VIP_FILE, "w", encoding="utf-8") as f:
-            json.dump(new_state, f, ensure_ascii=False, indent=2)
-    except Exception:
-        pass
-    saved_gh = _gh_save(GITHUB_VIP_PATH, new_state, f"Update daily VIP ({new_state['updated_at']})")
-    return jsonify({"ok": True, "updated_at": new_state["updated_at"], "parsed_count": len(tickets), "saved_cloud": saved_gh, "amounts": VIP_AMOUNTS, "data": build_daily_vip()})
-    
+    with VIP_PUBLISH_LOCK:
+        previous = _state_for_read()
+        # Retrieve persisted history before writing to prevent a redeploy or a
+        # different worker from dropping prior publications.
+        cloud_state, cloud_sha, cloud_ok = _read_cloud_for_publish() if GITHUB_TOKEN else ({}, None, True)
+        if not cloud_ok:
+            return jsonify({"ok": False, "error": "לא ניתן לקרוא את הארכיון השמור. לא בוצע עדכון כדי למנוע אובדן שיטות ישנות. נסי שוב."}), 503
+        archive = _merge_archives(_archive_from_state(previous), _archive_from_state(cloud_state))
+        # Never recreate dates whose exact original published forms are unknown.
+        new_state = analyze_tickets_to_vip(tickets)
+        now = _il_now()
+        new_state["updated_at"] = now.strftime("%d.%m.%Y")
+        # Build once, before saving. The original validated data is kept,
+        # alongside the exact ranked presentation and compact archive.
+        daily = _build_vip_from_state(new_state)
+        new_state["published_vip"] = daily
+        new_state["published_at"] = now.astimezone(timezone.utc).isoformat(timespec="microseconds")
+        new_state["vip_archive"] = _append_publication(archive, daily, new_state["published_at"])
+        private_cloud = bool(GITHUB_TOKEN and _archive_repo_is_private())
+        new_state["archive_storage"] = "cloud" if private_cloud else "local"
+        if GITHUB_TOKEN and not private_cloud and _archive_from_state(cloud_state):
+            # Never overwrite an existing durable history with an incomplete
+            # public/unverified publication. Restore private visibility first.
+            return jsonify({"ok": False, "error": "לא ניתן לאמת שהמאגר פרטי. הארכיון הקיים נשמר ללא שינוי. בדקי את פרטיות המאגר ונסי שוב."}), 503
+        # One GitHub write per explicit publish, using the existing daily file.
+        # On a public/unverified repo retain the pre-existing raw-state workflow
+        # but never upload the new exact published snapshots or archive there.
+        durable_state = new_state if private_cloud else {
+            k: v for k, v in new_state.items() if k not in ("published_vip", "vip_archive")
+        }
+        saved_gh = _save_cloud_publication(durable_state, cloud_sha) if GITHUB_TOKEN else False
+        if GITHUB_TOKEN and not saved_gh:
+            # A conflict or connection failure must not erase or replace
+            # published history. The current live data remains as it was.
+            return jsonify({"ok": False, "error": "השמירה בענן לא הושלמה. השיטות הקודמות נשמרו; נסי לעדכן שוב."}), 503
+        # Local atomic write avoids partially written data during simultaneous reads.
+        saved_local = False
+        tmp = None
+        try:
+            directory = os.path.dirname(os.path.abspath(LOCAL_VIP_FILE))
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=directory, delete=False) as f:
+                tmp = f.name
+                json.dump(new_state, f, ensure_ascii=False, separators=(",", ":"))
+            os.replace(tmp, LOCAL_VIP_FILE)
+            saved_local = True
+        except Exception:
+            if tmp and os.path.exists(tmp):
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+        if not saved_local and not (saved_gh and private_cloud):
+            error = ("נתוני האוטומטים נשמרו, אך לא ניתן לשמור את הארכיון המקומי. בדקי את האחסון לפני עדכון נוסף."
+                     if saved_gh else "השמירה נכשלה. הטפסים הקודמים נשמרו; נסי שוב.")
+            return jsonify({"ok": False, "error": error}), 503
+        VIP_STATE_CACHE = new_state
+        response_data = dict(daily)
+        response_data["vip_archive"] = new_state["vip_archive"]
+        # Existing UI can show a warning instead of silently promising
+        # persistent history when GitHub storage could not be reached.
+        response_data["archive_cloud_saved"] = bool(saved_gh and private_cloud)
+        response_data["archive_storage"] = new_state["archive_storage"]
+        return jsonify({"ok": True, "updated_at": new_state["updated_at"], "parsed_count": len(tickets),
+                        "saved_cloud": saved_gh, "amounts": VIP_AMOUNTS, "data": response_data})
