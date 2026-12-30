@@ -30,20 +30,16 @@
     return "רב-צ'אנס - VIP";
   }
 
+  // Compact VIP cards: same four suit positions, only the server-selected ranks.
+  // Inline styles are limited to this renderer so no shared CSS/HTML edit is needed.
   function renderRow(suit, values) {
     const chosen = parseSuitCards(values);
-    const tiles = CARDS.map(card => {
-      const marked = chosen.includes(card);
-      // The check mark and contrasting color are redundant visual cues.
-      return `<div class="royal-card-cell${marked ? " selected" : ""}" aria-label="${escapeHtml(card)} — ${marked ? "מסומן" : "לא מסומן"}">
-        <span class="card-val">${card}</span>
-        <span class="card-check" aria-hidden="true">${marked ? "✓" : ""}</span>
-      </div>`;
-    }).join("");
-    return `<div class="royal-suit-row" role="group" aria-label="${suit.key}">
-      <div class="royal-row-badge" aria-hidden="true"><span class="royal-row-num">${suit.num}</span></div>
-      <div class="royal-suit-info"><div class="royal-suit-name"><span>${suit.key}</span><span class="suit-sym ${suit.color}" aria-hidden="true">${suit.symbol}</span></div></div>
-      <div class="royal-cards-grid">${tiles}</div>
+    const tiles = CARDS.filter(card => chosen.includes(card)).map(card =>
+      `<span class="vip-compact-rank" style="display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:29px;padding:0 5px;border:1px solid #bf9b42;border-radius:7px;background:#11151d;color:#f7d66b;font-size:16px;font-weight:900;line-height:1;box-shadow:0 1px 2px rgba(0,0,0,.16);">${card}</span>`
+    ).join("");
+    return `<div class="vip-compact-row" role="group" aria-label="${suit.key}" style="display:flex;direction:rtl;align-items:center;justify-content:space-between;gap:6px;min-width:0;min-height:41px;padding:5px 8px;border-radius:10px;background:#f7f8fa;color:#141821;text-shadow:none;">
+      <span class="vip-compact-suit" style="flex:0 0 auto;white-space:nowrap;font-size:15px;font-weight:900;color:${suit.color === "red" ? "#bf1526" : "#141821"};"><span aria-hidden="true">${suit.symbol}</span> ${suit.key}</span>
+      <div class="vip-compact-ranks" dir="ltr" style="display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:4px;min-width:0;">${tiles || '<span class="vip-compact-empty" dir="rtl" style="font-size:13px;color:#666b74;font-weight:700;">לא לסמן</span>'}</div>
     </div>`;
   }
 
@@ -54,23 +50,18 @@
     const price = item.price !== undefined && item.price !== null && item.price !== ""
       ? item.price : (options.mode === "c2" ? 10 : "");
     const priceText = price === "" ? "—" : escapeHtml(price) + ' ₪';
+    const role = item.display_role;
+    const label = options.mode === "c2" ? (item.id ? "צמד #" + item.id : "") :
+      role === "hot" ? "🔥 השיטה החמה" : role === "complementary" ? "💎 השיטה המשלימה" : "";
     const suits = item.suits || {};
-    // Always display all four positions; empty suits have no marked cards.
     const rows = SUITS.map(s => renderRow(s, suits[s.key])).join("");
-    return `<div class="royal-vip-wrapper" dir="ltr">
-      <div class="royal-vip-inner">
-        <div class="royal-vip-header">
-          <div class="royal-title-plaque">
-            <span class="royal-crown-icon" aria-hidden="true">♛</span>
-            <span class="royal-title-text" dir="rtl">${escapeHtml(title)}</span>
-          </div>
-        </div>
-        <div class="royal-rows-container">${rows}</div>
-        <div class="royal-vip-footer">
-          <div class="royal-footer-pill royal-price"><span class="royal-footer-label">מחיר השיטה</span><strong dir="rtl">${priceText}</strong></div>
-          <div class="royal-footer-pill royal-date"><span class="royal-footer-label">תאריך</span><strong dir="ltr">${escapeHtml(date)}</strong></div>
-        </div>
+    return `<div class="royal-vip-wrapper vip-compact-ticket" dir="rtl" style="box-sizing:border-box;direction:rtl;width:100%;max-width:820px;min-width:0;margin:10px auto 14px;padding:9px 10px;border:1px solid #a88c39;border-radius:15px;background:#11151d;box-shadow:none;color:#f7d66b;text-shadow:none;font-family:'Heebo','Assistant',Arial,sans-serif;">
+      <div class="vip-compact-header" style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:5px 10px;margin:0 0 8px;line-height:1.35;">
+        <div style="min-width:0;"><div class="vip-compact-title" style="font-size:16px;font-weight:900;color:#f7d66b;">${escapeHtml(label || title)}</div>${label ? `<div style="font-size:12px;color:#dbc994;font-weight:700;margin-top:2px;">${escapeHtml(title)}</div>` : ""}</div>
+        <strong class="vip-compact-price" dir="rtl" style="font-size:16px;font-weight:900;white-space:nowrap;color:#f7d66b;">${priceText}</strong>
       </div>
+      <div class="vip-compact-rows" style="display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0;box-sizing:border-box;">${rows}</div>
+      <div class="vip-compact-date" style="margin-top:7px;font-size:11px;font-weight:700;color:#d6c690;text-align:right;">תאריך: <bdi>${escapeHtml(date)}</bdi></div>
     </div>`;
   };
 
@@ -123,51 +114,15 @@
 
   function addRankedPresentation(container, cards) {
     if (!cards.length) return;
-    // Visible buttons ABOVE the ticket, not a collapsed details element
-    // below it. Keep exactly one view visible and reuse the real server nodes.
-    const shell = makeVipElement("div", null, "width:100%;min-width:0;margin:10px 0 15px;");
+    // Keep every real server ticket visible, stacked in the original rank order.
+    const shell = makeVipElement("div", null, "display:grid;grid-template-columns:minmax(0,1fr);width:100%;min-width:0;");
     shell.className = "vip-ranked-choices";
-    const toolbar = makeVipElement("div", null, "display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;margin:0 0 10px;");
-    const buttonCss = "min-width:0;width:100%;padding:11px 6px;border-radius:10px;border:1.5px solid #d4af37;font-size:14px;line-height:1.35;font-weight:900;white-space:normal;cursor:pointer;text-align:center;";
-    const hotButton = makeVipElement("button", "🔥 השיטה החמה", buttonCss);
-    hotButton.type = "button";
-    hotButton.className = "vip-hot-choice";
-    const additionalButton = makeVipElement("button", "💎 השיטה המשלימה", buttonCss);
-    additionalButton.type = "button";
-    additionalButton.className = "vip-complementary-choice";
-    toolbar.appendChild(hotButton);
-    toolbar.appendChild(additionalButton);
-    shell.appendChild(toolbar);
-    const hotPane = makeVipElement("div", null, "min-width:0;");
-    hotPane.className = "vip-hot-pane";
-    const altPane = makeVipElement("div", null, "min-width:0;");
-    altPane.className = "vip-complementary-pane";
-    hotPane.appendChild(makeVipElement("div", "לפי דירוג ההתאמה לאוטומטים • לא חיזוי הגרלה", "margin:0 0 4px;text-align:center;color:#d4d4d8;font-size:12px;line-height:1.5;"));
-    altPane.appendChild(makeVipElement("div", "כיוון נוסף מהאוטומטים לבחירה • אין חובה לשלוח את שתי השיטות", "color:#d4d4d8;font-size:12px;text-align:center;margin:0 0 4px;line-height:1.5;"));
     container.insertBefore(shell, cards[0]);
-    hotPane.appendChild(cards[0]);
-    for (let i = 1; i < cards.length; i++) altPane.appendChild(cards[i]);
+    cards.forEach(card => shell.appendChild(card));
     if (cards.length < 2) {
-      altPane.appendChild(makeVipElement("div", "לא נמצאה כרגע שיטה משלימה חוקית ושונה בסכום זה לפי האוטומטים שפורסמו. לא מציגים טופס כפול או קלפים שלא נבחרו על ידי המערכת.", "border:1px solid #a18340;border-radius:10px;background:#17140e;padding:14px;color:#f5e5bd;line-height:1.6;font-size:14px;text-align:center;"));
+      shell.appendChild(makeVipElement("div", "לא נמצאה כרגע שיטה משלימה חוקית ושונה בסכום זה לפי האוטומטים שפורסמו.", "border:1px solid #a18340;border-radius:10px;background:#17140e;padding:12px;color:#f5e5bd;line-height:1.6;font-size:13px;text-align:center;"));
     }
-    shell.appendChild(hotPane);
-    shell.appendChild(altPane);
-    function selectMethod(complementary) {
-      hotPane.hidden = complementary;
-      altPane.hidden = !complementary;
-      hotPane.style.setProperty("display", complementary ? "none" : "block", "important");
-      altPane.style.setProperty("display", complementary ? "block" : "none", "important");
-      hotButton.setAttribute("aria-pressed", String(!complementary));
-      additionalButton.setAttribute("aria-pressed", String(complementary));
-      const selected = "linear-gradient(135deg,#f5d061,#b8860b)";
-      hotButton.style.background = complementary ? "#141414" : selected;
-      hotButton.style.color = complementary ? "#f5d061" : "#111";
-      additionalButton.style.background = complementary ? selected : "#141414";
-      additionalButton.style.color = complementary ? "#111" : "#f5d061";
-    }
-    hotButton.addEventListener("click", selectMethod.bind(null, false));
-    additionalButton.addEventListener("click", selectMethod.bind(null, true));
-    selectMethod(false);
+    shell.appendChild(makeVipElement("div", "התאמה לאוטומטים בלבד, לא חיזוי הגרלה. אין חובה לשלוח את שתי השיטות.", "color:#d4d4d8;font-size:12px;line-height:1.5;text-align:center;margin:0 0 8px;"));
   }
 
   function appendArchiveSlipList(container, snapshot, mode, amount) {
@@ -177,7 +132,11 @@
       container.appendChild(makeVipElement("div", "לא נשמרו שיטות בפרסום הזה עבור הבחירה.", "padding:16px 10px;color:#d4d4d8;text-align:center;"));
       return;
     }
-    const cards = list.map(item => window.vipBuildSlipNode(item, mode, snapshot.updated_at));
+    // Archive snapshots preserve ranked list order but omit display_role.
+    const cards = list.map((item, index) => window.vipBuildSlipNode(
+      mode === "c2" ? item : { ...item, display_role: item.display_role || (index === 0 ? "hot" : "complementary") },
+      mode, snapshot.updated_at
+    ));
     cards.forEach(card => container.appendChild(card));
     if (mode !== "c2") addRankedPresentation(container, cards);
   }
