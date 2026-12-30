@@ -123,22 +123,51 @@
 
   function addRankedPresentation(container, cards) {
     if (!cards.length) return;
-    const mainLabel = makeVipElement("div", "🔥 השיטה החמה", "margin:14px 0 3px;text-align:center;color:#f5d061;font-weight:900;font-size:20px;line-height:1.3;");
-    const note = makeVipElement("div", "לפי דירוג ההתאמה לאוטומטים • לא חיזוי הגרלה", "margin:0 0 4px;text-align:center;color:#d4d4d8;font-size:12px;line-height:1.5;");
-    container.insertBefore(mainLabel, cards[0]);
-    container.insertBefore(note, cards[0]);
-    if (cards.length > 1) {
-      const details = makeVipElement("details", null, "margin:12px 0 20px;padding:0;border:1px solid #d4af37;border-radius:12px;background:#12110e;min-width:0;");
-      details.className = "vip-complementary-details";
-      const summary = makeVipElement("summary", "💎 השיטה המשלימה — הצגת שיטה נוספת", "padding:13px 10px;color:#f5d061;font-weight:900;font-size:14px;cursor:pointer;line-height:1.5;text-align:center;");
-      details.appendChild(summary);
-      const inside = makeVipElement("div", null, "padding:0 5px 5px;min-width:0;");
-      inside.appendChild(makeVipElement("div", "כיוון נוסף לבחירה, לא חובה לשלוח את שתי השיטות.", "color:#d4d4d8;font-size:12px;text-align:center;padding:3px 8px 0;"));
-      container.insertBefore(details, cards[1]);
-      // Move actual nodes without rewriting any selected values.
-      for (let i = 1; i < cards.length; i++) inside.appendChild(cards[i]);
-      details.appendChild(inside);
+    // Visible buttons ABOVE the ticket, not a collapsed details element
+    // below it. Keep exactly one view visible and reuse the real server nodes.
+    const shell = makeVipElement("div", null, "width:100%;min-width:0;margin:10px 0 15px;");
+    shell.className = "vip-ranked-choices";
+    const toolbar = makeVipElement("div", null, "display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;margin:0 0 10px;");
+    const buttonCss = "min-width:0;width:100%;padding:11px 6px;border-radius:10px;border:1.5px solid #d4af37;font-size:14px;line-height:1.35;font-weight:900;white-space:normal;cursor:pointer;text-align:center;";
+    const hotButton = makeVipElement("button", "🔥 השיטה החמה", buttonCss);
+    hotButton.type = "button";
+    hotButton.className = "vip-hot-choice";
+    const additionalButton = makeVipElement("button", "💎 השיטה המשלימה", buttonCss);
+    additionalButton.type = "button";
+    additionalButton.className = "vip-complementary-choice";
+    toolbar.appendChild(hotButton);
+    toolbar.appendChild(additionalButton);
+    shell.appendChild(toolbar);
+    const hotPane = makeVipElement("div", null, "min-width:0;");
+    hotPane.className = "vip-hot-pane";
+    const altPane = makeVipElement("div", null, "min-width:0;");
+    altPane.className = "vip-complementary-pane";
+    hotPane.appendChild(makeVipElement("div", "לפי דירוג ההתאמה לאוטומטים • לא חיזוי הגרלה", "margin:0 0 4px;text-align:center;color:#d4d4d8;font-size:12px;line-height:1.5;"));
+    altPane.appendChild(makeVipElement("div", "כיוון נוסף מהאוטומטים לבחירה • אין חובה לשלוח את שתי השיטות", "color:#d4d4d8;font-size:12px;text-align:center;margin:0 0 4px;line-height:1.5;"));
+    container.insertBefore(shell, cards[0]);
+    hotPane.appendChild(cards[0]);
+    for (let i = 1; i < cards.length; i++) altPane.appendChild(cards[i]);
+    if (cards.length < 2) {
+      altPane.appendChild(makeVipElement("div", "לא נמצאה כרגע שיטה משלימה חוקית ושונה בסכום זה לפי האוטומטים שפורסמו. לא מציגים טופס כפול או קלפים שלא נבחרו על ידי המערכת.", "border:1px solid #a18340;border-radius:10px;background:#17140e;padding:14px;color:#f5e5bd;line-height:1.6;font-size:14px;text-align:center;"));
     }
+    shell.appendChild(hotPane);
+    shell.appendChild(altPane);
+    function selectMethod(complementary) {
+      hotPane.hidden = complementary;
+      altPane.hidden = !complementary;
+      hotPane.style.setProperty("display", complementary ? "none" : "block", "important");
+      altPane.style.setProperty("display", complementary ? "block" : "none", "important");
+      hotButton.setAttribute("aria-pressed", String(!complementary));
+      additionalButton.setAttribute("aria-pressed", String(complementary));
+      const selected = "linear-gradient(135deg,#f5d061,#b8860b)";
+      hotButton.style.background = complementary ? "#141414" : selected;
+      hotButton.style.color = complementary ? "#f5d061" : "#111";
+      additionalButton.style.background = complementary ? selected : "#141414";
+      additionalButton.style.color = complementary ? "#111" : "#f5d061";
+    }
+    hotButton.addEventListener("click", selectMethod.bind(null, false));
+    additionalButton.addEventListener("click", selectMethod.bind(null, true));
+    selectMethod(false);
   }
 
   function appendArchiveSlipList(container, snapshot, mode, amount) {
@@ -286,7 +315,9 @@
     const main = output.querySelector(".vip-layout > .vip-main");
     if (!state || !state.data || !sidebar || !main) return;
     if (!sidebar.querySelector("#vip-methods-archive-btn")) {
-      const archiveButton = makeVipElement("button", "📅 ארכיון שיטות VIP", "width:100%;padding:11px 9px;margin:4px 0 6px;border-radius:9px;border:1.5px solid #d4af37;background:#141414;color:#f5d061;font-weight:900;font-size:13px;cursor:pointer;");
+      const days = new Set((Array.isArray(state.data.vip_archive) ? state.data.vip_archive : []).filter(x => x && x.updated_at).map(x => x.updated_at)).size;
+      const archiveButton = makeVipElement("button", "📅 ארכיון שיטות VIP" + (days ? " (" + days + " תאריכים)" : ""), "width:100%;padding:12px 9px;margin:4px 0 8px;border-radius:9px;border:2px solid #d4af37;background:#241c0a;color:#f8df8c;font-weight:900;font-size:14px;cursor:pointer;white-space:normal;line-height:1.3;");
+      archiveButton.style.setProperty("display", "block", "important");
       archiveButton.id = "vip-methods-archive-btn";
       archiveButton.type = "button";
       archiveButton.addEventListener("click", () => showVipArchive(output, sidebar, archiveButton));
@@ -301,8 +332,17 @@
     // On an old server, leave all forms unchanged instead of pretending a
     // legacy result has the newly ranked "hot" designation.
     if (!Array.isArray(methods) || !methods.length || methods[0].display_role !== "hot") return;
-    const cards = Array.from(main.children).filter(node => node.classList.contains("royal-vip-wrapper"));
-    if (cards.length !== methods.length) return;
+    let cards = Array.from(main.children).filter(node => node.classList.contains("royal-vip-wrapper"));
+    // Older HTML variants sometimes truncate the displayed list. Recover
+    // only the exact server-provided methods, never compute a new choice in JS.
+    if (cards.length > 0 && cards.length !== methods.length) {
+      const replacement = methods.map(item => buildRoyalSlipNode(item, state.type, state.data.updated_at || ""));
+      if (replacement.some(node => !node)) return;
+      replacement.forEach(node => main.insertBefore(node, cards[0]));
+      cards.forEach(node => node.remove());
+      cards = replacement;
+    }
+    if (!cards.length) return;
     main.dataset.vipRankedEnhanced = "1";
     addRankedPresentation(main, cards);
   }
@@ -311,6 +351,18 @@
   function installRetiredDailyMenuGuard() {
     const output = document.getElementById("vip-methods-output");
     if (!output) return;
+    // Integrate immediately after the original render (including its
+    // subscriber/admin wrapper), as well as after asynchronous legacy changes.
+    const previousRender = window.vipRender;
+    if (typeof previousRender === "function" && !previousRender.vipChoiceGuard) {
+      const wrapped = function () {
+        const result = previousRender.apply(this, arguments);
+        enhanceVipViews();
+        return result;
+      };
+      wrapped.vipChoiceGuard = true;
+      window.vipRender = wrapped;
+    }
     enhanceVipViews();
     if (window.MutationObserver) {
       new MutationObserver(enhanceVipViews).observe(output, { childList: true, subtree: true });
