@@ -1,6 +1,6 @@
 {
-  "total_visits": 3740,
-  "app_opens": 961,
+  "total_visits": 3741,
+  "app_opens": 963,
   "install_clicks": 146,
   "installed_confirmed": 107,
   "daily_visits": {
@@ -23,6 +23,6 @@
     "30.12.2026": 205,
     "31.12.2026": 221,
     "01.01.2027": 112,
-    "02.01.2027": 5
+    "02.01.2027": 6
   }
 }
